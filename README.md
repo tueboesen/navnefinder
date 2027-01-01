@@ -1,6 +1,6 @@
 # Navnefinder
 
-A **smarter way to find a baby name together.** Filter Danish approved names however you like; click yes/maybe/no. When everybody says yes, it's a match.
+An **easier way to find a baby name together.** Filter the approved Danish names however you like; click yes/maybe/no. When everybody says yes, it's a match.
 
 ![A name to answer, where Freja comes from, how many have been given the name, and how far the group is](docs/screenshots.png)
 
@@ -17,9 +17,10 @@ A **smarter way to find a baby name together.** Filter Danish approved names how
 - **All 52,000 approved Danish names**, and what we know about them: where they come from, famous people with the name, how many babies were given it each
   year since 1985, and how many people have it today.
 - **Filters** for rare names, the most popular, long ones, or rules you make yourselves.
+- **Learns what you like.** The app can learn from your answers, and show more names of that kind.
 - **Private.** Your answers are encrypted on your phones, and the server can't read them. No accounts, no ads and no tracking.
 - **Works offline**, and synchronises when there is a connection.
-- **No locking.** Save the whole group to a file at any time, and use it for whatever else you want.
+- **No lock-in.** Save the whole group to a file at any time, and use it for whatever else you want.
 - **Free software.** Read the code, change it, or run your own server.
 
 It runs in the browser of any phone and can be put on the home screen. An Android app is being tested.
