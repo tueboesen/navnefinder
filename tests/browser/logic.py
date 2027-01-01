@@ -35,6 +35,21 @@ const build = (depth) => { const not = rnd() < 0.3; let node; let fit; if (!dept
 const kinds = new Set(); let wrong = 0; for (let i = 0; i < 500; i++) { const [node, fit] = build(4); if (left([{ ...group('all', node) }]).join() !== fit.join()) wrong++; kinds.add(fit.join()); }
 same([wrong, kinds.size > 25], [0, true], '500 random nested expressions');
 
+// expressions as text
+const called = [['a', 'C1'], ['b', 'C2'], ['c', 'Kun korte navne'], ['d', 'Kun korte'], ['e', 'salt og peber'], ['f', 'C1'], ['g', 'x (y) "z"'], [false, 'Mig selv'], ['h', 'Ørn']].map(([id, name]) => ({ id, name }));
+const W = { and: 'OG', or: 'ELLER', not: 'IKKE', one: 'præcis ét af' };
+const show = (n) => (n.not ? '!' : '') + (n.type === 'use' ? n.filter : `${{ all: '&', any: '|', one: '1' }[n.join]}(${n.rules.map(show).join(' ')})`);
+const read = (text) => { try { return show({ type: 'group', ...L.readExpression(text, called) }); } catch (e) { if (e.what === undefined) throw e; return `${e.message}: ${e.what}`; } };
+for (const [text, want] of [['((C1 AND C2) OR (Ørn OR (C1 #2 AND Kun korte navne)))', '|(&(a b) |(h &(f c)))'], ['c1 og c2 eller ørn', '|(&(a b) h)'], ['C1 | C2 & !Ørn', '|(a &(b !h))'], ['C1|C2&&Ørn', '|(a &(b h))'], ['ikke (C1 eller C2)', '&(!|(a b))'],
+  ['NOT NOT C1', '&(a)'], ['  ((C1))  ', '&(a)'], ['C1\n OG\tC2', '&(a b)'], ['kun korte og Kun Korte Navne', '&(d c)'], ['"salt og peber" ELLER »C1«', '|(e a)'], ['“x (y) "z"” OG C1', '&(g a)'], ['præcis ét af (C1, C2 og Ørn, Kun korte)', null], ['exactly one of (C1, C2 or Ørn)', '1(a b h)'], ['ikke præcis et af (C1, C2)', '&(!1(a b))'], ['', '&()'],
+  ['C1 OG', 'missing: C1 OG'], ['OG C1', 'missing: OG'], ['C1 OG ELLER C2', 'missing: C1 OG ELLER'], ['()', 'missing: ('], ['(C1 OG C2', 'unclosed: (C1 OG C2'], ['C1)', 'unopened: C1)'], ['C1 C2', 'operator: C2'], ['(C1 C2)', 'operator: C2'], ['C1 OG Hest', 'unknown: Hest'], ['C12', 'unknown: C12'], ['salt og peber', 'unknown: salt'], ['C1 OG mig selv', 'loop: Mig selv'], ['ikke', 'missing: ikke'], ['præcis ét af C1', 'one: præcis ét af C1'],
+  ['('.repeat(40) + 'C1' + ')'.repeat(40), 'big: '], [Array(70).fill('C1').join(' OG '), 'big: '], ['<img src=x>', 'unknown: <img src=x>']]) if (want !== null) same(read(text), want, `reads ${text.slice(0, 50)}`);
+{ let odd = 0; let deep = 0; const pick = () => called.filter((x) => x.id)[Math.floor(rnd() * 8)].id;
+  const tree = (d) => (!d || rnd() < 0.35 ? { type: 'use', on: true, not: rnd() < 0.3, filter: pick() } : { ...L.newGroup(Array.from({ length: 2 + Math.floor(rnd() * 2) }, () => tree(d - 1))), not: rnd() < 0.3, join: ['all', 'any', 'one'][Math.floor(rnd() * 3)] });
+  for (let i = 0; i < 400; i++) { const root = { ...L.newGroup([tree(2), tree(2)]), join: ['all', 'any', 'one'][i % 3] }; const text = L.writeExpression(root, called, W); if (read(text) !== show(root)) { odd++; if (odd < 3) out.push([false, `${text} -> ${read(text)} WANTED ${show(root)}`]); } deep = Math.max(deep, text.length); }
+  same([odd, deep > 80], [0, true], '400 expressions survive being written and read again'); }
+for (const junk of ['"', '""', '"C1', '!', '&', ',', '(,)', 'C1,C2', '((((', ')(', 'C1 #', '\u0000', '😀 og C1', 'præcis ét af ()', 'præcis ét af (C1']) same(/^(missing|unknown|unclosed|unopened|operator|one|big|loop): |^&\(a\)$/.test(read(junk)), true, `says what is wrong with ${JSON.stringify(junk)}`);
+
 // filters made of other filters
 const use = (filter, not = false) => ({ type: 'use', on: true, not, filter }); const own = (id, composite, join, ...rules) => ({ ...group(join, ...rules), id, composite });
 const off = (f) => ({ ...f, on: false }); const A = own('a', false, 'all', k); const B = own('b', false, 'any', rule('ends', { text: 'o' }), rule('ends', { text: 'r' }));

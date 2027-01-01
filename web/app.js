@@ -1,5 +1,5 @@
 // Copyright (C) 2026-2027 Tue Boesen. SPDX-License-Identifier: AGPL-3.0-or-later
-import { ORIGINS, STANDARD, THEMES, newFilter, newGroup, usedIn, uses } from './logic.js';
+import { ORIGINS, STANDARD, THEMES, newFilter, newGroup, readExpression, usedIn, uses, writeExpression, written } from './logic.js';
 import { findSecret } from './crypto.js';
 import { qr } from './qr.js';
 import * as store from './store.js';
@@ -37,7 +37,7 @@ const TEXT = {
     filter_title: 'Filtre', add_filter: 'Tilføj betingelse', 
     add_group: 'Tom parentes', 
     join_all: 'alle (og)', join_any: 'mindst ét (eller)', join_one: 'præcis ét', c_all: 'og', c_any: 'eller', only_one: 'præcis ét af', paren: 'Parentes',
-    tap_hint_simple: 'Tryk på en betingelse eller et OG/ELLER for at ændre det.', composite: 'Sammensatte filtre', composite_new: 'Nyt sammensat filter', composite_none: 'Et sammensat filter sætter andre filtre sammen med og, eller og parenteser, fx (korte navne OG nordiske navne) ELLER mit eget.', composite_first: 'Hvilket filter skal være det første?', add_use: 'Tilføj filter', in_use: 'Filteret bruges i »{name}«. Fjern det der først.', tap_hint: 'Tryk på et filter, et OG/ELLER eller en parentes for at ændre det.', add_inside: 'Tilføj i parentesen', how_join: 'Hvor mange skal passe?', join_scope: 'Gælder alle på samme niveau. Skal kun de to høre sammen, så sæt dem i parentes:', pair: 'Sæt de to i parentes', pair_with: 'Sæt i parentes med …', remove_group: 'Fjern parentes og indhold', unwrap: 'Ophæv parentes', move: 'Flyt til …', outside: 'Yderst', too_many: 'Der er ikke plads til flere betingelser.',
+    by_typing: 'Skriv det selv i stedet', by_tapping: 'Tryk i stedet for at skrive', typed: 'Udtryk', typed_example: '(Kun korte navne OG Kun nordiske navne) ELLER Skjul sjældne navne', typed_hint: 'Skriv filtrenes navne med OG, ELLER, IKKE og parenteser, eller tryk på dem herover. OG går forud for ELLER, hvis der ikke er parenteser. Du kan også skrive: præcis ét af (det ene, det andet).', x_unknown: 'Der er ikke noget filter, der hedder »{what}«.', x_loop: '»{what}« kan ikke bruges her, for så ville filteret indgå i sig selv.', x_missing: 'Der mangler et filter efter »{what}«.', x_operator: 'Der mangler OG eller ELLER før »{what}«.', x_unclosed: 'Parentesen bliver ikke lukket: »{what}«.', x_unopened: 'Der er en ) for meget: »{what}«.', x_one: 'Der skal være en parentes efter præcis ét af: »{what}«.', x_big: 'Udtrykket er for langt.', tap_hint_simple: 'Tryk på en betingelse eller et OG/ELLER for at ændre det.', composite: 'Sammensatte filtre', composite_new: 'Nyt sammensat filter', composite_none: 'Et sammensat filter sætter andre filtre sammen med og, eller og parenteser, fx (korte navne OG nordiske navne) ELLER mit eget.', composite_first: 'Hvilket filter skal være det første?', add_use: 'Tilføj filter', in_use: 'Filteret bruges i »{name}«. Fjern det der først.', tap_hint: 'Tryk på et filter, et OG/ELLER eller en parentes for at ændre det.', add_inside: 'Tilføj i parentesen', how_join: 'Hvor mange skal passe?', join_scope: 'Gælder alle på samme niveau. Skal kun de to høre sammen, så sæt dem i parentes:', pair: 'Sæt de to i parentes', pair_with: 'Sæt i parentes med …', remove_group: 'Fjern parentes og indhold', unwrap: 'Ophæv parentes', move: 'Flyt til …', outside: 'Yderst', too_many: 'Der er ikke plads til flere betingelser.',
     own: 'Enkle filtre',
     progress: 'Hvor langt er I?', pool_all: 'Alle navne', pool_mine: 'Med filtre', p_agreed: 'Enige om', p_ruled_out: 'Valgt fra', p_partly: 'Mangler svar fra nogen', p_untouched: 'Ikke set endnu', settled: '{percent} afklaret: {done} af {total} navne', left_chart: 'Navne tilbage', forecast: 'Forventet', on_day: '{day}: {n} tilbage',
     eta: 'I afklarer omkring {rate} navne om dagen. Med den fart er I igennem om {time}, omkring {date}.', eta_few: 'Når I har afklaret 20 navne, kan vi regne ud, hvornår I er færdige.', eta_idle: 'I har ikke afklaret navne den seneste uge, så vi kan ikke regne ud, hvornår I er færdige.', eta_done: 'I er igennem alle navnene!', eta_far: 'Med den fart tager det over 5 år. Filtre gør listen kortere.',
@@ -129,7 +129,7 @@ const TEXT = {
     filter_title: 'Filters', add_filter: 'Add condition', 
     add_group: 'Empty parentheses', 
     join_all: 'all (and)', join_any: 'at least one (or)', join_one: 'exactly one', c_all: 'and', c_any: 'or', only_one: 'exactly one of', paren: 'Parentheses',
-    tap_hint_simple: 'Tap a condition or an AND/OR to change it.', composite: 'Composite filters', composite_new: 'New composite filter', composite_none: 'A composite filter puts other filters together with and, or and parentheses, e.g. (short names AND Nordic names) OR my own.', composite_first: 'Which filter should be the first?', add_use: 'Add filter', in_use: 'The filter is used in “{name}”. Remove it there first.', tap_hint: 'Tap a filter, an AND/OR or a parenthesis to change it.', add_inside: 'Add inside the parentheses', how_join: 'How many must fit?', join_scope: 'Applies to everything at the same level. If only these two belong together, put them in parentheses:', pair: 'Put these two in parentheses', pair_with: 'Put in parentheses with …', remove_group: 'Remove parentheses and contents', unwrap: 'Remove parentheses only', move: 'Move to …', outside: 'Outermost', too_many: 'There is no room for more conditions.',
+    by_typing: 'Type it yourself instead', by_tapping: 'Tap instead of typing', typed: 'Expression', typed_example: '(Only short names AND Only Nordic names) OR Hide rare names', typed_hint: 'Write the names of the filters with AND, OR, NOT and parentheses, or tap them above. AND goes before OR where there are no parentheses. You can also write: exactly one of (this, that).', x_unknown: 'There is no filter called “{what}”.', x_loop: '“{what}” can’t be used here, as the filter would end up in itself.', x_missing: 'A filter is missing after “{what}”.', x_operator: 'AND or OR is missing before “{what}”.', x_unclosed: 'The parenthesis is never closed: “{what}”.', x_unopened: 'There is one ) too many: “{what}”.', x_one: 'There must be a parenthesis after exactly one of: “{what}”.', x_big: 'The expression is too long.', tap_hint_simple: 'Tap a condition or an AND/OR to change it.', composite: 'Composite filters', composite_new: 'New composite filter', composite_none: 'A composite filter puts other filters together with and, or and parentheses, e.g. (short names AND Nordic names) OR my own.', composite_first: 'Which filter should be the first?', add_use: 'Add filter', in_use: 'The filter is used in “{name}”. Remove it there first.', tap_hint: 'Tap a filter, an AND/OR or a parenthesis to change it.', add_inside: 'Add inside the parentheses', how_join: 'How many must fit?', join_scope: 'Applies to everything at the same level. If only these two belong together, put them in parentheses:', pair: 'Put these two in parentheses', pair_with: 'Put in parentheses with …', remove_group: 'Remove parentheses and contents', unwrap: 'Remove parentheses only', move: 'Move to …', outside: 'Outermost', too_many: 'There is no room for more conditions.',
     own: 'Simple filters',
     progress: 'How far are you?', pool_all: 'All names', pool_mine: 'With filters', p_agreed: 'Agreed on', p_ruled_out: 'Ruled out', p_partly: 'Waiting for someone', p_untouched: 'Not seen yet', settled: '{percent} settled: {done} of {total} names', left_chart: 'Names left', forecast: 'Expected', on_day: '{day}: {n} left',
     eta: 'You settle about {rate} names a day. At that speed you are through in {time}, around {date}.', eta_few: 'Once you have settled 20 names, we can estimate when you will be done.', eta_idle: 'You have not settled any names in the past week, so we can’t estimate when you will be done.', eta_done: 'You are through all the names!', eta_far: 'At that speed it takes over 5 years. Filters make the list shorter.',
@@ -1146,7 +1146,7 @@ async function saveFilters(filters) {
   if (tab === 'swipe') swipePage(); // the page was changed before the answer came
 }
 
-let making = null; // the filter being made: {filter, at: its place among my own, or null}
+let making = null; // the filter being made: {filter, at: its place among my own, or null, typed: the expression while it is typed}
 
 /** Which names to show: switches only. Making a filter has its own page. */
 function filtersPage() {
@@ -1227,12 +1227,17 @@ function makerPage() {
   const { composite } = root;
   const board = h('div', { className: 'board' });
   const panel = h('div', {});
+  const above = h('div', { className: 'typed' }); // where the expression is typed
   const gives = h('p', { className: 'soft', ariaLive: 'polite' });
   const shown = new Map(); // node -> how many names it leaves on its own
   let count = null; // writes that number for what is being changed
   let chosen = null; // {kind: rule, group, join (before number i of the group) or add (to the group), node, i}
+  let wrong = false; // what is typed isn't an expression
   let asked = 0;
   let timer;
+  // all filters by name; one that would end up in itself can't be used
+  const usable = (own) => own.id !== root.id && !uses(own, root.id, me.filters.own);
+  const names = () => [...me.filters.own.map((own) => ({ id: usable(own) && own.id, name: titleOf(own) })), ...Object.keys(STANDARD).map((id) => ({ id, name: t(`std_${id}`) }))];
 
   const leave = () => { making = null; open('filters'); };
   const name = h('input', { type: 'text', value: root.name, maxLength: 40, autocomplete: 'off', oninput: (e) => { root.name = e.target.value.trim(); } });
@@ -1248,7 +1253,7 @@ function makerPage() {
   const parentOf = (node) => nodes(root).find((g) => g.rules?.includes(node));
   const recount = (wait = 150) => { // the numbers always follow what is on the page
     const text = formula(root);
-    submit.disabled = !text;
+    submit.disabled = !text || wrong;
     name.placeholder = (text || '').slice(0, 60);
     clearTimeout(timer);
     const number = ++asked;
@@ -1257,7 +1262,7 @@ function makerPage() {
       try {
         const { each } = await api('draft', { filter: root });
         if (number !== asked || mine !== view) return;
-        gives.textContent = each[0] === null ? '' : t('gives', { n: num(each[0]) });
+        gives.textContent = each[0] === null || wrong ? '' : t('gives', { n: num(each[0]) });
         order.forEach((node, i) => shown.set(node, each[i]));
         count?.();
       } catch (e) { if (number === asked && mine === view) failed(e); }
@@ -1317,6 +1322,8 @@ function makerPage() {
     return line;
   };
 
+  const toTyping = () => composite && button(t('by_typing'), () => typed(), 'link');
+
   /** What can be done with the part that is chosen. */
   function choices() {
     count = null;
@@ -1327,13 +1334,14 @@ function makerPage() {
       return [h('h2', {}, t(group !== root ? 'add_inside' : root.rules.length ? (composite ? 'add_use' : 'add_filter') : composite ? 'composite_first' : 'own_first')), h('div', { className: 'chips' },
         !composite ? Object.keys(TYPES).map((type) => button(t(`f_${type}`), () => add({ type, on: true, not: false, ...TYPES[type]() }, 'rule'), ''))
           // not itself, nor anything that uses it
-          : [...me.filters.own.filter((own) => own.id !== root.id && !uses(own, root.id, me.filters.own)).map((own) => use(own.id, `★ ${titleOf(own)}`)),
+          : [...me.filters.own.filter(usable).map((own) => use(own.id, `★ ${titleOf(own)}`)),
             ...Object.keys(STANDARD).map((id) => use(id, t(`std_${id}`))),
             root.rules.length > 0 && button(`( ) ${t('add_group')}`, () => add(newGroup(), 'add'), 'special')]),
+      !root.rules.length && toTyping(),
       root.rules.length > 0 && button(t('cancel'), () => choose(null))];
     }
     const more = button(`＋ ${t(composite ? 'add_use' : 'add_filter')}`, () => choose('add', root), 'btn add');
-    if (!chosen) return [h('p', { className: 'soft small' }, t(composite ? 'tap_hint' : 'tap_hint_simple')), more];
+    if (!chosen) return [h('p', { className: 'soft small' }, t(composite ? 'tap_hint' : 'tap_hint_simple')), more, toTyping()];
     const { kind, node, i } = chosen;
     const done = button(t('done'), () => choose(null));
     if (kind === 'join') {
@@ -1357,14 +1365,63 @@ function makerPage() {
     const focus = board.contains(document.activeElement);
     const at = board.scrollTop;
     board.hidden = !root.rules.length;
-    board.replaceChildren(expression(root, {
+    board.classList.toggle('stale', wrong);
+    board.classList.toggle('still', making.typed !== undefined);
+    board.replaceChildren(expression(root, making.typed !== undefined ? null : {
       tap: ({ kind, node, i }) => { const again = chosen?.node === node && chosen.kind === kind && chosen.i === i; choose(again ? null : kind, node, i); },
       chosen: ({ kind, node, i }) => chosen?.node === node && chosen.kind === kind && chosen.i === i,
     }));
     board.scrollTop = at;
     if (focus) (board.querySelector('[aria-pressed=true]') || board.querySelector('button'))?.focus({ preventScroll: true });
   }
+  /** The expression as text. What is drawn below it is what was understood, and only that can be saved. */
+  function typing() {
+    const words = { and: t('c_all').toUpperCase(), or: t('c_any').toUpperCase(), not: t('not'), one: t('only_one') };
+    making.typed ??= writeExpression(root, names(), words);
+    const problem = h('p', { className: 'problem', id: 'problem', ariaLive: 'polite' });
+    const field = h('textarea', { rows: 3, value: making.typed, maxLength: 4000, autocapitalize: 'none', autocomplete: 'off', spellcheck: false, placeholder: t('typed_example'), oninput: () => read() });
+    field.setAttribute('autocorrect', 'off');
+    field.setAttribute('aria-describedby', 'problem');
+    const back = button(t('by_tapping'), () => { delete making.typed; draw(); }, 'link');
+    const read = (wait) => {
+      making.typed = field.value;
+      try {
+        Object.assign(root, readExpression(field.value, names()));
+        wrong = false;
+        problem.textContent = '';
+      } catch (e) {
+        if (e.what === undefined) throw e;
+        wrong = true;
+        problem.textContent = t(`x_${e.message}`, { what: e.what });
+      }
+      field.setAttribute('aria-invalid', String(wrong));
+      back.disabled = wrong;
+      if (wrong) gives.textContent = '';
+      drawBoard();
+      recount(wait);
+    };
+    const insert = (text) => { // where the cursor is, with a space on both sides
+      const before = field.value.slice(0, field.selectionStart);
+      const after = field.value.slice(field.selectionEnd);
+      field.setRangeText((before && !/[\s(]$/.test(before) && text !== ')' ? ' ' : '') + text + (text !== '(' && !/^[\s)]/.test(after) ? ' ' : ''), field.selectionStart, field.selectionEnd, 'end');
+      field.focus();
+      read();
+    };
+    const chip = (text, className = '') => button(text, () => insert(text), className);
+    read(0);
+    above.replaceChildren(h('label', {}, t('typed'), field), problem);
+    return [h('div', { className: 'chips' }, [words.and, words.or, words.not, '(', ')'].map((x) => chip(x, 'special')), written(names()).filter((n) => n.id).map((n) => chip(n.text))),
+      h('p', { className: 'soft small' }, t('typed_hint')), back];
+  }
+
   function draw() {
+    if (making.typed !== undefined) {
+      chosen = null;
+      panel.className = 'panel';
+      panel.replaceChildren(...typing());
+      return;
+    }
+    above.replaceChildren();
     drawBoard();
     panel.className = chosen || !root.rules.length ? 'panel' : '';
     panel.replaceChildren(...choices().filter(Boolean));
@@ -1373,9 +1430,10 @@ function makerPage() {
     const room = panel.getBoundingClientRect();
     main.scrollTop += Math.max(0, Math.min(room.bottom - submit.parentNode.getBoundingClientRect().top + 12, room.top - board.getBoundingClientRect().bottom - 12));
   }
+  const typed = () => { making.typed = undefined; panel.replaceChildren(...typing()); panel.className = 'panel'; above.querySelector('textarea').focus(); };
   draw();
   show(h('button', { type: 'button', className: 'link', onclick: leave }, `‹ ${t('back')}`),
-    h('h1', {}, t(at !== null ? 'own_edit' : composite ? 'composite_new' : 'own_new')), board, gives, panel,
+    h('h1', {}, t(at !== null ? 'own_edit' : composite ? 'composite_new' : 'own_new')), above, board, gives, panel,
     h('label', {}, t('own_name'), name),
     at !== null && h('button', { type: 'button', className: 'link', onclick: run(async () => {
       const user = me.filters.own.find((f) => usedIn(f).includes(root.id));

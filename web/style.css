@@ -115,6 +115,14 @@ button.op { border-color: var(--line); min-width: 40px; text-align: center; }
 .drawn .expression { gap: 4px; font-size: .875rem; }
 .drawn .term { padding: 1px 6px; font-weight: 400; } .drawn .op { padding: 0 2px; }
 .drawn .paren { width: 12px; } .drawn .paren::before { width: 8px; } .drawn .paren.left::before { border-left-width: 3px; } .drawn .paren.right::before { border-right-width: 3px; }
+.board.stale { opacity: .45; }
+.board.still { position: static; max-height: none; }
+.problem { color: var(--thread); font-weight: 600; }
+.problem:empty { display: none; }
+@media (prefers-color-scheme: dark) { .problem { color: #ff8f93; } }
+.typed textarea:focus-visible { outline-color: var(--action); }
+.typed textarea[aria-invalid=true] { border-color: var(--thread); outline-color: var(--thread); }
+.link:disabled { opacity: .5; cursor: default; }
 .btn.add { border-style: dashed; }
 .chips .special { border-style: dashed; font-weight: 600; }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }

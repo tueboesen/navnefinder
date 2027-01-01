@@ -30,7 +30,8 @@ Then open <http://localhost:8080> on the same computer and start a group. Phones
   every year or some year of a period), length, starts with, ends with, contains, origin, unisex,
   accents, double names. All of them must fit, or at least one.
 - **Composite filters** put other filters together: ready-made ones, your own, or other composite ones, with and, or, not, "exactly one of"
-  and parentheses. The expression is drawn as it is read, `((a AND b) OR (c OR (d AND e)))`, and you tap the part you want to change. When a
+  and parentheses. The expression is drawn as it is read, `((a AND b) OR (c OR (d AND e)))`, and you tap the part you want to change, or type it
+  yourself: it is drawn as you type, and can only be saved when it makes sense. When a
   filter is changed, those made from it follow. The number of names left updates as you go.
 - The progress page lists the names by where they stand, and shows how far the group is, the names left day by day, and when you will be through
   at your speed over the last week.

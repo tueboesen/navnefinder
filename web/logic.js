@@ -213,6 +213,117 @@ export function scale(g, { span, count: how }) {
   });
 }
 
+// ---------- expressions as text ----------
+//
+// "(Short names AND NOT mine) OR (a OR b)". Words in both languages, and & | !. AND binds tighter than OR. A name that
+// could be read as something else is written in quotes. names: [{id, name}], a filter that can't be used here has no id.
+
+const word = { and: /^(?:(?:og|and)(?![\p{L}\p{N}])|&&?)/iu, or: /^(?:(?:eller|or)(?![\p{L}\p{N}])|\|\|?)/iu, not: /^(?:(?:ikke|not)(?![\p{L}\p{N}])|!)/iu,
+  one: /^(?:præcis (?:ét|et|én|en) af|exactly one of)(?![\p{L}\p{N}])/iu };
+const CONFUSING = /[()"“”„»«&|!,]|(^|\s)(og|eller|ikke|and|or|not|præcis|exactly)(\s|$)/i;
+const QUOTES = '"“”„»«';
+
+/** Filters with the same name get a number, so that the text always says which is meant. */
+function named(names) {
+  const seen = new Map();
+  return names.map(({ id, name }) => {
+    const plain = name.replace(/\s+/g, ' ').trim();
+    const times = (seen.get(plain.toLowerCase()) || 0) + 1;
+    seen.set(plain.toLowerCase(), times);
+    return { id, name: times > 1 ? `${plain} #${times}` : plain };
+  });
+}
+/** Each filter as it is written in an expression: [{id, text}]. */
+export const written = (names) => named(names).map(({ id, name }) => ({ id, text: CONFUSING.test(name) ? `"${name}"` : name }));
+
+export function writeExpression(root, names, words) {
+  const text = new Map(written(names).map((n) => [n.id, n.text]));
+  const write = (node, outermost) => {
+    let out;
+    let single = true;
+    if (node.type === 'use') out = text.get(node.filter);
+    else {
+      const inside = (node.rules || []).map((r) => write(r, false)).filter(Boolean);
+      if (!inside.length) return '';
+      if (inside.length === 1) [out] = inside;
+      else if (node.join === 'one') out = `${words.one} (${inside.join(', ')})`;
+      else { out = inside.join(` ${node.join === 'all' ? words.and : words.or} `); single = false; }
+      if (node.not && inside.length === 1) { out = `(${out})`; }
+    }
+    if (!out) return '';
+    if (!single && (!outermost || node.not)) out = `(${out})`;
+    return node.not ? `${words.not} ${out}` : out;
+  };
+  return write(root, true);
+}
+
+/** The join and rules of a typed expression. Throws an Error whose message says what is wrong, with `what`, the text it is about. */
+export function readExpression(typed, names) {
+  const text = typed.replace(/\s+/g, ' ').trim();
+  const known = named(names).sort((a, b) => b.name.length - a.name.length);
+  let at = 0;
+  let size = 0;
+  const wrong = (message, what = '') => { throw Object.assign(new Error(message), { what: what.trim().slice(0, 40) }); };
+  const space = () => { while (text[at] === ' ') at++; };
+  const eat = (kind) => {
+    space();
+    const found = text.slice(at).match(word[kind]);
+    if (found) at += found[0].length;
+    return !!found;
+  };
+  const sign = (c) => { space(); if (text[at] !== c) return false; at++; return true; };
+  const starts = (name, from) => text.slice(from, from + name.length).toLowerCase() === name.toLowerCase();
+  const rest = () => text.slice(at).split(/[()]| (?:og|eller|and|or|&&?|\|\|?) /i)[0] || text.slice(at);
+
+  function filter() {
+    const quoted = QUOTES.includes(text[at]);
+    const from = at + (quoted ? 1 : 0);
+    const found = known.find(({ name }) => starts(name, from) && (quoted ? QUOTES.includes(text[from + name.length] || ' ') : !CONFUSING.test(name) && !/^[\p{L}\p{N}]/u.test(text.slice(from + name.length))));
+    if (!found) wrong('unknown', quoted ? text.slice(from).split(/["“”„»«]/)[0] : rest());
+    if (!found.id) wrong('loop', found.name);
+    at = from + found.name.length + (quoted ? 1 : 0);
+    return { type: 'use', on: true, not: false, filter: found.id };
+  }
+  const closed = (open) => { if (!sign(')')) { if (at >= text.length) wrong('unclosed', text.slice(open)); wrong('operator', rest()); } };
+  function part(depth) {
+    if (++size > 2 * MAX_NODES || depth > MAX_DEPTH * 4) wrong('big');
+    space();
+    const before = text.slice(0, at);
+    if (at >= text.length || text[at] === ')') wrong('missing', before.slice(-25));
+    if (eat('not')) { const node = part(depth + 1); return { ...node, not: !node.not }; }
+    const start = at;
+    if (eat('one')) {
+      const open = at;
+      if (!sign('(')) wrong('one', text.slice(start));
+      const rules = [];
+      do rules.push(part(depth + 1)); while (sign(',') || eat('or'));
+      closed(open + 1);
+      return rules.length > 1 ? { ...newGroup(rules), join: 'one' } : rules[0];
+    }
+    if (sign('(')) { const node = either(depth + 1); closed(start); return node; }
+    for (const kind of ['and', 'or']) if (eat(kind)) wrong('missing', text.slice(0, at).slice(-25));
+    return filter();
+  }
+  const chain = (next, kind, join) => (depth) => {
+    const rules = [next(depth)];
+    while (eat(kind)) rules.push(next(depth));
+    return rules.length > 1 ? { ...newGroup(rules), join } : rules[0];
+  };
+  const both = chain(part, 'and', 'all');
+  const either = chain(both, 'or', 'any');
+
+  if (!text) return { join: 'all', rules: [] };
+  const node = either(0);
+  space();
+  if (text[at] === ')') wrong('unopened', text.slice(0, at + 1).slice(-25));
+  if (at < text.length) wrong('operator', rest());
+  const root = node.type === 'group' && !node.not ? node : newGroup([node]);
+  const depth = (n) => (n.rules ? 1 + Math.max(...n.rules.map(depth)) : 0);
+  const nodes = (n) => 1 + (n.rules || []).reduce((total, r) => total + nodes(r), 0);
+  if (nodes(root) - 1 > MAX_NODES || depth(root) > MAX_DEPTH) wrong('big');
+  return { join: root.join, rules: root.rules };
+}
+
 // ---------- which name comes next ----------
 //
 // Every name has a first reader in the group, worked out from the name and the member ids alone, so
