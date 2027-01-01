@@ -8,18 +8,24 @@ Everyone in the group gets the approved Danish first names one at a time and ans
 4. Answer names whenever you have a minute. A no removes the name for everyone.
 5. See what you agree on.
 
-<b>What you get</b>
+<b>Filters that fit you</b>
 
-* All 52,000 approved Danish names.
+Skip rare names, the most popular, long ones or double names, or keep only the Nordic ones. Make your own rules about letters, length, origin and popularity, and combine them as you like. You always see how many names are left.
+
+<b>Private</b>
+
+Names and answers are encrypted on your phones before they are sent. Whoever runs the server can't read them. No accounts, no ads and no tracking.
+
+<b>Smart</b>
+
+Choose the smart order, and the app learns from your answers what you like, such as sounds, length and origin, and shows more of that. It happens on your phone. Names the others like come to you sooner, so you find your matches faster.
+
+<b>And also</b>
+
+* All 52,000 approved Danish first names.
 * Where a name comes from, famous people with it, how many babies were given it each year since 1985, and how many have it today.
-* Filters for rare names, the most popular, long ones, Nordic ones, or rules you make yourselves.
 * It works without a connection and synchronises later.
 * You can save the whole group to a file whenever you want.
-* No accounts, no ads and no tracking.
-
-<b>Your answers are your own</b>
-
-Names and answers are encrypted on your phones before they are sent. Whoever runs the server can't read them.
 
 <b>Good to know</b>
 
