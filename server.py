@@ -8,6 +8,7 @@ the answers, the nicknames and the group's choices is sealed on the phones (web/
 server never gets the key, so it can count them but not read them.
 """
 import collections
+import functools
 import gzip
 import hashlib
 import hmac
@@ -20,6 +21,7 @@ import pathlib
 import re
 import secrets
 import shutil
+import socket
 import sqlite3
 import threading
 import time
@@ -1131,6 +1133,13 @@ def _new_code():
 
 # ---------- HTTP ----------
 
+# A proxy in front may keep the names for ten minutes; browsers ask each time. The app asks with the version
+# it wants (?v=), so new names are never held back by it.
+NAMES_CACHE = "public, max-age=0, s-maxage=600"
+BUSY = ("Der er travlt lige nu. Prøv igen om lidt.\n\n"
+        "Busy right now. Try again in a moment.\n").encode()
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     disable_nagle_algorithm = True  # or the contents wait 40 ms for the phone to confirm the headers
@@ -1150,14 +1159,14 @@ class Handler(BaseHTTPRequestHandler):
             body = (ROOT / "web" / filename).read_bytes()
             if path == "/sw.js":
                 body = body.replace(b"__BUILD__", _build().encode())
-            return self.send(200, body, kind)
+            return self.send(200, body, kind, keep=True)
         if path == "/source":
             return self.send(302, b"", "text/plain; charset=utf-8", location=SOURCE)
         if path == "/privacy":
-            return self.send(200, self.privacy, "text/html; charset=utf-8")
+            return self.send(200, self.privacy, "text/html; charset=utf-8", keep=True)
         if path in self.app.names.files:
             raw, packed = self.app.names.files[path]
-            return self.send(200, raw, "text/plain; charset=utf-8", packed=packed)
+            return self.send(200, raw, "text/plain; charset=utf-8", packed=packed, cache=NAMES_CACHE)
         self.reply(404, {"error": "not_found"})
 
     do_HEAD = do_GET
@@ -1287,18 +1296,23 @@ class Handler(BaseHTTPRequestHandler):
         self.send(status, json.dumps(data, ensure_ascii=False).encode(),
                   "application/json; charset=utf-8", self.cookie)
 
-    def send(self, status, body, kind, cookie=None, packed=None, location=None):
+    def send(self, status, body, kind, cookie=None, packed=None, location=None, keep=False, cache=None):
+        """keep: the same for everyone, so it is only compressed once."""
         zipped = "gzip" in self.headers.get("Accept-Encoding", "") and len(body) > 1000 \
             and not kind.startswith("image/png")
         if zipped:
-            body = packed or gzip.compress(body, 6)
+            body = packed or (_zipped(body) if keep else gzip.compress(body, 6))
+        if self.server.crowded():
+            self.close_connection = True  # makes room for the next one
         self.send_response(status)
+        if self.close_connection:
+            self.send_header("Connection", "close")
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Vary", "Accept-Encoding")
         if zipped:
             self.send_header("Content-Encoding", "gzip")
-        self.send_header("Cache-Control", "no-store" if "json;" in kind else "no-cache")
+        self.send_header("Cache-Control", cache or ("no-store" if "json;" in kind else "no-cache"))
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Content-Security-Policy",
@@ -1331,6 +1345,11 @@ class Handler(BaseHTTPRequestHandler):
         log.debug(fmt, *args)
 
 
+@functools.lru_cache(64)
+def _zipped(body):
+    return gzip.compress(body, 6, mtime=0)
+
+
 def _build():
     """Changes whenever a file of the app does; tells the phones there is a new version."""
     return hashlib.sha256(b"".join((ROOT / "web" / f).read_bytes()
@@ -1351,6 +1370,53 @@ def privacy_page(contact="", notes_da="", notes_en=""):
 class Server(ThreadingHTTPServer):
     daemon_threads = True
     tidied = written = 0
+    request_queue_size = 128
+    most = 250  # connections at once, each with a thread of its own
+
+    def __init__(self, *args):
+        self.open, self.counting = 0, threading.Lock()
+        super().__init__(*args)
+
+    def crowded(self):
+        """Nearly full: connections are closed after the answer, rather than kept for the next request."""
+        return self.open > self.most * 0.8
+
+    def process_request(self, request, client_address):
+        with self.counting:
+            full = self.open >= self.most
+            self.open += not full
+        if full:
+            return self.turn_away(request)
+        try:
+            super().process_request(request, client_address)
+        except RuntimeError:  # the system has no more threads
+            with self.counting:
+                self.open -= 1
+            self.turn_away(request)
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            with self.counting:
+                self.open -= 1
+
+    def turn_away(self, request):
+        """Says so at once, in this thread, so it mustn't wait for a slow visitor. The app tries again by itself."""
+        try:
+            request.settimeout(0.05)
+            asked = request.recv(65536)
+            healthy = asked.startswith(b"GET /health ")  # being busy isn't being ill
+            body = b'{"ok": true, "app": "navnefinder"}' if healthy else BUSY
+            request.sendall(b"HTTP/1.1 %s\r\nContent-Type: %s; charset=utf-8\r\nContent-Length: %d\r\n"
+                            b"Cache-Control: no-store\r\nRetry-After: 20\r\nConnection: close\r\n\r\n%s"
+                            % (b"200 OK" if healthy else b"503 Service Unavailable",
+                               b"application/json" if healthy else b"text/plain", len(body), body))
+            request.shutdown(socket.SHUT_WR)
+        except OSError:
+            pass
+        finally:
+            request.close()
 
     def service_actions(self):  # called about twice a second
         if time.monotonic() - self.written > 60:

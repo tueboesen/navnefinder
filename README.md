@@ -21,9 +21,15 @@ An **easier way to find a baby name together.** Filter the approved Danish names
 - **Private.** Your answers are encrypted on your phones, and the server can't read them. No accounts, no ads and no tracking.
 - **Works offline**, and synchronises when there is a connection.
 - **No lock-in.** Save the whole group to a file at any time, and use it for whatever else you want.
-- **Free software.** Read the code, change it, or run your own server.
+- **Free and open source.** Read the code, change it, or run your own server.
 
 It runs in the browser of any phone and can be put on the home screen. An Android app is being tested.
+
+## What it costs
+
+- **The app is free, and its source code is open.** On your own server it costs nothing, and nothing is left out.
+- **Our server, [navne.alyflex.dk](https://navne.alyflex.dk), is in early access:** it's free now, while there are places. Later, starting a group
+  there may cost a small one-time fee, which helps pay for running it.
 
 ## Try it on your own computer
 

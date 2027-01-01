@@ -29,8 +29,8 @@ Choose the smart order, and the app learns from your answers what you like, such
 
 <b>Good to know</b>
 
-* Starting a group takes a start code. You get one for free in the app, as long as there are places. Joining a group only takes an invitation.
-* You can also run your own server and choose it in the app. The server is free software too.
+* Starting a group takes a start code. Our server is in early access: you get a code for free in the app, as long as there are places. Later it may cost a small one-time fee. Joining a group only takes an invitation.
+* You can also run your own server and choose it in the app, which costs nothing. The server is free software too.
 * Some texts about where the names come from are only in English, others only in Danish.
 
 Figures are from Statistics Denmark, and the texts from Wikipedia and Wiktionary. The app is not made by the Danish authorities, so check the official list before you decide.

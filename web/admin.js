@@ -80,7 +80,7 @@ function startParts(data, act) {
   } }, label);
   const link = data.new_start && `${location.origin}/#start=${data.new_start.code}`;
   return [
-    h('section', { id: 'beta' }, h('h2', {}, 'Beta signup'),
+    h('section', { id: 'early' }, h('h2', {}, 'Early access'),
       h('p', { className: 'soft small' }, 'Anyone can take a free place when they start a group, without a code from you. At most 3 a day from the same address. Set it to 0 to close the signup.'),
       h('p', {}, h('b', {}, `${left.toLocaleString()} of ${total.toLocaleString()} places left.`), ` ${used.toLocaleString()} used, ${held.toLocaleString()} reserved for up to 7 days.`),
       h('form', { className: 'line', onsubmit: submit(() => ({ places: places.valueAsNumber }), 'The number of places is saved.') }, h('label', {}, 'Places', places), h('button', { className: 'btn main' }, 'Save')),
@@ -88,7 +88,7 @@ function startParts(data, act) {
         if (confirm(`Cancel ${count(held, 'reserved code', 'reserved codes')}? Whoever got one and hasn’t used it must get another.`)) act({ cancel: 'free' }, 'The reserved places are free again.')(e);
       } }, 'Free the reserved places') : ''),
     h('section', { id: 'starts' }, h('h2', {}, 'Personal start codes'),
-      h('p', { className: 'soft small' }, 'Each starts one group, within 30 days. They don’t take a place in the beta. Keep the note short: the server can read it. It isn’t kept which group a code was used for.'),
+      h('p', { className: 'soft small' }, 'Each starts one group, within 30 days. They don’t take a free place. Keep the note short: the server can read it. It isn’t kept which group a code was used for.'),
       h('form', { className: 'line', onsubmit: submit(() => ({ start: note.value }), 'The code is made.') }, h('label', {}, 'Who it is for', note), h('button', { className: 'btn main' }, 'New start code')),
       link ? h('div', { id: 'new-code', className: 'panel' }, h('p', {}, h('b', { className: 'code' }, data.new_start.code)), h('p', { className: 'small' }, link),
         h('p', { className: 'soft small' }, 'Send it now: it is only shown this once.'), copy('Copy the link', link), copy('Copy the code', data.new_start.code)) : '',

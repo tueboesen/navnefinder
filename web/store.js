@@ -666,15 +666,16 @@ async function exchange() {
 
 let served = null; // the version of the names the server has
 async function file(name) {
+  const wanted = name === 'names' ? served : names?.version;
+  const version = wanted ? `?v=${wanted}` : ''; // so that no proxy answers with the ones from before
   const get = async (at, options) => {
     let res;
-    try { res = await fetch(`${at}/data/${name}`, options); } catch { throw new Error('offline'); }
+    try { res = await fetch(`${at}/data/${name}${at !== '' || !place.inApp ? version : ''}`, options); } catch { throw new Error('offline'); }
     if (!res.ok) throw new Error('offline');
     return res.text();
   };
   if (place.inApp) { // the app brings its own, which are used when they are the same
     const own = await get('').catch(() => null);
-    const wanted = name === 'names' ? served : names?.version;
     if (own && (!wanted || JSON.parse(own.slice(0, own.indexOf('\n'))).version === wanted)) return own;
   }
   return get(place.server(), place.request());

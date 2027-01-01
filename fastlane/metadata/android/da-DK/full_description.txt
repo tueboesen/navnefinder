@@ -29,8 +29,8 @@ Vælg den smarte rækkefølge, så lærer appen af jeres svar, hvad I kan lide, 
 
 <b>Godt at vide</b>
 
-* Det kræver en startkode at starte en gruppe. Den får I gratis i appen, så længe der er pladser. For at være med i en gruppe skal man kun have en invitation.
-* I kan også køre jeres egen server og vælge den i appen. Serveren er også fri software.
+* Det kræver en startkode at starte en gruppe. Vores server er i tidlig adgang: I får koden gratis i appen, så længe der er pladser. Senere kan den koste et lille engangsbeløb. For at være med i en gruppe skal man kun have en invitation.
+* I kan også køre jeres egen server og vælge den i appen, og det koster ikke noget. Serveren er også fri software.
 * Nogle af teksterne om navnenes oprindelse findes kun på engelsk.
 
 Tallene er fra Danmarks Statistik, og teksterne er fra Wikipedia og Wiktionary. Appen er ikke lavet af myndighederne, så tjek den officielle liste, før I beslutter jer.

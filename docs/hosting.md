@@ -47,6 +47,10 @@ its room is used for others; the file itself doesn't get smaller.
 An ordinary desktop computer handled 3,500 looks for news or 290 new answers a second, from one process. That is thousands of people with the app
 open at once; a small computer manages a fraction of that, which is still plenty. SQLite and one process are the limit: this is made for one server, not for several sharing a database.
 
+**If many come at once:** the server answers 250 connections at a time and tells the rest that it is busy; the app tries again by itself. Almost
+everything a new visitor downloads is the names, `/data/names` and `/data/texts`. They are the same for everyone, and a proxy or CDN may keep them for ten
+minutes (`s-maxage`), so let it if yours can. It must not keep anything else.
+
 Limits: 10 members, 30 own filters, 160 KB of sealed filters per group, 60,000 answers per group (13 MB), and 500 MB of database for all groups together (`MAX_DATABASE_MB`). Groups nobody has used for 12 months are deleted (checked every day; the app and `/privacy` say so).
 
 ## Privacy is your responsibility

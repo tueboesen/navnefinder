@@ -4,6 +4,7 @@ import concurrent.futures
 import contextlib
 import gzip
 import http.client
+import socket
 import json
 import os
 import pathlib
@@ -742,6 +743,57 @@ class StartTest(ServerTest):
         self.assertGreater(min(data["bytes"], data["disk"]), 0)
         self.assertNotIn("127.0.0.1", "".join(self.app.db.iterdump()))
         self.assertEqual(before["today"], data["today"])
+
+
+class CrowdTest(ServerTest):
+    def get(self, path, conn=None, **headers):
+        conn = conn or http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        conn.request("GET", path, headers=headers)
+        answer = conn.getresponse()
+        return answer, answer.read(), conn
+
+    def test_only_the_names_may_be_kept_by_a_proxy(self):
+        for path in ("/data/names", "/data/texts", "/data/names?v=abc"):
+            answer, _, conn = self.get(path)
+            conn.close()
+            self.assertIn("s-maxage=600", answer.headers["Cache-Control"])
+            self.assertIn("max-age=0", answer.headers["Cache-Control"])
+            self.assertIsNone(answer.headers["Set-Cookie"])
+        for path in ("/", "/app.js", "/sw.js", "/privacy", "/health", "/data/nothing"):
+            answer, _, conn = self.get(path)
+            conn.close()
+            self.assertIn(answer.headers["Cache-Control"], ("no-cache", "no-store"), path)
+
+    def test_compressed_pages_are_the_same(self):
+        for path in ("/app.js", "/privacy", "/sw.js", "/data/names"):
+            _, plain, a = self.get(path)
+            answer, packed, b = self.get(path, **{"Accept-Encoding": "gzip"})
+            a.close(), b.close()
+            if answer.headers["Content-Encoding"]:
+                packed = gzip.decompress(packed)
+            self.assertEqual(plain, packed, path)
+
+    def test_a_full_server_says_so_and_recovers(self):
+        self.server.most = 5
+        held = [self.get("/health")[2] for _ in range(5)]  # the fifth is closed after its answer
+        until = time.monotonic() + 5
+        while self.server.open > 4 and time.monotonic() < until:
+            time.sleep(0.01)
+        self.assertEqual(self.server.open, 4)
+        slow = socket.create_connection(("127.0.0.1", self.port))  # never says what it wants
+        while self.server.open < 5 and time.monotonic() < until:
+            time.sleep(0.01)
+        answer, body, _ = self.get("/")
+        self.assertEqual((answer.status, answer.headers["Retry-After"]), (503, "20"))
+        self.assertIn(b"Busy right now", body)
+        self.assertEqual(self.get("/health")[0].status, 200)  # busy, not ill
+        slow.close()
+        for conn in held:
+            conn.close()
+        while self.server.open and time.monotonic() < until:
+            time.sleep(0.01)
+        self.assertEqual(self.server.open, 0)
+        self.assertEqual(self.get("/")[0].status, 200)
 
 
 class OpenTest(ServerTest):
