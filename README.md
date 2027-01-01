@@ -1,7 +1,6 @@
 # Navnefinder
 
-**Find a baby name together.** Everyone in the group gets the approved Danish first names one at a time and answers yes, maybe or no.
-When everybody says yes, it's a match.
+A **smarter way to find a baby name together.** Filter Danish approved names however you like; click yes/maybe/no. When everybody says yes, it's a match.
 
 ![A name to answer, where Freja comes from, how many have been given the name, and how far the group is](docs/screenshots.png)
 
@@ -11,7 +10,7 @@ When everybody says yes, it's a match.
 2. **Set the filters**, so you skip the names you wouldn't choose anyway. You can change them at any time.
 3. **Invite the others** with a personal link each.
 4. **Answer names** whenever you have a minute. A no removes the name for everyone, and names the others liked come to you sooner.
-5. **See your matches**, and how far you have come.
+5. **See your progress**, and any matches.
 
 ## Highlights
 
@@ -20,7 +19,7 @@ When everybody says yes, it's a match.
 - **Filters** for rare names, the most popular, long ones, or rules you make yourselves.
 - **Private.** Your answers are encrypted on your phones, and the server can't read them. No accounts, no ads and no tracking.
 - **Works offline**, and synchronises when there is a connection.
-- **Yours to keep.** Save the whole group to a file at any time, and go on with it on another server.
+- **No locking.** Save the whole group to a file at any time, and use it for whatever else you want.
 - **Free software.** Read the code, change it, or run your own server.
 
 It runs in the browser of any phone and can be put on the home screen. An Android app is being tested.
@@ -38,16 +37,14 @@ Then open <http://localhost:8080> and start a group. Phones need HTTPS, so read 
 
 | | |
 |---|---|
-| [What it can do](docs/using.md) | everything in the app, and how it chooses the next name |
-| [Running a server](docs/hosting.md) | settings, administration and new names |
+| [App details](docs/using.md) | everything in the app, and how it chooses the next name |
+| [Hosting your own server](docs/hosting.md) | settings, administration and new names |
 | [Who can see and do what](docs/access.md) | invitations, encryption, and what it doesn't protect against |
 | [Is the app really this source code?](docs/verify.md) | how to check it yourself |
-| [The names](docs/data.md) | where the data comes from, and how it is rebuilt |
+| [Data origin](docs/data.md) | where the data comes from, and how it is rebuilt |
 | [How it works inside](docs/technical.md) | synchronising, rules for new versions, the Android app, and the tests |
 | [Security](SECURITY.md) | how to tell us about a hole |
 
-Ideas for later: members suggesting filters to the one who sets them, similar spellings shown together, more name lists than the Danish one,
-and origins in both languages for every name.
 
 ## Licence
 
