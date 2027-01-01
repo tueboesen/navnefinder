@@ -43,6 +43,19 @@ class TextTest(unittest.TestCase):
         for name, text in rows:  # built in, and with the source they are retold from
             self.assertEqual(origins[name]["text"]["da"], [text, origins[name]["text"]["en"][1], 1])
 
+    def test_store_texts(self):
+        top = pathlib.Path(__file__).parent.parent
+        gradle = (top / "android/app/build.gradle.kts").read_text(encoding="utf-8")
+        version = re.search(r"versionCode = (\d+)", gradle)[1]
+        for language in ("en-US", "da-DK"):
+            for name, most in {"title": 50, "short_description": 80, "full_description": 4000, f"changelogs/{version}": 500}.items():
+                text = (top / "fastlane/metadata/android" / language / f"{name}.txt").read_text(encoding="utf-8").strip()
+                self.assertTrue(0 < len(text) <= most, (language, name, len(text)))
+        docker = (top / "android/Dockerfile").read_text(encoding="utf-8")
+        wrapper = (top / "android/gradle/wrapper/gradle-wrapper.properties").read_text(encoding="utf-8")
+        for found in (re.search(r"gradle-[\d.]+-bin\.zip", wrapper)[0], re.search(r"Sha256Sum=(\w+)", wrapper)[1]):
+            self.assertIn(found, docker)
+
     def test_same_placeholders_in_both_languages(self):
         danish, english = texts("da")[1], texts("en")[1]
         for key, text in danish.items():

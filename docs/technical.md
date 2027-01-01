@@ -62,6 +62,8 @@ signed with the same key. Building means accepting Google's terms for the Androi
 from this source: [docs/verify.md](verify.md). If you release a version of your own, use another application ID and your own key:
 `android/release-key.sh` makes one, and `android/release.sh` builds and signs with it.
 
+- F-Droid shows the texts and pictures in `fastlane/`. `tests/browser/store_pictures.py` takes the pictures again. A new version needs
+  `changelogs/<versionCode>.txt` in both languages.
 - `https` is needed, also at home.
 - Phones get new versions of the app later than the web does. A server must go on understanding the app's protocol (`OLDEST` in
   `server.py`) until they have.

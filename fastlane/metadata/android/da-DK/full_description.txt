@@ -1,0 +1,30 @@
+Alle i gruppen får de godkendte danske fornavne ét ad gangen og svarer ja, måske eller nej. Når alle siger ja, er I enige.
+
+<b>Sådan virker det</b>
+
+1. Start en gruppe, og vælg dreng, pige eller begge dele.
+2. Sæt filtrene, så I slipper for de navne, I alligevel ikke ville vælge.
+3. Invitér de andre med et personligt link til hver. De kan bruge appen eller bare deres browser.
+4. Svar på navne, når I har et øjeblik. Et nej fjerner navnet for alle.
+5. Se, hvad I er enige om.
+
+<b>Det får I</b>
+
+* Alle 52.000 godkendte danske fornavne.
+* Hvor et navn kommer fra, kendte personer med navnet, hvor mange børn der har fået det hvert år siden 1985, og hvor mange der hedder det i dag.
+* Filtre til sjældne navne, de mest populære, lange navne, nordiske navne eller regler, I selv laver.
+* Appen virker uden forbindelse og synkroniserer senere.
+* I kan gemme hele gruppen i en fil, når I vil.
+* Ingen konti, ingen reklamer og ingen sporing.
+
+<b>Jeres svar er jeres egne</b>
+
+Navne og svar bliver krypteret på jeres telefoner, før de sendes. Den, der driver serveren, kan ikke læse dem.
+
+<b>Godt at vide</b>
+
+* Det kræver en startkode at starte en gruppe. Den får I gratis i appen, så længe der er pladser. For at være med i en gruppe skal man kun have en invitation.
+* I kan også køre jeres egen server og vælge den i appen. Serveren er også fri software.
+* Nogle af teksterne om navnenes oprindelse findes kun på engelsk.
+
+Tallene er fra Danmarks Statistik, og teksterne er fra Wikipedia og Wiktionary. Appen er ikke lavet af myndighederne, så tjek den officielle liste, før I beslutter jer.
