@@ -135,6 +135,21 @@ again if the name returns.
 - An older app ignores kinds of filter it doesn't know.
 - `tests/old/` holds data exactly as earlier versions wrote it, and the tests load it. Add to it with every new format.
 
+## The Android app
+
+`android/` is a thin shell in Kotlin, without libraries, around the same pages. They are packed into the app together with the names
+(`tools/pack.py`), so no code ever comes from the server: it can't be swapped there, and the app opens without a connection. The
+differences are all in `web/place.js`: the server is chosen at the start, or comes with an invitation link, and the login is a token
+instead of a cookie. What a browser would have done, such as saving and sharing, the app does (`MainActivity.kt`).
+
+`android/build.sh navnefinder.apk https://your.server` builds a test version in a container. It is called "Navnefinder test" and
+installs beside a real one. The key it is signed with is made the first time, in `~/.config/navnefinder`; phones only take updates
+signed with the same key. Building means accepting Google's terms for the Android SDK.
+
+- `https` is needed, also at home.
+- Phones get new versions of the app later than the web does. A server must go on understanding the app's protocol (`OLDEST` in
+  `server.py`) until they have.
+
 ## Privacy
 
 `/privacy` tells this to the users, in Danish and English (`web/privacy.html`). **Change it together with what the server keeps**,

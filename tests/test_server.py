@@ -545,6 +545,39 @@ class ConnectionTest(ServerTest):
         conn.close()
 
 
+    def test_only_the_app_may_call_from_elsewhere(self):
+        def ask(method, path, body=None, **head):
+            conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+            conn.request(method, path, body and json.dumps(body),
+                         {"Content-Type": "application/json", **{k.replace("_", "-"): v for k, v in head.items()}})
+            res = conn.getresponse()
+            raw = res.read()
+            conn.close()
+            return res.status, res.headers, json.loads(raw) if raw and "json" in res.headers["Content-Type"] else {}
+        allow, creds = "Access-Control-Allow-Origin", "Access-Control-Allow-Credentials"
+        for path, open_to_app in (("/api/sync", True), ("/data/names", True), ("/health", True),
+                                  ("/", False), ("/admin/api", False), ("/privacy", False)):
+            status, head, _ = ask("OPTIONS", path, Origin=server.APP)
+            self.assertEqual((status, head[allow]), (204, server.APP) if open_to_app else (404, None), path)
+            _, head, _ = ask("GET", path, Origin="https://evil.example")
+            self.assertIn(head[allow], (None, server.APP))  # never the one who asks
+            self.assertIsNone(head[creds])
+        # the app gets its session in the answer, and no cookie
+        status, head, ann = ask("POST", "/api/create", ANN, Origin=server.APP)
+        self.assertEqual((status, head["Set-Cookie"]), (200, None))
+        token = ann["token"]
+        sync = {"v": 2, "me": ann["me"], "since": 0, "answers": [], "set": {}}
+        self.assertEqual(ask("POST", "/api/sync", sync, Origin=server.APP, Authorization=f"Bearer {token}")[0], 200)
+        # one kind of login never counts as the other
+        cookie = f"{server.COOKIE}={token}"
+        self.assertEqual(ask("POST", "/api/sync", sync, Origin=server.APP, Cookie=cookie)[0], 401)
+        self.assertEqual(ask("POST", "/api/sync", sync, Authorization=f"Bearer {token}")[0], 401)
+        self.assertEqual(ask("POST", "/api/sync", sync, Origin=server.APP, Authorization=f"Basic {token}")[0], 401)
+        # a browser still gets the cookie, and never sees the token
+        _, head, bo = ask("POST", "/api/create", ANN)
+        self.assertIn(server.COOKIE, head["Set-Cookie"])
+        self.assertNotIn("token", bo)
+
     def test_visitors_are_told_apart_behind_the_proxies(self):
         def guess(forwarded):
             conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)

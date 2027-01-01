@@ -29,7 +29,11 @@ with sync_playwright() as p:
     for g,n,v in((a,'Aksel','yes'),(a,'Birk','no'),(z,'Aksel','yes'),(z,'Carl','maybe'),(c,'Aksel','no'),(c,'Dan','yes')): api(g,'vote',{'name':n,'vote':v})
     for g in(a,z,c,a,z): sync(g)
     want={'Ann':{'Aksel':'yes','Birk':'no'},'Ben':{'Aksel':'yes','Carl':'maybe'},'Cat':{'Aksel':'no','Dan':'yes'}};check(votes(a)==votes(z)==votes(c)==want,'all three have everything')
-    dump='\n'.join(srv.app.db.iterdump());check(not any(w in dump for w in('Ann','Ben','Aksel','"yes"',ben.split('=')[1],code,code.replace('-',''),a.evaluate("localStorage.getItem('faellesnavn-key')"),'random','after')),'the server has no names, answers, secrets or keys')
+    dump='\n'.join(srv.app.db.iterdump());found=[dump[max(0,m.start()-40):m.end()+40] for w in('Ann','Ben','Aksel','"yes"',ben.split('=')[1],code,code.replace('-',''),a.evaluate("localStorage.getItem('faellesnavn-key')"),'random','after') for m in re.finditer(re.escape(w),dump)]
+    # three letters turn up by chance in the middle of what is encrypted, so those only count as a word
+    chance=[f for f in found if re.search(r'[\w+/-](Ann|Ben)|(Ann|Ben)[\w+/=-]',f[30:-30])];found=[f for f in found if f not in chance]
+    if chance: print('by chance:',chance)
+    check(not found,f'the server has no names, answers, secrets or keys {found}')
     # devices
     settings(a);a.click('text=Tilføj en enhed');a.wait_for_selector('dialog .qr:visible');a.screenshot(path='6.png');extra=link_in(a);a2=make();a2.goto(extra);a2.wait_for_selector('text=Log ind på denne enhed som Ann.');a2.click('text=Fortsæt');a2.wait_for_selector('.card');check(votes(a2)==want,'another device has everything')
     sync(a);until(lambda:'En ny enhed er logget ind som dig' in a.inner_text('#message'),'the first one is told',a);a.click('#message >> text=Vis');until(lambda:a.locator('.people-list').nth(1).locator('li').count()==2,'both are listed',a);a.screenshot(path='7.png')

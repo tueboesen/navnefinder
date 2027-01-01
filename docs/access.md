@@ -37,7 +37,7 @@ An owner who leaves chooses who takes over.
 |---|---|---|---|
 | Group key, 256 bits | the owner's phone, when the group starts | every phone in the group | seals all content (AES-256-GCM) |
 | Invitation secret, 128 bits | the phone that invites | only in the link, after `#`, which browsers never send to a server | unlocks the group key, and proves the right to use the invitation |
-| Device token, 256 bits | the server, when a phone enters | that phone, in a cookie scripts can't read; the server keeps a hash | logs the phone in |
+| Device token, 256 bits | the server, when a phone enters | that phone, in a cookie scripts can't read (in the Android app: in the app's own storage); the server keeps a hash | logs the phone in |
 | Recovery code, 128 bits | the phone, for each member who wants one | wherever that person saves it: a password manager, or on paper | getting back in when every device is lost |
 
 Two values are derived from an invitation secret (HKDF-SHA-256): a key that locks the group key, and a proof. The server stores
@@ -149,6 +149,16 @@ bound to a member number: a dishonest server could swap two.
 | Somebody who may invite | Can let strangers in, who can then read the group. Everybody sees who invited whom, and the owner can remove them |
 | A thief with an unlocked phone | Is that person, until the device is logged out from another one, with the recovery code or by the owner. The owner's own phone is the worst to lose: a second device or a recovery code is what gets control back |
 | **The server hands out a changed app** | **This is the limit of a web app:** the server delivers the code that encrypts, so a dishonest or hacked one could deliver code that leaks the key. The code is public so others can check it, and an app from F-Droid removes the problem, as it is built from that code |
+
+## The Android app
+
+The pages are packed in the app, and only data comes from the server. So the server can't hand out other code, which it can on the web.
+They run at `https://appassets.androidplatform.net`, an address Android reserves for this and no website can have. It is the only other
+address the server answers (CORS), and only for `/api/`, `/data/` and `/health`.
+
+From there the login is the device token in `Authorization: Bearer`. The server never sets or reads a cookie for that address, and never
+reads a token from any other, so neither can be used in place of the other. Nothing is included in Android's backup. Only the app's own
+pages are ever shown inside it; links open in the browser.
 
 ## Groups from before
 

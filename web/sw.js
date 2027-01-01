@@ -3,7 +3,7 @@
 // version is fetched whole in the background and used from the next time the app opens. Names,
 // answers and settings are not here but in the phone's database (store.js), and stay as they are.
 const CACHE = 'faellesnavn-__BUILD__';
-const SHELL = ['/', '/app.js', '/crypto.js', '/logic.js', '/qr.js', '/store.js', '/style.css', '/icon.svg', '/icon-192.png', '/manifest.webmanifest'];
+const SHELL = ['/', '/app.js', '/crypto.js', '/logic.js', '/place.js', '/qr.js', '/store.js', '/style.css', '/icon.svg', '/icon-192.png', '/manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((path) => new Request(path, { cache: 'reload' })))).then(() => self.skipWaiting()));

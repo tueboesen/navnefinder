@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Navnefinder</string>
+    <string name="no_app">Ingen app på telefonen kan åbne det</string>
+    <string name="saved">Gemt</string>
+    <string name="not_saved">Det kunne ikke gemmes</string>
+    <string name="no_webview">Android System WebView virker ikke på telefonen. Opdater den, eller se, om den er slået fra</string>
+</resources>

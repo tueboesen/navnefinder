@@ -1,0 +1,51 @@
+"""The pages as the Android app shows them: packed by tools/pack.py, at the app's own address, with the server elsewhere.
+What the app itself does (android/) is replaced by a stand-in that notes what it was asked."""
+import mimetypes,subprocess
+from common import *
+from playwright.sync_api import sync_playwright
+subprocess.run([sys.executable,'-B',str(P/'tools/pack.py'),OUT+'/web'],check=True);HOME='https://appassets.androidplatform.net/'
+names=read(server.Names(P/'data'));srv=serve(names);other=serve(names);U=srv.url;S=U.rstrip('/')
+CSP="default-src 'self'; connect-src 'self' https: http://127.0.0.1:*; frame-ancestors 'none'; base-uri 'none'" # as in MainActivity.kt, and the test server
+served=[]
+def pages(r):
+    path=r.request.url.removeprefix(HOME).split('?')[0].split('#')[0] or 'index.html';f=pathlib.Path(OUT,'web',path);served.append(path)
+    if not f.is_file(): return r.fulfill(status=404,body='')
+    r.fulfill(status=200,body=f.read_bytes(),headers={'Content-Type':{'.js':'text/javascript','.svg':'image/svg+xml'}.get(f.suffix) or mimetypes.guess_type(f.name)[0] or 'text/plain; charset=utf-8','Content-Security-Policy':CSP})
+def app(b,start=S,**k):
+    c=b.new_context(viewport={'width':375,'height':667},device_scale_factor=2,locale='da-DK',**k);c.set_default_timeout(6000);c.route(HOME+'**',pages)
+    c.add_init_script("globalThis.asked=[];globalThis.NavnefinderAndroid={server:()=>%s,share:(a,b)=>asked.push(['share',a,b]),copy:(a)=>asked.push(['copy',a]),save:(a,b)=>asked.push(['save',a,b])}"%json.dumps(start));return page(c)
+toast=lambda g:g.inner_text('#toast');me=lambda g:api(g,'me');back=lambda g:g.evaluate('navnefinderBack()');cookies=[]
+with sync_playwright() as p:
+    b=p.chromium.launch(channel=os.environ.get('CHANNEL','chrome'),args=['--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'])
+    a=app(b);a.on('request',lambda r:cookies.append((r.url,r.headers.get('cookie'),'authorization' in r.headers)) if r.url.startswith(S) else None)
+    a.goto(HOME);a.wait_for_selector('.logo');check(S[7:] in a.inner_text('#main'),'says which server');a.screenshot(path='1.png')
+    check(not back(a),'nothing to go back from: Android closes it');a.click('text=Jeg har en invitation');check(back(a) and a.locator('text=Start en gruppe').count()==1,'back to the start')
+    start(a,HOME);check(a.locator('.card').count()==1,'a group from the app');check(not [u for u,*_ in cookies if '/data/' in u] and 'data/names' in served,'the names come with the app')
+    check(all(not c for _,c,_ in cookies) and [x for u,_,x in cookies if u.endswith('/api/sync')][-1] and not a.context.cookies(),'logged in by token, no cookie')
+    check(not a.evaluate("navigator.serviceWorker.getRegistrations().then(r=>r.length)"),'no service worker')
+    a.click('.card button[aria-label^="Om"]');a.wait_for_selector('.about');back(a);until(lambda:not a.locator('dialog').count(),'back closes what is open',a)
+    a.keyboard.press('ArrowRight');a.wait_for_timeout(200);sync(a);a.reload();a.wait_for_selector('.card');check(len(a.evaluate("import('/store.js').then(s=>JSON.parse(s.backup()).members[0].answers)"))==1,'kept after starting again')
+    a.click('nav >> text=Indstillinger');a.wait_for_selector('.people-list');check('forlad gruppen først' in a.inner_text('#main') and not a.locator('text=Brug en anden server').count(),'the server stays while there is a group')
+    hrefs=a.evaluate("[...document.querySelectorAll('a')].map(x=>x.href)");check(S+'/source' in hrefs and not [x for x in hrefs if x.startswith(HOME)],'links go to the server, not into the app');check(not a.locator('text=Læg appen').count(),'nothing about installing')
+    a.click('text=Gem gruppen i en fil');kind,name,text=a.evaluate('asked.pop()');check(kind=='save' and name.startswith('navnefinder-') and json.loads(text)['app']=='faellesnavn','Android saves the file')
+    # somebody on the web joins, by a link from the app, and a second phone with the app
+    a.click('text=Invitér');a.wait_for_selector('dialog[open]');a.screenshot(path='2.png');check(back(a),'back from inviting')
+    link=invite(a,'Ben');check(link.startswith(S+'/#invite='),'links lead to the server');w=phone(b,locale='da-DK');use(w,link);check([x['nickname'] for x in me(w)['people']]==['Ann','Ben'],'the web joins from the app');check(len(w.context.cookies())==1,'which still has its cookie')
+    api(w,'vote',{'name':'Aksel','vote':'yes'});sync(w);sync(a);check(sorted(a.evaluate("import('/store.js').then(s=>JSON.parse(s.backup()).members.map(m=>m.answers.length))"))==[1,1],'answers go both ways')
+    # the web's own group on the phone as one more device, with another server set at first
+    d=api(w,'invite',{'kind':'device'})['link'];c=app(b,other.url.rstrip('/'));c.goto(HOME);c.click('text=Jeg har en invitation');c.fill('input[type=text]',d);c.click('button:text-is("Fortsæt")');c.wait_for_selector('text=Ben');c.locator('main button.btn.main').click();c.wait_for_selector('.card')
+    check(me(c)['id']==me(w)['id'] and c.evaluate("import('/place.js').then(p=>p.server())")==S,'a link for another device also sets the server');sync(w);check('Android, app' in [x['device'] for x in me(w)['devices']],'and is on the list of devices')
+    o=phone(b,locale='da-DK');start(o,other.url,'Ola');far=invite(o,'Eva');c.click('nav >> text=Indstillinger');c.goto(HOME);c.wait_for_selector('.card')
+    check(c.evaluate("import('/place.js').then(p=>p.server())")==S,'and it is kept')
+    # choosing a server
+    n=app(b,'');n.goto(HOME);n.wait_for_selector('.logo');n.screenshot(path='3.png');check(n.locator('input[placeholder="https://"]').is_visible(),'without a server one is asked for')
+    def choose(x): n.fill('input[placeholder="https://"]',x);n.click('text=Brug serveren')
+    choose('ikke en adresse');until(lambda:'gyldig adresse' in toast(n),'not an address',n);choose('http://127.0.0.1:9');until(lambda:'ingen Navnefinder' in toast(n),'nobody there',n);choose(S);until(lambda:S[7:] in n.inner_text('#main') and not n.locator('input[placeholder="https://"]').is_visible(),'a server is chosen',n)
+    n.click('text=Jeg har en invitation');n.fill('input[type=text]',far.replace(far.split('=')[1],'A'*26));n.click('button:text-is("Fortsæt")');n.wait_for_timeout(500);check(n.evaluate("import('/place.js').then(p=>p.server())")==S,'a bad link for another server changes nothing')
+    n.fill('input[type=text]',far);n.click('button:text-is("Fortsæt")');n.wait_for_selector('text=Eva');n.locator('main button.btn.main').click();n.wait_for_selector('.card');check(len(me(n)['people'])==2,'a good one does');sync(o)
+    a.goto('about:blank');a.goto(HOME);a.wait_for_selector('.card');a.click('nav >> text=Indstillinger');a.wait_for_selector('.people-list')
+    # out and back in, and logged out from elsewhere
+    a.click('button:text-is("Forlad gruppen")');a.click('dialog >> button:text-is("Ben")') if a.locator('dialog >> button:text-is("Ben")').count() else None;a.click('dialog >> button:text-is("Forlad gruppen")');a.wait_for_selector('text=Start en gruppe');check(a.evaluate("localStorage.getItem('faellesnavn-token')") is None,'leaving drops the login');sync(w)
+    did=next(x for x in me(w)['devices'] if x['device']=='Android, app');api(w,'logout',{'device':did['id']});c.evaluate("import('/store.js').then(s=>s.sync(true)).catch(()=>{})");c.wait_for_selector('text=Start en gruppe');check(c.evaluate("localStorage.getItem('faellesnavn-token')") is None,'logged out from another device')
+    b.close()
+print('ERRORS',[e for e in errs if '404' not in e and '400' not in e and '403' not in e and 'ERR_UNSAFE_PORT' not in e])

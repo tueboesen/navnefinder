@@ -1,5 +1,5 @@
 """What the browser tests share: a server on real names, Chrome, and checks that print ok or FAIL."""
-import json,os,pathlib,socket,sys,tempfile,threading,time
+import json,os,pathlib,re,socket,sys,tempfile,threading,time
 P=pathlib.Path(__file__).resolve().parents[2];sys.path.insert(0,str(P));sys.dont_write_bytecode=True
 import server
 OUT=tempfile.mkdtemp(prefix='faellesnavn-');os.chdir(OUT);print('screenshots in',OUT)

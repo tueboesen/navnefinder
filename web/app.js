@@ -1,6 +1,7 @@
 // Copyright (C) 2026-2027 Tue Boesen. SPDX-License-Identifier: AGPL-3.0-or-later
 import { ORIGINS, STANDARD, THEMES, newFilter, newGroup, readExpression, suggest, usedIn, uses, writeExpression, written } from './logic.js';
 import { findSecret } from './crypto.js';
+import * as place from './place.js';
 import { qr } from './qr.js';
 import * as store from './store.js';
 
@@ -90,7 +91,7 @@ const TEXT = {
     e_bad_backup: 'Filen er ikke en kopi fra Navnefinder.', e_update: 'Der er en ny version af appen. Luk den helt, og åbn den igen. Dine svar er gemt.', e_too_many_filters: 'Der er ikke plads til flere filtre.', e_full: 'Serveren er fyldt. Dine svar er gemt på telefonen.', e_no_session: 'Serveren kender ikke længere denne telefon. Se under Indstillinger.',
     new_version: 'Der er en ny version af appen.', update_now: 'Opdatér',
     install: 'Læg appen på hjemmeskærmen', install_hint: 'Så åbner den som en almindelig app, også uden net.', install_now: 'Installér appen', install_ios: 'Åbn siden i Safari, tryk på Del, og vælg »Føj til hjemmeskærm«. Er du ikke logget ind, når du åbner den derfra, så lav et link her under “Tilføj en enhed”.', install_menu: 'Åbn browserens menu, og vælg »Installér app« eller »Føj til startskærm«.',
-    server: 'Server', server_hint: 'Her ligger jeres gruppe, krypteret. Alle i gruppen skal bruge den samme server.', server_other: 'Brug en anden server', server_address: 'Serverens adresse', server_move: 'Du begynder forfra på den anden server, og gruppen her bliver, som den er. Vil du have dine svar med, så gem dem i en fil først, og indlæs den dér.', server_go: 'Gå til serveren', e_bad_address: 'Det er ikke en gyldig adresse.',
+    server: 'Server', server_hint: 'Her ligger jeres gruppe, krypteret. Alle i gruppen skal bruge den samme server.', server_other: 'Brug en anden server', server_address: 'Serverens adresse', server_move: 'Du begynder forfra på den anden server, og gruppen her bliver, som den er. Vil du have dine svar med, så gem dem i en fil først, og indlæs den dér.', server_use: 'Brug serveren', server_leave: 'Vil du bruge en anden server, så forlad gruppen først. Gem den i en fil, hvis du vil have den med.', e_no_server: 'Der er ingen Navnefinder på den adresse, eller også er den for gammel til appen.', e_need_server: 'Vælg først, hvilken server I bruger.', e_other_server: 'Invitationen er til en anden server. Forlad gruppen her først.', invitation_server: 'Har du kun en kode, skal appen først være sat til den rigtige server.', server_go: 'Gå til serveren', e_bad_address: 'Det er ikke en gyldig adresse.',
     t_people: 'Kendte', people_hint: 'De mest kendte, der har {name} som fornavn.', wikidata: 'Kilde: Wikidata', dictionary: 'Slå op i Dansk Navneleksikon', dictionary_hint: 'Fra navneforskere på Københavns Universitet. Dækker cirka 3.000 fornavne.',
     f_theme: 'Myter og Bibelen', h_theme: 'Er flere valgt, er én af dem nok. Navnet skal være kendt fra en person eller gud derfra.', m_norse: 'Nordisk mytologi', m_classical: 'Græsk og romersk mytologi', m_bible: 'Bibelen', m_celtic: 'Keltiske sagn', m_hindu: 'Hinduisme og buddhisme',
     e_unknown_member: 'Personen er ikke længere i gruppen.',
@@ -182,7 +183,7 @@ const TEXT = {
     e_bad_backup: 'The file is not a copy from Name finder.', e_update: 'There is a new version of the app. Close it completely and open it again. Your answers are kept.', e_too_many_filters: 'There is no room for more filters.', e_full: 'The server is full. Your answers are kept on the phone.', e_no_session: 'The server no longer knows this phone. See under Settings.',
     new_version: 'There is a new version of the app.', update_now: 'Update',
     install: 'Add the app to your home screen', install_hint: 'It then opens like any other app, also without a connection.', install_now: 'Install the app', install_ios: 'Open this page in Safari, tap Share and choose “Add to Home Screen”. If you are not logged in when you open it from there, make a link here under “Add a device”.', install_menu: 'Open the browser’s menu and choose “Install app” or “Add to Home screen”.',
-    server: 'Server', server_hint: 'Your group is kept here, encrypted. Everyone in the group must use the same server.', server_other: 'Use another server', server_address: 'The server’s address', server_move: 'You start over on the other server, and the group here stays as it is. To bring your answers, save them to a file first and load it there.', server_go: 'Go to the server', e_bad_address: 'That is not a valid address.',
+    server: 'Server', server_hint: 'Your group is kept here, encrypted. Everyone in the group must use the same server.', server_other: 'Use another server', server_address: 'The server’s address', server_move: 'You start over on the other server, and the group here stays as it is. To bring your answers, save them to a file first and load it there.', server_use: 'Use the server', server_leave: 'To use another server, leave the group first. Save it to a file if you want to bring it along.', e_no_server: 'There is no Name finder at that address, or it is too old for the app.', e_need_server: 'First choose which server you use.', e_other_server: 'The invitation is for another server. Leave the group here first.', invitation_server: 'If you only have a code, the app must be set to the right server first.', server_go: 'Go to the server', e_bad_address: 'That is not a valid address.',
     t_people: 'Famous', people_hint: 'The best known people with the first name {name}.', wikidata: 'Source: Wikidata', dictionary: 'Look it up in Dansk Navneleksikon', dictionary_hint: 'By name researchers at the University of Copenhagen, in Danish. Covers about 3,000 first names.',
     f_theme: 'Myths and the Bible', h_theme: 'If you choose several, one of them is enough. The name must be known from a person or god in them.', m_norse: 'Norse mythology', m_classical: 'Greek and Roman mythology', m_bible: 'The Bible', m_celtic: 'Celtic legends', m_hindu: 'Hinduism and Buddhism',
     e_unknown_member: 'That person is no longer in the group.',
@@ -282,8 +283,8 @@ const languages = () => segmented([['da', 'Dansk'], ['en', 'English']], lang, (l
 
 const invitation = () => new URLSearchParams(location.hash.slice(1)).get('invite');
 const onApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
-const installed = () => matchMedia('(display-mode: standalone)').matches || Boolean(navigator.standalone);
-const privacyLink = () => h('p', { className: 'small' }, h('a', { href: `/privacy#${lang}` }, t('privacy_link')));
+const installed = () => place.inApp || matchMedia('(display-mode: standalone)').matches || Boolean(navigator.standalone);
+const privacyLink = () => place.server() && h('p', { className: 'small' }, h('a', { href: `${place.server()}/privacy#${lang}` }, t('privacy_link')));
 const logo = () => h('div', { className: 'tape logo' }, t('app'));
 
 let starting = false; // a new group is shown the rules, then the settings with the invitations, then the names
@@ -306,7 +307,7 @@ function welcome() {
     h('button', { className: 'btn main', onclick: () => startGroup() }, t('start')),
     h('button', { className: 'btn', onclick: () => enterInvitation() }, t('have_invitation')),
     h('button', { type: 'button', className: 'btn', onclick: () => pickFile((saved) => fromSaved(saved)) }, t('load_group')),
-    h('div', {}, h('p', { className: 'small soft' }, t('language')), languages()), privacyLink());
+    h('div', {}, h('p', { className: 'small soft' }, t('language')), languages()), ...(place.inApp ? serverPart() : []), privacyLink());
 }
 
 /** Only for the one who starts the group: these choices are the group's. */
@@ -346,13 +347,20 @@ function enterInvitation() {
   const box = h('input', { type: 'text', required: true, autocomplete: 'off', autocapitalize: 'none', spellcheck: false });
   show(logo(),
     h('form', { onsubmit: run(async () => showInvitation(box.value)) },
-      h('label', {}, t('invitation'), box, h('span', { className: 'soft small' }, t('invitation_hint'))), h('button', { className: 'btn main' }, t('go_on'))), backLink());
+      h('label', {}, t('invitation'), box, h('span', { className: 'soft small' }, t('invitation_hint')), place.inApp && h('span', { className: 'soft small' }, ` ${t('invitation_server')}`)), h('button', { className: 'btn main' }, t('go_on'))), backLink());
   box.focus();
 }
 
 /** Tells who the link is for before it is used: it works only once. */
 async function showInvitation(typed) {
-  const found = await api('look', { secret: typed });
+  const before = place.server();
+  const at = place.inApp ? place.serverOf(typed) : null; // a link says which server it is for
+  if (at && at !== before) {
+    if (me && !me.lost) throw new Error('other_server');
+    if (!await place.answers(at)) throw new Error('no_server');
+    place.setServer(at);
+  }
+  const found = await api('look', { secret: typed }).catch((e) => { if (place.inApp) place.setServer(before); throw e; });
   view++;
   nav.hidden = true;
   const { kind, by, nickname: name } = found;
@@ -363,7 +371,7 @@ async function showInvitation(typed) {
   }) }, t('go_on'));
   const text = found.here ? t('join_here', { name }) : kind === 'device' ? t('join_device', { name }) : kind === 'recovery' ? t('join_recovery', { name }) : by && by !== name ? t('join_as', { by, name }) : t('join_plain', { name });
   const early = onApple() && !installed() && !found.here && [h('h2', {}, t('install_first')), h('p', {}, t('install_first_hint')), h('p', { className: 'small' }, t('install_ios').replace(/\. [^.]*\.$/, '.')),
-    copyButton(t('copy_invitation'), `${location.origin}/#invite=${findSecret(typed)}`, true)];
+    copyButton(t('copy_invitation'), `${place.server()}/#invite=${findSecret(typed)}`, true)];
   if (early) { go.className = 'btn'; go.textContent = t('join_anyway'); }
   show(logo(), h('p', {}, text), kind === 'join' && !found.here && h('p', { className: 'soft' }, t('how')), early,
     me && !found.here && !same && h('p', {}, t('join_leaves')), found.here ? null : go,
@@ -371,7 +379,7 @@ async function showInvitation(typed) {
 }
 
 const copyButton = (label, text, main = false) => h('button', { type: 'button', className: main ? 'btn main' : 'btn', onclick: run(async () => {
-  try { await navigator.clipboard.writeText(text); toast(t('copied')); } catch { prompt(label, text); }
+  if (await place.copy(text)) toast(t('copied')); else prompt(label, text);
 }) }, label);
 
 function pickFile(then) {
@@ -1534,7 +1542,7 @@ async function settingsPage(at) {
     h('p', { className: 'soft small' }, t('source'), ' ',
       h('a', { href: OFFICIAL, rel: 'noopener', target: '_blank' }, t('source_link')), '. ',
       me.updated && `${t('source_date', { date: date(me.updated) })} `, t('source_top'), ' (', h('a', { href: BY_SA, rel: 'noopener', target: '_blank' }, 'CC BY-SA 4.0'), ').'),
-    h('p', { className: 'small' }, h('a', { href: '/source', rel: 'noopener', target: '_blank' }, t('code_link'))),
+    h('p', { className: 'small' }, h('a', { href: `${place.server()}/source`, rel: 'noopener', target: '_blank' }, t('code_link'))),
     h('button', {
       className: 'btn', onclick: run(async () => {
         const others = me.people.filter((m) => m.id !== me.id && m.joined !== null);
@@ -1589,8 +1597,8 @@ function picture(text) {
 const linkDialog = (title, { link }, hint, atOnce = false) => dialogue(title, (done) => {
   const code = picture(link);
   code.hidden = !atOnce;
-  const share = navigator.share && h('button', { type: 'button', className: 'btn main', onclick: run(async () => {
-    try { await navigator.share({ title: t('app'), text: t('share_text'), url: link }); } catch (e) { if (e.name !== 'AbortError') throw e; }
+  const share = place.canShare && h('button', { type: 'button', className: 'btn main', onclick: run(async () => {
+    try { await place.share({ title: t('app'), text: t('share_text'), url: link }); } catch (e) { if (e.name !== 'AbortError') throw e; }
   }) }, t('share'));
   return [h('p', {}, hint), atOnce ? null : share, copyButton(t('copy_link'), link, !share && !atOnce),
     !atOnce && h('button', { type: 'button', className: 'btn', onclick: () => { code.hidden = !code.hidden; } }, t('show_qr')), code, h('p', { className: 'soft small' }, t('link_lost')), closing(done)];
@@ -1633,9 +1641,9 @@ function personDialog(m) {
 async function recoveryDialog(first = false) {
   if (first && !await dialogue(t('recovery'), (done) => [h('p', {}, t('recovery_hint')), h('button', { type: 'button', className: 'btn main', onclick: () => done(true) }, t('recovery_make')), closing(done, 'skip')])) return false;
   const { secret } = await api('invite', { kind: 'recovery' });
-  const letter = t('recovery_text', { server: location.host, code: secret });
+  const letter = t('recovery_text', { server: place.host(), code: secret });
   await dialogue(t('recovery'), (done) => [h('p', {}, t('recovery_hint')), h('div', { className: 'code' }, secret), copyButton(t('copy_code'), secret, true),
-    navigator.share && h('button', { type: 'button', className: 'btn', onclick: run(async () => { try { await navigator.share({ title: t('recovery_subject'), text: letter }); } catch (e) { if (e.name !== 'AbortError') throw e; } }) }, t('share_code')),
+    place.canShare && h('button', { type: 'button', className: 'btn', onclick: run(async () => { try { await place.share({ title: t('recovery_subject'), text: letter }); } catch (e) { if (e.name !== 'AbortError') throw e; } }) }, t('share_code')),
     h('a', { className: 'btn as-btn', href: `mailto:?subject=${encodeURIComponent(t('recovery_subject'))}&body=${encodeURIComponent(letter)}` }, t('recovery_mail')), closing(done)]);
   me = await api('me');
   if (!first) open('settings', 'devices');
@@ -1659,19 +1667,26 @@ function installPart() {
   return part;
 }
 
-/** Each server hands out the app itself, so using another one is going to its address. */
+/** On the web each server hands out the pages itself, so using another one is going to its address. In the app it is a
+ *  choice, made before there is a group. */
 function serverPart() {
   const address = h('input', { type: 'text', inputMode: 'url', autocapitalize: 'none', autocomplete: 'off', spellcheck: false, required: true, placeholder: 'https://' });
   const form = h('form', { hidden: true, onsubmit: run(async (e) => {
     e.preventDefault();
-    const typed = address.value.trim();
-    let url;
-    try { url = new URL(/^[a-z]+:\/\//i.test(typed) ? typed : `https://${typed}`); } catch { throw new Error('bad_address'); }
-    if (!/^https?:$/.test(url.protocol) || url.username || /[\s%]/.test(url.host)) throw new Error('bad_address');
-    if (url.origin !== location.origin) location.href = `${url.origin}/`; else form.hidden = true;
-  }) }, h('p', { className: 'small' }, t('server_move')), h('label', {}, t('server_address'), address), h('button', { className: 'btn' }, t('server_go')));
-  return [h('h2', {}, t('server')), h('p', {}, location.host, h('br'), h('span', { className: 'soft small' }, t('server_hint'))),
-    h('button', { type: 'button', className: 'link', onclick: () => { form.hidden = !form.hidden; if (!form.hidden) address.focus(); } }, t('server_other')), form];
+    const at = place.origin(address.value);
+    if (!at) throw new Error('bad_address');
+    if (at === place.server()) form.hidden = true;
+    else if (!place.inApp) location.href = `${at}/`;
+    else {
+      if (!await place.answers(at)) throw new Error('no_server');
+      place.setServer(at);
+      welcome();
+    }
+  }) }, me && h('p', { className: 'small' }, t('server_move')), h('label', {}, t('server_address'), address), h('button', { className: 'btn' }, t(place.inApp ? 'server_use' : 'server_go')));
+  if (!place.server()) form.hidden = false;
+  return [h('h2', {}, t('server')), h('p', {}, place.host(), place.server() && h('br'), h('span', { className: 'soft small' }, t('server_hint'))),
+    place.inApp && me ? h('p', { className: 'soft small' }, t('server_leave'))
+      : place.server() && h('button', { type: 'button', className: 'link', onclick: () => { form.hidden = !form.hidden; if (!form.hidden) address.focus(); } }, t('server_other')), form];
 }
 
 /** Shown when the server no longer knows this phone. */
@@ -1732,12 +1747,7 @@ function syncPart() {
     store.canTellWifi() ? h('label', { className: 'check' }, h('input', { type: 'checkbox', className: 'switch', role: 'switch', checked: now.wifi, onchange: (e) => store.setOptions({ wifi: e.target.checked }) }), t('only_wifi')) : null];
 }
 
-const saveButton = () => h('button', { type: 'button', className: 'btn', onclick: () => {
-  const url = URL.createObjectURL(new Blob([store.backup()], { type: 'application/json' }));
-  const a = h('a', { href: url, download: `navnefinder-${new Date().toISOString().slice(0, 10)}.json` });
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
-} }, t('save_group'));
+const saveButton = () => h('button', { type: 'button', className: 'btn', onclick: () => place.save(`navnefinder-${new Date().toISOString().slice(0, 10)}.json`, store.backup(), h('a')) }, t('save_group'));
 const backupPart = () => [h('h2', {}, t('saving')), h('p', { className: 'soft small' }, t('saving_hint')), saveButton()];
 
 // ---------- what comes from the others ----------
@@ -1853,7 +1863,17 @@ window.addEventListener('hashchange', () => { if (invitation()) begin(); });
 
 document.documentElement.lang = lang; document.title = t('app');
 begin();
-if ('serviceWorker' in navigator) {
+/** Android's back button. True when there was something here to go back from. */
+globalThis.navnefinderBack = () => {
+  const dialog = [...document.querySelectorAll('dialog[open]')].at(-1);
+  const back = [...main.querySelectorAll('button.link')].find((b) => b.textContent.endsWith(t('back')));
+  if (dialog) dialog.close();
+  else if (back) back.click();
+  else if (me && !nav.hidden && tab !== 'swipe') open('swipe');
+  else return false;
+  return true;
+};
+if ('serviceWorker' in navigator && !place.inApp) {
   // The new version is on the phone and in charge by the time this fires; the page itself is still
   // the old one. The very first time there was no old one.
   let before = navigator.serviceWorker.controller;

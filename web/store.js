@@ -7,6 +7,7 @@
 // What is sent is sealed first, with the group's key (crypto.js). Here on the phone it is readable.
 import * as crypt from './crypto.js';
 import * as logic from './logic.js';
+import * as place from './place.js';
 
 const PROTOCOL = 2; // of /api/sync; raise it together with the server's
 const BACKUP = 2; // format of the file; 1 had only one's own answers
@@ -256,16 +257,19 @@ export async function api(path, body = {}) {
 }
 
 async function post(path, body, more = {}) {
+  if (!place.server()) throw new Error('need_server');
   let res;
   // who this tab thinks it is: another one may have gone to another group
   const who = session?.me && !['create', 'invitation', 'accept'].includes(path) ? { me: session.me } : {};
   body = { v: PROTOCOL, ...who, ...body };
   try {
-    res = await fetch(`/api/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), ...more });
+    res = await fetch(`${place.server()}/api/${path}`, place.request({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), ...more }));
   } catch { throw new Error('offline'); }
   const data = await res.json().catch(() => ({ error: res.status >= 500 ? 'offline' : 'other' }));
   if (!res.ok) throw new Error(data.error);
-  return data;
+  const { token, ...rest } = data; // only the app gets one
+  if (token) place.setToken(token);
+  return rest;
 }
 
 // ---------- entering and leaving ----------
@@ -278,6 +282,7 @@ const nickname = (typed) => {
 /** What kind of phone this is, for the list of one's own. */
 function device() {
   const agent = navigator.userAgent;
+  if (place.inApp) return 'Android, app';
   const kind = /iPhone/.exec(agent) || /iPad/.exec(agent) || /Android/.exec(agent) || /Windows/.exec(agent) || /Macintosh/.exec(agent) || /Linux/.exec(agent);
   const browser = /Edg|Firefox|FxiOS|SamsungBrowser|CriOS|Chrome|Safari/.exec(agent);
   return [kind?.[0].replace('Macintosh', 'Mac') ?? '', { Edg: 'Edge', FxiOS: 'Firefox', SamsungBrowser: 'Samsung', CriOS: 'Chrome' }[browser?.[0]] ?? browser?.[0] ?? ''].filter(Boolean).join(', ');
@@ -363,7 +368,7 @@ async function invite({ kind, member, nickname: typed, may_invite: may }) {
   await made.catch((e) => { throw kind === 'recovery' && e.message === 'offline' ? new Error('recovery_unsure') : e; });
   if (kind === 'recovery') recovery = null;
   await sync(true);
-  return { secret: crypt.showSecret(secret), link: `${location.origin}/#invite=${secret}` };
+  return { secret: crypt.showSecret(secret), link: `${place.server()}/#invite=${secret}` };
 }
 
 /** Who a link or code is for: {kind, nickname, by, same: it is for who this phone already was}. */
@@ -400,6 +405,7 @@ const remote = { create, invite, look, accept, leave, remove: thenSync('remove')
 /** Without a group on the phone the browser may still be logged in: when it threw our data away.
  *  True when that brought the group back. */
 export async function resume() {
+  if (!place.mayBeKnown()) return false;
   if (!crypt.available()) return false;
   session = { me: null, key: keptKey(), state: null, digest: null, since: 0, last: null, lost: null };
   await sync(true);
@@ -422,6 +428,7 @@ async function leave({ owner } = {}) {
 async function forget() {
   session = null; pending = {}; bring = [];
   keepKey(null);
+  place.setToken(null);
   log = new Map(); votes = new Map(); ids = new Set();
   count();
   await write({ clear: true, kv: { session: undefined, pending: undefined, bring: undefined } });
@@ -648,17 +655,27 @@ async function exchange() {
     await sealGroup();
     return true;
   }
-  if (names && names.version !== data.data) fetchNames().catch(() => {});
+  served = data.data;
+  if (names && names.version !== served) fetchNames().catch(() => {});
   return data.more || data.reset || waiting.length > batch.length;
 }
 
 // ---------- the names ----------
 
+let served = null; // the version of the names the server has
 async function file(name) {
-  let res;
-  try { res = await fetch(`/data/${name}`); } catch { throw new Error('offline'); }
-  if (!res.ok) throw new Error('offline');
-  return res.text();
+  const get = async (at, options) => {
+    let res;
+    try { res = await fetch(`${at}/data/${name}`, options); } catch { throw new Error('offline'); }
+    if (!res.ok) throw new Error('offline');
+    return res.text();
+  };
+  if (place.inApp) { // the app brings its own, which are used when they are the same
+    const own = await get('').catch(() => null);
+    const wanted = name === 'names' ? served : names?.version;
+    if (own && (!wanted || JSON.parse(own.slice(0, own.indexOf('\n'))).version === wanted)) return own;
+  }
+  return get(place.server(), place.request());
 }
 
 /** Fetches the list of names, the first time and when the server has a new one. Answers stay; the

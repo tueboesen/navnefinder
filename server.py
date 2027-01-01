@@ -32,6 +32,9 @@ log = logging.getLogger("faellesnavn")
 # Where the code of this very version can be had: the licence promises it to everyone who uses the app.
 SOURCE = os.environ.get("SOURCE_URL", "").strip() or "https://github.com/tueboesen/navnefinder"
 COOKIE = "fn_session"
+# The pages in the Android app come from here, an address no website can have. Only the app may call from another
+# address than our own. It sends its session itself: never a cookie, so that nothing is done in a browser's name.
+APP = "https://appassets.androidplatform.net"
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I/L
 # What lets a phone in, and for how long it can be used. Each works once, except the recovery code.
 INVITATIONS = {"join": 7 * 86400, "device": 15 * 60, "recovery": None}
@@ -70,6 +73,7 @@ STATIC = {
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/logic.js": ("logic.js", "text/javascript; charset=utf-8"),
     "/crypto.js": ("crypto.js", "text/javascript; charset=utf-8"),
+    "/place.js": ("place.js", "text/javascript; charset=utf-8"),
     "/qr.js": ("qr.js", "text/javascript; charset=utf-8"),
     "/store.js": ("store.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
@@ -990,7 +994,7 @@ class Handler(BaseHTTPRequestHandler):
         self.cookie = None  # connections are reused, behind a proxy even by different visitors
         path = self.path.split("?", 1)[0]
         if path == "/health":
-            return self.reply(200, {"ok": True})
+            return self.reply(200, {"ok": True, "app": "navnefinder", "protocol": PROTOCOL})
         static = STATIC | ADMIN if self.app.admin_password else STATIC
         if path in static:
             filename, kind = static[path]
@@ -1009,6 +1013,11 @@ class Handler(BaseHTTPRequestHandler):
 
     do_HEAD = do_GET
 
+    def do_OPTIONS(self):
+        """The browser asks whether the app may call."""
+        self.cookie = None
+        self.send(204, b"", "text/plain") if self.shared() else self.reply(404, {"error": "not_found"})
+
     def do_POST(self):
         self.cookie = None
         try:
@@ -1020,7 +1029,7 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
             return self.reply(413, {"error": "bad_length"})
         raw = self.rfile.read(length)
-        # Other sites can't send this content type without a CORS preflight, which we never allow.
+        # Other sites can't send this content type without a CORS preflight, which only the app gets through.
         if self.headers.get_content_type() != "application/json":
             return self.reply(415, {"error": "json_only"})
         try:
@@ -1058,7 +1067,16 @@ class Handler(BaseHTTPRequestHandler):
             status, data = 500, {"error": "server"}
         self.reply(status, data)
 
+    def from_app(self):
+        return self.headers.get("Origin") == APP
+
+    def shared(self):
+        return self.path.split("?", 1)[0].startswith(("/api/", "/data/", "/health"))
+
     def token(self):
+        if self.from_app():
+            kind, _, token = self.headers.get("Authorization", "").partition(" ")
+            return token if kind == "Bearer" else None
         try:
             morsel = SimpleCookie(self.headers.get("Cookie", "")).get(COOKIE)
         except CookieError:
@@ -1086,10 +1104,15 @@ class Handler(BaseHTTPRequestHandler):
     def start_session(self, action, body):
         self.app.throttle(self.client())
         token, more = action(body)
+        me = {"me": self.app.member(token)["id"], **more}
+        if self.from_app():
+            return {**me, "token": token}
         self.set_cookie(token, 400 * 24 * 3600)
-        return {"me": self.app.member(token)["id"], **more}
+        return me
 
     def set_cookie(self, value, age):
+        if self.from_app():
+            return
         https = self.trust_proxy and self.headers.get("X-Forwarded-Proto") == "https"
         self.cookie = (f"{COOKIE}={value}; Path=/; Max-Age={age}; HttpOnly; SameSite=Lax"
                        + ("; Secure" if https else ""))
@@ -1128,6 +1151,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Content-Security-Policy",
                          "default-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+        if self.shared():
+            self.send_header("Access-Control-Allow-Origin", APP)
+            if self.command == "OPTIONS":
+                self.send_header("Access-Control-Allow-Methods", "GET, POST")
+                self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+                self.send_header("Access-Control-Max-Age", "86400")
         if location:
             self.send_header("Location", location)
         if cookie:
