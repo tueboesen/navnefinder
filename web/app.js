@@ -1,5 +1,5 @@
 // Copyright (C) 2026-2027 Tue Boesen. SPDX-License-Identifier: AGPL-3.0-or-later
-import { ORIGINS, STANDARD, THEMES, newGroup } from './logic.js';
+import { ORIGINS, STANDARD, THEMES, newFilter, newGroup, usedIn, uses } from './logic.js';
 import { findSecret } from './crypto.js';
 import { qr } from './qr.js';
 import * as store from './store.js';
@@ -35,14 +35,14 @@ const TEXT = {
     o_nordic: 'Nordisk', o_germanic: 'Germansk og engelsk', o_hebrew: 'Hebraisk', o_greek: 'Græsk', o_latin: 'Latin', o_romance: 'Fransk, italiensk, spansk', o_celtic: 'Keltisk', o_slavic: 'Slavisk', o_baltic: 'Finsk, baltisk, ungarsk', o_arabic: 'Arabisk', o_persian: 'Persisk og kurdisk', o_turkic: 'Tyrkisk', o_indian: 'Indisk', o_eastasian: 'Østasiatisk', o_african: 'Afrikansk', births_hint: 'Danmarks Statistik oplyser kun tal på 3 eller flere om året. Lavere tal tæller som 0.', show_n: 'Vis navne ({n})', show_none: 'Ingen navne passer',
     p_year: 'I {year}', p_ten: 'Seneste 10 år', p_all: 'Siden {year}',
     filter_title: 'Filtre', add_filter: 'Tilføj betingelse', 
-    nothing_inside: 'Tom parentes. Tilføj en betingelse.', add_group: 'Parentes', add_hint: 'En parentes samler flere betingelser til én, fx (kort og nordisk) eller (slutter på a).',
-    fit: 'Skal passe til', join_all: 'alle (og)', join_any: 'mindst ét (eller)', join_one: 'præcis ét', c_all: 'og', c_any: 'eller', c_one: 'eller, men kun én', only_one: 'præcis ét af', paren: 'Parentes',
-    wrap: 'Sæt i parentes', unwrap: 'Ophæv parentes', move: 'Flyt til …', outside: 'Yderst', formula: 'Samlet', too_many: 'Der er ikke plads til flere betingelser.',
-    own: 'Egne filtre',
+    add_group: 'Tom parentes', 
+    join_all: 'alle (og)', join_any: 'mindst ét (eller)', join_one: 'præcis ét', c_all: 'og', c_any: 'eller', only_one: 'præcis ét af', paren: 'Parentes',
+    tap_hint_simple: 'Tryk på en betingelse eller et OG/ELLER for at ændre det.', composite: 'Sammensatte filtre', composite_new: 'Nyt sammensat filter', composite_none: 'Et sammensat filter sætter andre filtre sammen med og, eller og parenteser, fx (korte navne OG nordiske navne) ELLER mit eget.', composite_first: 'Hvilket filter skal være det første?', add_use: 'Tilføj filter', in_use: 'Filteret bruges i »{name}«. Fjern det der først.', tap_hint: 'Tryk på et filter, et OG/ELLER eller en parentes for at ændre det.', add_inside: 'Tilføj i parentesen', how_join: 'Hvor mange skal passe?', join_scope: 'Gælder alle på samme niveau. Skal kun de to høre sammen, så sæt dem i parentes:', pair: 'Sæt de to i parentes', pair_with: 'Sæt i parentes med …', remove_group: 'Fjern parentes og indhold', unwrap: 'Ophæv parentes', move: 'Flyt til …', outside: 'Yderst', too_many: 'Der er ikke plads til flere betingelser.',
+    own: 'Enkle filtre',
     progress: 'Hvor langt er I?', pool_all: 'Alle navne', pool_mine: 'Med filtre', p_agreed: 'Enige om', p_ruled_out: 'Valgt fra', p_partly: 'Mangler svar fra nogen', p_untouched: 'Ikke set endnu', settled: '{percent} afklaret: {done} af {total} navne', left_chart: 'Navne tilbage', forecast: 'Forventet', on_day: '{day}: {n} tilbage',
     eta: 'I afklarer omkring {rate} navne om dagen. Med den fart er I igennem om {time}, omkring {date}.', eta_few: 'Når I har afklaret 20 navne, kan vi regne ud, hvornår I er færdige.', eta_idle: 'I har ikke afklaret navne den seneste uge, så vi kan ikke regne ud, hvornår I er færdige.', eta_done: 'I er igennem alle navnene!', eta_far: 'Med den fart tager det over 5 år. Filtre gør listen kortere.',
     swiping: 'Du har {n} navne tilbage, cirka {time} foran skærmen med jeres fart på {pace} sekunder pr. navn.', u_minute: ['minut', 'minutter'], u_hour: ['time', 'timer'], u_day: ['dag', 'dage'], u_week: ['uge', 'uger'], u_month: ['måned', 'måneder'], u_year: ['år', 'år'],
-    must: 'Skal', must_not: 'Må ikke', not: 'IKKE', remove: 'Fjern betingelsen', alone: '{n} navne alene', not_filled: 'Ikke udfyldt', done: 'Færdig',
+    must: 'Skal', must_not: 'Må ikke', not: 'IKKE', remove: 'Fjern', alone: '{n} navne alene', not_filled: 'Ikke udfyldt', done: 'Færdig',
     f_births: 'Antal børn', f_length: 'Længde', f_starts: 'Starter med', f_ends: 'Slutter på', f_contains: 'Indeholder', f_origin: 'Oprindelse', f_unisex: 'Unisexnavn', f_accents: 'Accenter og særlige bogstaver', f_double: 'Dobbeltnavn',
     h_unisex: 'Godkendt til både drenge og piger.', h_accents: 'Andre bogstaver end a til å, fx é eller ü.', h_double: 'Med bindestreg eller mellemrum, fx Anne-Marie.', h_text: 'Skil flere muligheder med komma. Så er én af dem nok, fx a, el.', h_origin: 'Er flere valgt, er én af dem nok. Mange sjældne navne har ingen kendt oprindelse.',
     span_1: 'I {year}', span_n: 'Seneste {n} år', span_all: 'Siden {year}', period: 'Periode', counted: 'Tæl børn', c_total: 'I alt', c_every: 'Hvert år', c_some: 'Mindst ét år',
@@ -57,8 +57,8 @@ const TEXT = {
     
     source: 'Navnene kommer fra Familieretshusets liste over godkendte fornavne. Dette er vores egen udgave, ikke den officielle liste.',
     source_link: 'Se den officielle liste', source_date: 'Vores liste er sidst opdateret {date}.', source_top: 'Popularitet: Danmarks Statistik, navne til nyfødte. Oprindelse: Wikipedia og Wiktionary, forkortet', code_link: 'Kildekode (fri software, AGPL)',
-    own_new: 'Lav dit eget filter', own_edit: 'Ret filteret', edit_own: 'Ret {name}', own_none: 'Et filter samler dine egne betingelser, fx korte navne, der slutter på a.', own_name: 'Navn på filteret (kan udelades)', own_first: 'Hvad skal navnene opfylde?',
-    own_save: 'Gem filteret', delete_own: 'Slet filteret', delete_sure: 'Slette filteret?', gives: 'Filteret giver {n} navne alene.', hides: 'skjuler {n}', advanced: 'Avanceret', advanced_hint: 'Parenteser, »præcis ét af« og dine andre filtre som byggeklodser.',
+    own_new: 'Nyt enkelt filter', own_edit: 'Ret filteret', edit_own: 'Ret {name}', own_none: 'Et enkelt filter er dine egne betingelser, fx højst 4 bogstaver og slutter på a.', own_name: 'Navn på filteret (kan udelades)', own_first: 'Hvad skal navnene opfylde?',
+    own_save: 'Gem filteret', delete_own: 'Slet filteret', delete_sure: 'Slette filteret?', gives: 'Filteret giver {n} navne alene.', hides: 'skjuler {n}', 
     std_rare: 'Skjul sjældne navne', std_rare_hint: 'Højst 3 børn i alt siden {first}', std_current: 'Kun navne i brug nu', std_current_hint: 'Mindst 3 børn i {latest}', std_common: 'Skjul de mest populære', std_common_hint: 'Over 100 børn i {latest}',
     std_short: 'Kun korte navne', std_short_hint: 'Højst 5 bogstaver', std_nordic: 'Kun nordiske navne', std_nordic_hint: 'Navne med kendt nordisk oprindelse', std_double: 'Skjul dobbeltnavne', std_double_hint: 'Fx Anne-Marie',
     std_accents: 'Skjul særlige bogstaver', std_accents_hint: 'Fx é, ü og ç', std_unisex: 'Skjul unisexnavne', std_unisex_hint: 'Godkendt til både drenge og piger',
@@ -127,14 +127,14 @@ const TEXT = {
     o_nordic: 'Nordic', o_germanic: 'Germanic and English', o_hebrew: 'Hebrew', o_greek: 'Greek', o_latin: 'Latin', o_romance: 'French, Italian, Spanish', o_celtic: 'Celtic', o_slavic: 'Slavic', o_baltic: 'Finnish, Baltic, Hungarian', o_arabic: 'Arabic', o_persian: 'Persian and Kurdish', o_turkic: 'Turkish', o_indian: 'Indian', o_eastasian: 'East Asian', o_african: 'African', births_hint: 'Statistics Denmark only publishes numbers of 3 or more a year. Lower ones count as 0.', show_n: 'Show names ({n})', show_none: 'No names fit',
     p_year: 'In {year}', p_ten: 'Last 10 years', p_all: 'Since {year}',
     filter_title: 'Filters', add_filter: 'Add condition', 
-    nothing_inside: 'Empty parentheses. Add a condition.', add_group: 'Parentheses', add_hint: 'Parentheses combine several conditions into one, e.g. (short and Nordic) or (ends with a).',
-    fit: 'Must fit', join_all: 'all (and)', join_any: 'at least one (or)', join_one: 'exactly one', c_all: 'and', c_any: 'or', c_one: 'or, but only one', only_one: 'exactly one of', paren: 'Parentheses',
-    wrap: 'Put in parentheses', unwrap: 'Remove parentheses only', move: 'Move to …', outside: 'Outermost', formula: 'Altogether', too_many: 'There is no room for more conditions.',
-    own: 'Our own filters',
+    add_group: 'Empty parentheses', 
+    join_all: 'all (and)', join_any: 'at least one (or)', join_one: 'exactly one', c_all: 'and', c_any: 'or', only_one: 'exactly one of', paren: 'Parentheses',
+    tap_hint_simple: 'Tap a condition or an AND/OR to change it.', composite: 'Composite filters', composite_new: 'New composite filter', composite_none: 'A composite filter puts other filters together with and, or and parentheses, e.g. (short names AND Nordic names) OR my own.', composite_first: 'Which filter should be the first?', add_use: 'Add filter', in_use: 'The filter is used in “{name}”. Remove it there first.', tap_hint: 'Tap a filter, an AND/OR or a parenthesis to change it.', add_inside: 'Add inside the parentheses', how_join: 'How many must fit?', join_scope: 'Applies to everything at the same level. If only these two belong together, put them in parentheses:', pair: 'Put these two in parentheses', pair_with: 'Put in parentheses with …', remove_group: 'Remove parentheses and contents', unwrap: 'Remove parentheses only', move: 'Move to …', outside: 'Outermost', too_many: 'There is no room for more conditions.',
+    own: 'Simple filters',
     progress: 'How far are you?', pool_all: 'All names', pool_mine: 'With filters', p_agreed: 'Agreed on', p_ruled_out: 'Ruled out', p_partly: 'Waiting for someone', p_untouched: 'Not seen yet', settled: '{percent} settled: {done} of {total} names', left_chart: 'Names left', forecast: 'Expected', on_day: '{day}: {n} left',
     eta: 'You settle about {rate} names a day. At that speed you are through in {time}, around {date}.', eta_few: 'Once you have settled 20 names, we can estimate when you will be done.', eta_idle: 'You have not settled any names in the past week, so we can’t estimate when you will be done.', eta_done: 'You are through all the names!', eta_far: 'At that speed it takes over 5 years. Filters make the list shorter.',
     swiping: 'You have {n} names left, about {time} of swiping at your group’s {pace} seconds per name.', u_minute: ['minute', 'minutes'], u_hour: ['hour', 'hours'], u_day: ['day', 'days'], u_week: ['week', 'weeks'], u_month: ['month', 'months'], u_year: ['year', 'years'],
-    must: 'Must', must_not: 'Must not', not: 'NOT', remove: 'Remove the condition', alone: '{n} names on its own', not_filled: 'Not filled in', done: 'Done',
+    must: 'Must', must_not: 'Must not', not: 'NOT', remove: 'Remove', alone: '{n} names on its own', not_filled: 'Not filled in', done: 'Done',
     f_births: 'Number of babies', f_length: 'Length', f_starts: 'Starts with', f_ends: 'Ends with', f_contains: 'Contains', f_origin: 'Origin', f_unisex: 'Unisex name', f_accents: 'Accents and special letters', f_double: 'Double name',
     h_unisex: 'Approved for both boys and girls.', h_accents: 'Letters other than a to å, such as é or ü.', h_double: 'With a hyphen or space, such as Anne-Marie.', h_text: 'Separate several options with commas. One of them is then enough, e.g. a, el.', h_origin: 'If you choose several, one of them is enough. Many rare names have no known origin.',
     span_1: 'In {year}', span_n: 'Last {n} years', span_all: 'Since {year}', period: 'Period', counted: 'Count babies', c_total: 'In total', c_every: 'Every year', c_some: 'At least one year',
@@ -149,8 +149,8 @@ const TEXT = {
     
     source: 'The names come from Familieretshuset’s list of approved first names. This is our own version, not the official list.',
     source_link: 'See the official list', source_date: 'Our list was last updated {date}.', source_top: 'Popularity: Statistics Denmark, names of newborns. Origin: Wikipedia and Wiktionary, shortened', code_link: 'Source code (free software, AGPL)',
-    own_new: 'Make your own filter', own_edit: 'Edit the filter', edit_own: 'Edit {name}', own_none: 'A filter combines your own conditions, e.g. short names ending with a.', own_name: 'Name of the filter (optional)', own_first: 'What must the names fit?',
-    own_save: 'Save the filter', delete_own: 'Delete the filter', delete_sure: 'Delete the filter?', gives: 'The filter leaves {n} names on its own.', hides: 'hides {n}', advanced: 'Advanced', advanced_hint: 'Parentheses, “exactly one of” and your other filters as building blocks.',
+    own_new: 'New simple filter', own_edit: 'Edit the filter', edit_own: 'Edit {name}', own_none: 'A simple filter is your own conditions, e.g. at most 4 letters and ends with a.', own_name: 'Name of the filter (optional)', own_first: 'What must the names fit?',
+    own_save: 'Save the filter', delete_own: 'Delete the filter', delete_sure: 'Delete the filter?', gives: 'The filter leaves {n} names on its own.', hides: 'hides {n}', 
     std_rare: 'Hide rare names', std_rare_hint: 'At most 3 babies in total since {first}', std_current: 'Only names in use now', std_current_hint: 'At least 3 babies in {latest}', std_common: 'Hide the most popular', std_common_hint: 'Over 100 babies in {latest}',
     std_short: 'Only short names', std_short_hint: 'At most 5 letters', std_nordic: 'Only Nordic names', std_nordic_hint: 'Names with a known Nordic origin', std_double: 'Hide double names', std_double_hint: 'E.g. Anne-Marie',
     std_accents: 'Hide special letters', std_accents_hint: 'E.g. é, ü and ç', std_unisex: 'Hide unisex names', std_unisex_hint: 'Approved for both boys and girls',
@@ -1080,10 +1080,16 @@ const DEPTH = 7;
 const sizeOf = (node) => 1 + (node.rules || []).reduce((sum, r) => sum + sizeOf(r), 0);
 const depthOf = (node) => (node.rules ? 1 + Math.max(0, ...node.rules.map(depthOf)) : 0);
 
+/** What a filter inside another one is called. */
+const nameOf = (id) => {
+  const own = me.filters.own.find((f) => f.id === id);
+  return own ? titleOf(own) : STANDARD[id] ? t(`std_${id}`) : t('not_filled');
+};
 /** The whole expression in words, with parentheses; null when nothing takes part. */
 function formula(node, outermost = true) {
   let text;
-  if (node.type !== 'group') {
+  if (node.type === 'use') text = nameOf(node.filter);
+  else if (node.type !== 'group') {
     const what = summary(node);
     if (what === null) return null;
     text = `${t(`f_${node.type}`)}${what ? `: ${what}` : ''}`;
@@ -1097,6 +1103,32 @@ function formula(node, outermost = true) {
     else if (parts.length === 1 && node.not) text = `(${text})`;
   }
   return node.not ? `${t('not')} ${text}` : text;
+}
+
+/** The expression drawn as it is read: ((a AND b) OR c), each pair of parentheses as tall as what is inside it.
+ *  With `on` its parts can be tapped: on.tap(part) and on.chosen(part), a part being {kind, node, i}. */
+function expression(node, on = null, depth = 0) {
+  const part = (kind, className, label, i, ...content) => {
+    if (!on) return h('span', { className }, ...content);
+    const what = { kind, node, i };
+    return h('button', { type: 'button', className, ariaLabel: label, 'aria-pressed': String(on.chosen(what)), onclick: () => on.tap(what) }, ...content);
+  };
+  const not = node.not && h('b', { className: 'not' }, t('not'));
+  if (node.type === 'use') return part('rule', 'term', null, 0, not, not && ' ', h('b', {}, nameOf(node.filter)));
+  if (node.type !== 'group') {
+    const what = summary(node);
+    return part('rule', `term${what === null ? ' unfilled' : ''}`, null, 0, not, not && ' ', h('b', {}, t(`f_${node.type}`)), what === null ? ': …' : what && `: ${what}`);
+  }
+  const rules = on ? node.rules : node.rules.filter((r) => r.on);
+  const one = node.join === 'one' && rules.length > 1;
+  const inside = h('span', { className: 'expression' }, rules.flatMap((r, i) => [
+    i > 0 && part('join', `op ${node.join}`, null, i, t(node.join === 'all' ? 'c_all' : 'c_any').toUpperCase()), expression(r, on, depth + 1)]),
+  on && depth > 0 && !rules.length && part('add', 'op', t('add_inside'), 0, '＋'));
+  if (!depth && !node.not && !one) return inside;
+  const side = (name) => part('group', `paren ${name}`, `${t('paren')}: ${formula(node) || t('not_filled')}`, 0);
+  return h('span', { className: `group level${depth % 4}${on?.chosen({ kind: 'group', node, i: 0 }) ? ' chosen' : ''}` },
+    (not || one) && h('span', { className: 'before' }, not, one && h('b', { className: 'small' }, t('only_one'))),
+    side('left'), inside, side('right'));
 }
 
 const filtering = () => me.filters.standard.length > 0 || me.filters.own.some((f) => f.on);
@@ -1114,7 +1146,7 @@ async function saveFilters(filters) {
   if (tab === 'swipe') swipePage(); // the page was changed before the answer came
 }
 
-let making = null; // the filter being made: {filter, at: its place among my own, or null, advanced}
+let making = null; // the filter being made: {filter, at: its place among my own, or null}
 
 /** Which names to show: switches only. Making a filter has its own page. */
 function filtersPage() {
@@ -1159,12 +1191,8 @@ function filtersPage() {
   const standard = Object.keys(STANDARD).map((key) => row(key, t(`std_${key}`), t(`std_${key}_hint`, { first, latest }), f.standard.includes(key), (on) => {
     f.standard = on ? [...f.standard, key] : f.standard.filter((k) => k !== key);
   }));
-  const make = (at) => {
-    const filter = at === null ? newGroup() : structuredClone(f.own[at]);
-    making = { filter, at, advanced: filter.join === 'one' || filter.rules.some((r) => r.type === 'group') };
-    makerPage();
-  };
-  const own = f.own.map((filter, i) => row(i, titleOf(filter), filter.name ? formula(filter) || '' : '', filter.on, (on) => { filter.on = on; },
+  const make = (at, composite) => { making = { filter: at === null ? newFilter(composite) : structuredClone(f.own[at]), at }; makerPage(); };
+  const own = f.own.map((filter, i) => row(i, h('span', { className: 'drawn' }, filter.name, formula(filter) ? expression(filter) : t('not_filled')), '', filter.on, (on) => { filter.on = on; },
     boss && h('button', { type: 'button', className: 'edit', ariaLabel: t('edit_own', { name: titleOf(filter) }), onclick: run(async () => { await saving; make(i); }) }, '✎')));
 
   const explain = h('p', { className: 'soft small' });
@@ -1177,8 +1205,11 @@ function filtersPage() {
 
   show(h('h1', {}, t('filters')), h('p', { className: 'soft' }, boss ? t(starting ? 'filters_start' : me.members.length > 1 ? 'filters_boss' : 'filters_alone') : t('filters_other', { name: me.members.find((m) => m.id === me.owner)?.nickname })),
     h('h2', {}, t('filter_title')), h('ul', { className: 'picks' }, standard),
-    h('h2', {}, t('own')), own.length ? h('ul', { className: 'picks' }, own) : h('p', { className: 'soft small' }, t(boss ? 'own_none' : 'none')),
-    boss && h('button', { type: 'button', className: 'btn add', onclick: run(async () => { await saving; make(null); }) }, `＋ ${t('own_new')}`),
+    [[false, 'own', 'own_new', 'own_none'], [true, 'composite', 'composite_new', 'composite_none']].map(([composite, title, fresh, hint]) => {
+      const rows = own.filter((_, i) => f.own[i].composite === composite);
+      return [h('h2', {}, t(title)), rows.length ? h('ul', { className: 'picks' }, rows) : h('p', { className: 'soft small' }, t(boss ? hint : 'none')),
+        boss && h('button', { type: 'button', className: 'btn add', onclick: run(async () => { await saving; make(null, composite); }) }, `＋ ${t(fresh)}`)];
+    }).flat(),
     h('h2', {}, t('order')), orders, explain, gaps, period, me.members.length > 1 && h('p', { className: 'soft small' }, t('split')),
     h('div', { className: 'stick' }, submit));
   api('count', {}).then((data) => {
@@ -1188,18 +1219,18 @@ function filtersPage() {
   }).catch((e) => { if (mine === view) { submit.textContent = t(starting ? 'settings' : 'swipe'); failed(e); } });
 }
 
-/** Making or changing one filter. Nothing is saved or used before the button is pressed. */
+/** Making or changing one filter: the expression on top, and below it whatever was tapped in it.
+ *  Nothing is saved or used before the button is pressed. */
 function makerPage() {
   const mine = ++view;
   const { filter: root, at } = making;
-  const area = h('div', {});
-  const whole = h('p', { className: 'formula', ariaLive: 'polite' });
+  const { composite } = root;
+  const board = h('div', { className: 'board' });
+  const panel = h('div', {});
   const gives = h('p', { className: 'soft', ariaLive: 'polite' });
   const shown = new Map(); // node -> how many names it leaves on its own
-  const counters = new Map(); // node -> writes that number
-  const closed = new Set(); // groups folded to one line
-  let editing = null; // the condition being edited
-  let adding = root.rules.length ? null : root; // the group a condition is being added to
+  let count = null; // writes that number for what is being changed
+  let chosen = null; // {kind: rule, group, join (before number i of the group) or add (to the group), node, i}
   let asked = 0;
   let timer;
 
@@ -1214,9 +1245,9 @@ function makerPage() {
   }) }, t('own_save'));
 
   const nodes = (node) => [node, ...(node.rules || []).flatMap(nodes)];
+  const parentOf = (node) => nodes(root).find((g) => g.rules?.includes(node));
   const recount = (wait = 150) => { // the numbers always follow what is on the page
     const text = formula(root);
-    whole.replaceChildren(...(text && nodes(root).length > 2 ? [h('strong', {}, `${t('formula')}: `), text] : []));
     submit.disabled = !text;
     name.placeholder = (text || '').slice(0, 60);
     clearTimeout(timer);
@@ -1227,109 +1258,128 @@ function makerPage() {
         const { each } = await api('draft', { filter: root });
         if (number !== asked || mine !== view) return;
         gives.textContent = each[0] === null ? '' : t('gives', { n: num(each[0]) });
-        order.forEach((node, i) => { shown.set(node, each[i]); counters.get(node)?.(each[i]); });
+        order.forEach((node, i) => shown.set(node, each[i]));
+        count?.();
       } catch (e) { if (number === asked && mine === view) failed(e); }
     }, wait);
   };
-  const changed = () => { draw(); recount(0); };
 
+  const choose = (kind, node, i = 0) => { chosen = kind && { kind, node, i }; draw(); };
   /** Does a change to the tree, unless it would grow beyond what the server keeps. */
   function edit(change) {
     const before = structuredClone(root.rules);
     change();
     if (sizeOf(root) - 1 > LIMIT || depthOf(root) - 1 > DEPTH) {
       root.rules = before;
-      editing = null;
+      chosen = null;
       toast(t('too_many'));
     }
-    changed();
+    draw();
+    recount(0);
   }
+  /** Takes something out, along with parentheses that are left empty. */
+  function take(node) {
+    const parent = parentOf(node);
+    parent.rules.splice(parent.rules.indexOf(node), 1);
+    if (parent !== root && !parent.rules.length) take(parent);
+  }
+  /** Puts two things from the same place in parentheses of their own, and asks how they belong together. */
+  const pair = (first, second) => edit(() => {
+    const parent = parentOf(first);
+    const group = { ...newGroup([first, second]), join: parent.join === 'all' ? 'all' : 'any' };
+    parent.rules[parent.rules.indexOf(first)] = group;
+    parent.rules.splice(parent.rules.indexOf(second), 1);
+    chosen = { kind: 'join', node: group, i: 1 };
+  });
+  const button = (text, onclick, className = 'btn') => h('button', { type: 'button', className, onclick }, text);
+  const textOf = (node) => (node === root ? t('outside') : formula(node)?.slice(0, 40) || t(node.type === 'group' ? 'paren' : `f_${node.type}`));
+  const list = (label, options, pick) => options.length > 0 && h('select', { ariaLabel: label, onchange: (e) => pick(options[Number(e.target.value)]) },
+    h('option', { value: '' }, label), options.map((o, i) => h('option', { value: i }, textOf(o))));
 
-  const groupName = (group) => (group === root ? t('outside') : group.name || formula(group)?.slice(0, 40) || t('paren'));
-
-  /** Wrap in parentheses, or move into other ones. */
-  function tools(node, parent) {
-    const inside = new Set(nodes(node));
-    const targets = nodes(root).filter((g) => g.type === 'group' && g !== parent && !inside.has(g));
+  /** Put in parentheses with something, move to other ones, or remove. */
+  function tools(node) {
+    const removing = button(t(node.type === 'group' ? 'remove_group' : 'remove'), () => edit(() => { take(node); chosen = null; }), 'link small');
+    if (!composite) return removing;
+    const parent = parentOf(node);
+    const within = new Set(nodes(node));
     return h('div', { className: 'tools' },
-      h('button', { type: 'button', className: 'link small', onclick: () => edit(() => { parent.rules[parent.rules.indexOf(node)] = newGroup([node]); }) }, t('wrap')),
-      node.type === 'group' && h('button', { type: 'button', className: 'link small', onclick: () => edit(() => { parent.rules.splice(parent.rules.indexOf(node), 1, ...node.rules); }) }, t('unwrap')),
-      targets.length > 0 && h('select', { ariaLabel: t('move'), onchange: (e) => edit(() => {
-        parent.rules.splice(parent.rules.indexOf(node), 1);
-        targets[Number(e.target.value)].rules.push(node);
-      }) }, h('option', { value: '' }, t('move')), targets.map((g, i) => h('option', { value: i }, groupName(g)))));
+      parent.rules.length > 2 && list(t('pair_with'), parent.rules.filter((r) => r !== node), (other) => (parent.rules.indexOf(node) < parent.rules.indexOf(other) ? pair(node, other) : pair(other, node))),
+      list(t('move'), nodes(root).filter((g) => g.type === 'group' && g !== parent && !within.has(g)), (to) => edit(() => { to.rules.push(node); parent.rules.splice(parent.rules.indexOf(node), 1); if (parent !== root && !parent.rules.length) take(parent); })),
+      node.type === 'group' && button(t('unwrap'), () => edit(() => { parent.rules.splice(parent.rules.indexOf(node), 1, ...node.rules); chosen = null; }), 'link small'),
+      removing);
   }
 
-  /** One line of text with its own count, and remove. */
-  function head(node, parent, isOpen, toggle) {
-    const text = h('span', { className: 'what' });
-    const count = h('span', { className: 'soft small' });
-    const setCount = (n) => { count.textContent = n === undefined ? '…' : n === null ? t('not_filled') : t('alone', { n: num(n) }); };
-    counters.set(node, setCount);
-    setCount(shown.get(node));
-    const describe = () => {
-      const group = node.type === 'group';
-      const what = group ? !isOpen && formula({ ...node, not: false }) : summary(node);
-      text.replaceChildren(...[node.not && h('b', { className: 'not' }, `${t('not')} `), h('b', {}, group ? node.name || t('paren') : t(`f_${node.type}`)), what ? `: ${what}` : ''].filter(Boolean));
-    };
-    describe();
-    const el = h('div', { className: 'rule-head' },
-      h('button', { type: 'button', className: 'rule-text', 'aria-expanded': String(isOpen), onclick: toggle }, text, count),
-      h('button', { type: 'button', className: 'remove', ariaLabel: t('remove'),
-        onclick: () => edit(() => { parent.rules.splice(parent.rules.indexOf(node), 1); }) }, '✕'));
-    return { el, describe };
+  const joins = (group) => segmented((composite ? ['all', 'any', 'one'] : ['all', 'any']).map((j) => [j, t(`join_${j}`)]), group.join, (j) => { group.join = j; drawBoard(); recount(0); });
+  const number = (node) => {
+    const line = h('p', { className: 'soft small' });
+    count = () => { const n = shown.get(node); line.textContent = n === undefined ? '…' : n === null ? t('not_filled') : t('alone', { n: num(n) }); };
+    count();
+    return line;
+  };
+
+  /** What can be done with the part that is chosen. */
+  function choices() {
+    count = null;
+    if (!root.rules.length || chosen?.kind === 'add') {
+      const group = chosen?.node || root;
+      const add = (node, next) => edit(() => { group.rules.push(node); chosen = next && { kind: next, node, i: 0 }; });
+      const use = (id, label) => button(label, () => add({ type: 'use', on: true, not: false, filter: id }, null), '');
+      return [h('h2', {}, t(group !== root ? 'add_inside' : root.rules.length ? (composite ? 'add_use' : 'add_filter') : composite ? 'composite_first' : 'own_first')), h('div', { className: 'chips' },
+        !composite ? Object.keys(TYPES).map((type) => button(t(`f_${type}`), () => add({ type, on: true, not: false, ...TYPES[type]() }, 'rule'), ''))
+          // not itself, nor anything that uses it
+          : [...me.filters.own.filter((own) => own.id !== root.id && !uses(own, root.id, me.filters.own)).map((own) => use(own.id, `★ ${titleOf(own)}`)),
+            ...Object.keys(STANDARD).map((id) => use(id, t(`std_${id}`))),
+            root.rules.length > 0 && button(`( ) ${t('add_group')}`, () => add(newGroup(), 'add'), 'special')]),
+      root.rules.length > 0 && button(t('cancel'), () => choose(null))];
+    }
+    const more = button(`＋ ${t(composite ? 'add_use' : 'add_filter')}`, () => choose('add', root), 'btn add');
+    if (!chosen) return [h('p', { className: 'soft small' }, t(composite ? 'tap_hint' : 'tap_hint_simple')), more];
+    const { kind, node, i } = chosen;
+    const done = button(t('done'), () => choose(null));
+    if (kind === 'join') {
+      return [h('h2', {}, t('how_join')), joins(node), composite && node.rules.length > 2 && [h('p', { className: 'soft small' }, t('join_scope')),
+        button(`( ) ${t('pair')}`, () => pair(node.rules[i - 1], node.rules[i])), h('p', { className: 'soft small' }, `(${textOf(node.rules[i - 1])} ${t(node.join === 'all' ? 'c_all' : 'c_any').toUpperCase()} ${textOf(node.rules[i])})`)], done].flat();
+    }
+    if (kind === 'group') {
+      return [h('h2', {}, t('paren')), number(node),
+        segmented([['must', t('must')], ['not', t('must_not')]], node.not ? 'not' : 'must', (v) => { node.not = v === 'not'; drawBoard(); recount(0); }),
+        node.rules.length > 1 && h('div', { className: 'gap' }, joins(node)), button(`＋ ${t('add_inside')}`, () => choose('add', node), 'btn add'), node !== root && tools(node), done];
+    }
+    if (node.type === 'use') {
+      const own = me.filters.own.find((f) => f.id === node.filter);
+      return [h('h2', {}, nameOf(node.filter)), own ? h('div', { className: 'drawn' }, expression(own)) : STANDARD[node.filter] && h('p', { className: 'soft small' }, t(`std_${node.filter}_hint`, { first: me.years[0], latest: me.years[1] })), number(node),
+        segmented([['must', t('must')], ['not', t('must_not')]], node.not ? 'not' : 'must', (v) => { node.not = v === 'not'; drawBoard(); recount(0); }), tools(node), done];
+    }
+    return [h('h2', {}, t(`f_${node.type}`)), number(node), ...editor(node, () => { drawBoard(); recount(); }), tools(node), done];
   }
 
-  function ruleBlock(rule, parent) {
-    const isOpen = editing === rule;
-    const { el, describe } = head(rule, parent, isOpen, () => { editing = isOpen ? null : rule; draw(); });
-    return h('li', { className: 'rule' }, el, isOpen && h('div', { className: 'editor' },
-      editor(rule, () => { describe(); recount(); }), making.advanced && tools(rule, parent),
-      h('button', { type: 'button', className: 'btn', onclick: () => { editing = null; draw(); } }, t('done'))));
+  function drawBoard() {
+    const focus = board.contains(document.activeElement);
+    const at = board.scrollTop;
+    board.hidden = !root.rules.length;
+    board.replaceChildren(expression(root, {
+      tap: ({ kind, node, i }) => { const again = chosen?.node === node && chosen.kind === kind && chosen.i === i; choose(again ? null : kind, node, i); },
+      chosen: ({ kind, node, i }) => chosen?.node === node && chosen.kind === kind && chosen.i === i,
+    }));
+    board.scrollTop = at;
+    if (focus) (board.querySelector('[aria-pressed=true]') || board.querySelector('button'))?.focus({ preventScroll: true });
   }
-
-  function groupBlock(group, parent) {
-    const isOpen = !closed.has(group);
-    const { el } = head(group, parent, isOpen, () => { if (!closed.delete(group)) closed.add(group); draw(); });
-    return h('li', { className: 'rule group' }, el, isOpen && h('div', { className: 'inside' },
-      segmented([['must', t('must')], ['not', t('must_not')]], group.not ? 'not' : 'must', (v) => { group.not = v === 'not'; changed(); }),
-      contents(group), making.advanced && tools(group, parent)));
-  }
-
-  /** What is inside a pair of parentheses, or outermost. */
-  function contents(group) {
-    const { advanced } = making;
-    const blocks = group.rules.flatMap((node, i) => [
-      i > 0 && h('li', { className: 'join small' }, t(`c_${group.join}`)),
-      node.type === 'group' ? groupBlock(node, group) : ruleBlock(node, group)]).filter(Boolean);
-    const add = (node) => edit(() => {
-      if (node.type === 'group') { adding = node.rules.length ? null : node; if (node.rules.length) closed.add(node); } else { editing = node; adding = null; }
-      group.rules.push(node);
-    });
-    return [
-      group.rules.length > 1 && h('label', { className: 'join-choice' }, t('fit'), h('select', { onchange: (e) => { group.join = e.target.value; changed(); } },
-        ['all', 'any', ...(advanced || group.join === 'one' ? ['one'] : [])].map((j) => h('option', { value: j, selected: j === group.join }, t(`join_${j}`))))),
-      blocks.length ? h('ul', { className: 'rules' }, blocks) : h('p', group === root ? { className: 'legend' } : { className: 'soft' }, t(group === root ? 'own_first' : 'nothing_inside')),
-      blocks.length || group !== root ? h('button', { type: 'button', className: 'btn add', 'aria-expanded': String(adding === group), onclick: () => { adding = adding === group ? null : group; draw(); } }, `＋ ${t('add_filter')}`) : null,
-      (adding === group || (group === root && !blocks.length)) && h('div', {}, h('div', { className: 'chips' },
-        Object.keys(TYPES).map((type) => h('button', { type: 'button', onclick: () => add({ type, on: true, not: false, ...TYPES[type]() }) }, t(`f_${type}`))),
-        advanced && [h('button', { type: 'button', className: 'special', onclick: () => add(newGroup()) }, `( ) ${t('add_group')}`),
-          ...me.filters.own.filter((_, i) => i !== at).map((own) => h('button', { type: 'button', className: 'special', onclick: () => add({ ...structuredClone(own), on: true }) }, `★ ${titleOf(own)}`))]),
-      advanced && h('p', { className: 'soft small' }, t('add_hint'))),
-    ].filter(Boolean);
-  }
-
   function draw() {
-    counters.clear();
-    area.replaceChildren(...contents(root));
+    drawBoard();
+    panel.className = chosen || !root.rules.length ? 'panel' : '';
+    panel.replaceChildren(...choices().filter(Boolean));
+    if (!chosen || !panel.isConnected) return;
+    // bring what was opened into view, but never so far that it starts under the expression
+    const room = panel.getBoundingClientRect();
+    main.scrollTop += Math.max(0, Math.min(room.bottom - submit.parentNode.getBoundingClientRect().top + 12, room.top - board.getBoundingClientRect().bottom - 12));
   }
   draw();
   show(h('button', { type: 'button', className: 'link', onclick: leave }, `‹ ${t('back')}`),
-    h('h1', {}, t(at === null ? 'own_new' : 'own_edit')), area, whole, gives,
-    h('label', { className: 'check' }, h('input', { type: 'checkbox', className: 'switch', role: 'switch', checked: making.advanced, onchange: (e) => { making.advanced = e.target.checked; draw(); recount(0); } }),
-      h('span', {}, t('advanced'), h('span', { className: 'soft small' }, t('advanced_hint')))),
+    h('h1', {}, t(at !== null ? 'own_edit' : composite ? 'composite_new' : 'own_new')), board, gives, panel,
     h('label', {}, t('own_name'), name),
     at !== null && h('button', { type: 'button', className: 'link', onclick: run(async () => {
+      const user = me.filters.own.find((f) => usedIn(f).includes(root.id));
+      if (user) { toast(t('in_use', { name: titleOf(user) })); return; }
       if (!confirm(t('delete_sure'))) return;
       await saveFilters({ ...me.filters, own: me.filters.own.filter((_, i) => i !== at) });
       leave();

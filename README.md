@@ -26,11 +26,12 @@ Then open <http://localhost:8080> on the same computer and start a group. Phones
   are ready-made: hide rare names (at most 3 babies in total since 1985), only names in use now,
   hide the most popular, only short names, only Nordic names, and hide double names, special
   letters or unisex names. Each tells how many names it hides.
-- **Your own filters** are made on a page of their own, from conditions: number of babies (in total,
+- **Simple filters** of your own are made from conditions: number of babies (in total,
   every year or some year of a period), length, starts with, ends with, contains, origin, unisex,
-  accents, double names. All of them must fit, or at least one. An "advanced" switch adds
-  parentheses inside parentheses, "exactly one of" and other own filters as building blocks, so any
-  set expression can be built. The number of names left updates as you type.
+  accents, double names. All of them must fit, or at least one.
+- **Composite filters** put other filters together: ready-made ones, your own, or other composite ones, with and, or, not, "exactly one of"
+  and parentheses. The expression is drawn as it is read, `((a AND b) OR (c OR (d AND e)))`, and you tap the part you want to change. When a
+  filter is changed, those made from it follow. The number of names left updates as you go.
 - The progress page lists the names by where they stand, and shows how far the group is, the names left day by day, and when you will be through
   at your speed over the last week.
 - **Search** looks up any name the filters let through, or all names, to answer it on the spot, tells when a name isn't approved, and lists

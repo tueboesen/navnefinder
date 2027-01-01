@@ -34,6 +34,17 @@ const leaves = [rule('length', { min: 0, max: 3 }), rule('length', { min: 5, max
 const build = (depth) => { const not = rnd() < 0.3; let node; let fit; if (!depth || rnd() < 0.3) { const i = Math.floor(rnd() * leaves.length); node = { ...leaves[i] }; fit = alone[i]; } else { const parts = Array.from({ length: 1 + Math.floor(rnd() * 3) }, () => build(depth - 1)); const join = ['all', 'any', 'one'][Math.floor(rnd() * 3)]; node = group(join, ...parts.map((p) => p[0])); fit = BOYS.filter((n) => { const h = parts.filter((p) => p[1].includes(n)).length; return join === 'all' ? h === parts.length : join === 'any' ? h > 0 : h === 1; }); } node.not = not; return [node, not ? BOYS.filter((n) => !fit.includes(n)) : fit]; };
 const kinds = new Set(); let wrong = 0; for (let i = 0; i < 500; i++) { const [node, fit] = build(4); if (left([{ ...group('all', node) }]).join() !== fit.join()) wrong++; kinds.add(fit.join()); }
 same([wrong, kinds.size > 25], [0, true], '500 random nested expressions');
+
+// filters made of other filters
+const use = (filter, not = false) => ({ type: 'use', on: true, not, filter }); const own = (id, composite, join, ...rules) => ({ ...group(join, ...rules), id, composite });
+const off = (f) => ({ ...f, on: false }); const A = own('a', false, 'all', k); const B = own('b', false, 'any', rule('ends', { text: 'o' }), rule('ends', { text: 'r' }));
+const C = own('c', true, 'any', use('a'), group('all', use('b'), use('short')));
+same(left([off(A), off(B), C]), ['Bo', 'Karl-Emil', 'Kim', 'Oscar'], 'a or (b and short), of filters that are off themselves'); same(left([off(A), off(B), off(C), own('d', true, 'all', use('c'), use('a', true))]), ['Bo', 'Oscar'], 'on top of another one');
+same(left([own('d', true, 'all', use('gone'), use('short'))]), left([], 'boy', ['short']), 'one that is missing takes no part');
+const clean = (...o) => L.cleanFilters({ own: o }).own; same(clean(A, B, C), [A, B, C].map((f) => JSON.parse(JSON.stringify(f))).map((f) => clean(f)[0]), 'kept when checked'); same(clean(C)[0].rules[1].rules.map((r) => r.filter), ['b', 'short'], 'with what they use');
+same(clean(own('x', false, 'all', k, group('all', k), use('a')))[0].rules.length, 1, 'no parentheses or other filters in a simple one'); same(clean(own('x', true, 'all', k, use('a')))[0].rules, [use('a')].map(({ type, on, not, filter }) => ({ type, on, not, filter })), 'and no conditions in a composite one');
+same(clean(A, own('p', true, 'all', use('q')), own('q', true, 'all', group('any', use('p'), use('a'))), own('s', true, 'all', use('s'))).map((f) => f.id), ['a'], 'none that use themselves'); same(clean(A, A).length, 1, 'no id twice'); same(clean({ ...A, id: undefined }, { ...A, id: 'short' })[0].id, 'old0', 'one without an id gets one');
+same([L.uses(C, 'short', [A, B, C]), L.uses(own('d', true, 'all', use('c')), 'b', [A, B, C]), L.uses(A, 'b', [A, B, C])], [true, true, false], 'who uses whom');
 const g5 = make({ 2: { Aksel: 'no' } }); same(L.draft(g5, { filter: group('all', rule('births', { min: 3 }), group('all', rule('starts', { text: 'a' }), rule('ends', { text: '' }))) }).each, [1, 3, 1, 1, null], 'counts while making a filter');
 g5.filters = { standard: ['double'], own: [{ ...group('all', rule('unisex')), on: false }] }; const c = L.count(g5); same([c.remaining, c.standard.double, c.own], [4, 1, [4]], 'counts on the rules page');
 

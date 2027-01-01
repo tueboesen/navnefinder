@@ -88,9 +88,12 @@ function kept(names, key, work) {
 // ---------- filters ----------
 //
 // {"standard": [ready-made filters in use], "own": [groups]}: a name must fit all that are on.
-// A group is a pair of parentheses: {type: 'group', join, rules: [groups and rules], on, not,
-// name}. Joins: all is AND, any is OR, one is exactly one; not is the complement. A rule that is
-// off, not filled in, or of a kind this version doesn't know, takes no part.
+// A group is {type: 'group', join, rules, on, not, name}. Joins: all is AND, any is OR, one is exactly
+// one; not is the complement. Own filters are groups with an id, of two kinds:
+// - simple: the rules are conditions, all or any of them. No groups inside.
+// - composite (composite: true): the rules are other filters, {type: 'use', filter: a ready-made one or
+//   an id, not}, and groups of them, which are parentheses. It follows when a filter it uses is changed.
+// A rule that is off, not filled in, or of a kind this version doesn't know, takes no part.
 // The latest year is the latest in the names, so filters move along when new numbers come.
 
 const rule = (type, values = {}) => ({ type, on: true, not: false, ...values });
@@ -105,6 +108,12 @@ export const STANDARD = {
   unisex: rule('unisex', { not: true }),
 };
 export const newGroup = (rules = []) => ({ type: 'group', on: true, not: false, name: '', join: 'all', rules });
+export const newFilter = (composite) => ({ ...newGroup(), composite, id: Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('') });
+/** The filters used directly in one. */
+export const usedIn = (node) => (node.type === 'use' ? [node.filter] : (node.rules || []).flatMap(usedIn));
+/** Whether a filter uses another one, directly or through others. */
+export const uses = (filter, id, own, seen = new Set()) => usedIn(filter).some((x) => x === id
+  || (!seen.has(x) && seen.add(x) && own.some((f) => f.id === x && uses(f, id, own, seen))));
 const inUse = (filters) => newGroup([...filters.standard.map((k) => STANDARD[k]).filter(Boolean), ...filters.own]);
 export const parts = (text) => text.toLowerCase().split(/[\s,]+/).filter(Boolean);
 
@@ -134,18 +143,21 @@ function test(r, gender) {
 }
 
 /** Which names fit a rule or group, as one 0 or 1 per name, or null while it isn't filled in.
- *  seen collects the result of every node, in the order they are written. */
-export function fits(names, node, gender, seen = null) {
+ *  own are the filters it may use; seen collects the result of every node, in the order they are written. */
+export function fits(names, node, gender, own = [], seen = null) {
   const at = seen?.push(null) - 1;
   let bits;
   if (node.type === 'group') {
-    const inside = node.rules.map((r) => [r, fits(names, r, gender, seen)]).filter(([r, b]) => r.on && b).map(([, b]) => b);
+    const inside = node.rules.map((r) => [r, fits(names, r, gender, own, seen)]).filter(([r, b]) => r.on && b).map(([, b]) => b);
     if (!inside.length) bits = null;
     else if (inside.length === 1) [bits] = inside;
     else {
       const need = { all: (h) => h === inside.length, any: (h) => h > 0, one: (h) => h === 1 }[node.join];
       bits = Uint8Array.from(names.list, (_, i) => need(inside.reduce((h, b) => h + b[i], 0)));
     }
+  } else if (node.type === 'use') {
+    const used = STANDARD[node.filter] || own.find((f) => f.id === node.filter);
+    bits = used ? fits(names, used, gender, own) : null;
   } else {
     const { on, not, ...what } = node;
     bits = kept(names, `fits ${gender} ${JSON.stringify(what)}`, () => {
@@ -161,7 +173,7 @@ export function fits(names, node, gender, seen = null) {
 const NONE = { standard: [], own: [] };
 function filtered(g, filters = g.filters) {
   const ofGender = kept(g.names, `gender ${g.gender}`, () => Uint8Array.from(g.names.list, (n) => GENDERS[g.gender].includes(n.gender)));
-  const bits = fits(g.names, inUse(filters), g.gender);
+  const bits = fits(g.names, inUse(filters), g.gender, filters.own);
   return bits ? ofGender.map((b, i) => b & bits[i]) : ofGender;
 }
 /** The names I can still be shown: not answered by me, and not turned down by anyone. */
@@ -180,14 +192,14 @@ const both = (a, b) => a.reduce((count, x, i) => count + (x & b[i]), 0);
 /** Of the unanswered names: how many the filters leave, and how many each filter hides. */
 export function count(g) {
   const unanswered = open(g, NONE);
-  const hides = (node) => { const b = fits(g.names, node, g.gender); return b ? both(unanswered, b.map((x) => 1 - x)) : 0; };
+  const hides = (node) => { const b = fits(g.names, node, g.gender, g.filters.own); return b ? both(unanswered, b.map((x) => 1 - x)) : 0; };
   return { remaining: sum(open(g)), standard: Object.fromEntries(Object.entries(STANDARD).map(([k, r]) => [k, hides(r)])), own: g.filters.own.map(hides) };
 }
 /** How many names a filter being made leaves, and each rule and group in it on its own. */
 export function draft(g, { filter }) {
   const seen = [];
   const unanswered = open(g, NONE);
-  fits(g.names, filter, g.gender, seen);
+  fits(g.names, filter, g.gender, g.filters.own, seen);
   return { each: seen.map((b) => b && both(b, unanswered)) };
 }
 
@@ -505,20 +517,32 @@ function cleanRule(raw) {
   return { type: raw.type, on: raw.on !== false, not: raw.not === true, ...rule };
 }
 function cleanGroup(raw, budget = { left: MAX_NODES }, depth = 0) {
+  const { composite } = budget;
   const rules = [];
   for (const item of Array.isArray(raw?.rules) ? raw.rules.slice(0, MAX_NODES) : []) {
     if (budget.left <= 0) break;
     const inside = item?.type === 'group';
     if (inside && depth >= MAX_DEPTH) continue;
     budget.left--;
-    const rule = inside ? cleanGroup(item, budget, depth + 1) : cleanRule(item);
+    const rule = !composite ? cleanRule(item) : inside ? cleanGroup(item, budget, depth + 1)
+      : item?.type === 'use' && typeof item.filter === 'string' ? { type: 'use', on: true, not: item.not === true, filter: item.filter.slice(0, 16) } : null;
     if (rule) rules.push(rule);
   }
   return { type: 'group', on: raw?.on !== false, not: raw?.not === true, name: typeof raw?.name === 'string' ? raw.name.split(/\s+/).filter(Boolean).join(' ').slice(0, 40) : '',
     join: ['any', 'one'].includes(raw?.join) ? raw.join : 'all', rules };
 }
-export const cleanFilters = (raw) => ({ standard: allowed(raw?.standard, Object.keys(STANDARD)),
-  own: (Array.isArray(raw?.own) ? raw.own.slice(0, MAX_OWN) : []).map((g) => cleanGroup(g)).filter((g) => g.rules.length) });
+function cleanOwn(raw) {
+  const own = [];
+  (Array.isArray(raw) ? raw.slice(0, MAX_OWN) : []).forEach((item, i) => {
+    const composite = item?.composite === true;
+    const filter = { ...cleanGroup(item, { left: MAX_NODES, composite }), composite, id: typeof item?.id === 'string' && /^[a-z0-9]{1,16}$/.test(item.id) ? item.id : `old${i}` };
+    if (filter.rules.length && !STANDARD[filter.id] && !own.some((f) => f.id === filter.id)) own.push(filter);
+  });
+  // one that uses itself in the end can't be worked out
+  const round = own.filter((f) => uses(f, f.id, own)).map((f) => f.id);
+  return own.filter((f) => !round.includes(f.id));
+}
+export const cleanFilters = (raw) => ({ standard: allowed(raw?.standard, Object.keys(STANDARD)), own: cleanOwn(raw?.own) });
 
 const oneOf = (...known) => (value) => (known.includes(value) ? value : undefined);
 /** The value of a setting, or undefined when it can't be one. */
