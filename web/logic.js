@@ -11,6 +11,8 @@
 // Answers are kept by name. An answer to a name that is no longer approved stays there, and counts
 // again if the name comes back.
 
+export const ORIGINS = ['nordic', 'germanic', 'hebrew', 'greek', 'latin', 'romance', 'celtic', 'slavic', 'baltic', 'arabic', 'persian', 'turkic', 'indian', 'eastasian', 'african'];
+export const THEMES = ['norse', 'classical', 'bible', 'celtic', 'hindu'];
 export const GENDERS = { boy: 'MU', girl: 'FU', both: 'MFU' };
 export const BATCH = 12;
 const PAGE = 50; // names per page in the search
@@ -478,3 +480,51 @@ export function changes(g, names) {
     removed: g.names.list.filter((n) => wanted(n) && !names.index.has(n.name)).length,
     lost: [...liked].filter((name) => g.names.index.has(name) && !names.index.has(name)).length };
 }
+
+// ---------- checking what other phones sent ----------
+//
+// The server can't read it, so it can't check it either. What is unknown or makes no sense is left out.
+
+const MAX_NODES = 60; const MAX_DEPTH = 8; const MAX_OWN = 30;
+const whole = (value, highest) => (Number.isInteger(value) && value >= 0 && value <= highest ? value : null);
+const allowed = (value, known) => known.filter((x) => Array.isArray(value) && value.includes(x));
+
+function cleanRule(raw) {
+  let rule;
+  if (raw?.type === 'births') {
+    rule = { min: whole(raw.min, 1e7), max: whole(raw.max, 1e7), span: [1, 5, 10, 20, 1000].includes(raw.span) ? raw.span : 1,
+      count: ['every', 'some'].includes(raw.count) ? raw.count : 'total' };
+  } else if (raw?.type === 'length') rule = { min: whole(raw.min, 99), max: whole(raw.max, 99) };
+  else if (['starts', 'ends', 'contains'].includes(raw?.type)) {
+    const text = typeof raw.text === 'string' ? raw.text : '';
+    rule = { text: text.toLowerCase().split(/[\s,]+/).filter(Boolean).slice(0, 20).map((w) => w.slice(0, 20)).join(', ') };
+  } else if (raw?.type === 'origin') rule = { origins: allowed(raw.origins, ORIGINS) };
+  else if (raw?.type === 'theme') rule = { themes: allowed(raw.themes, THEMES) };
+  else if (['unisex', 'accents', 'double'].includes(raw?.type)) rule = {};
+  else return null;
+  return { type: raw.type, on: raw.on !== false, not: raw.not === true, ...rule };
+}
+function cleanGroup(raw, budget = { left: MAX_NODES }, depth = 0) {
+  const rules = [];
+  for (const item of Array.isArray(raw?.rules) ? raw.rules.slice(0, MAX_NODES) : []) {
+    if (budget.left <= 0) break;
+    const inside = item?.type === 'group';
+    if (inside && depth >= MAX_DEPTH) continue;
+    budget.left--;
+    const rule = inside ? cleanGroup(item, budget, depth + 1) : cleanRule(item);
+    if (rule) rules.push(rule);
+  }
+  return { type: 'group', on: raw?.on !== false, not: raw?.not === true, name: typeof raw?.name === 'string' ? raw.name.split(/\s+/).filter(Boolean).join(' ').slice(0, 40) : '',
+    join: ['any', 'one'].includes(raw?.join) ? raw.join : 'all', rules };
+}
+export const cleanFilters = (raw) => ({ standard: allowed(raw?.standard, Object.keys(STANDARD)),
+  own: (Array.isArray(raw?.own) ? raw.own.slice(0, MAX_OWN) : []).map((g) => cleanGroup(g)).filter((g) => g.rules.length) });
+
+const oneOf = (...known) => (value) => (known.includes(value) ? value : undefined);
+/** The value of a setting, or undefined when it can't be one. */
+export const cleanSetting = { gender: oneOf('boy', 'girl', 'both'), reveal: oneOf('after', 'always', 'never'),
+  order: oneOf('random', 'popular', 'alphabet', 'smart'), period: oneOf('year', 'ten', 'all'), filters: cleanFilters };
+export const cleanNickname = (raw) => (typeof raw === 'string' ? raw.split(/\s+/).filter(Boolean).join(' ').slice(0, 30) : '');
+/** [name, vote, at], or null. */
+export const cleanAnswer = (raw) => (Array.isArray(raw) && typeof raw[0] === 'string' && raw[0].length <= 60
+  && ['yes', 'maybe', 'no', null].includes(raw[1]) && Number.isSafeInteger(raw[2]) ? raw : null);

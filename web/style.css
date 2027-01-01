@@ -256,3 +256,15 @@ dialog::backdrop { background: rgb(10 25 35 / .6); }
 .admin li { padding: 10px 0; }
 .admin p { margin: 2px 0; }
 .admin .btn { width: auto; flex: none; padding: 8px 14px; }
+.small-btn { width: auto; flex: none; padding: 8px 14px; margin: 0; min-height: 44px; }
+.people-list li { padding: 8px 0; }
+.people-list p { margin: 0; }
+.warning { padding: 10px 12px; border-left: 4px solid var(--thread); background: var(--panel); }
+.danger { border-color: var(--thread); color: var(--thread); }
+@media (prefers-color-scheme: dark) { .danger { color: #ff8f93; border-color: #ff8f93; } }
+.as-btn { text-align: center; text-decoration: none; }
+.qr { display: block; width: min(100%, 280px); margin: 12px auto; image-rendering: pixelated; }
+.person { padding: 10px 0; border-bottom: 1.5px solid var(--line); }
+.person .check { margin: 8px 0; align-items: center; }
+dialog .about h2 { font-size: 1.45rem; hyphens: auto; overflow-wrap: break-word; }
+dialog .code { font-size: 1.3rem; }

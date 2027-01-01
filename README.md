@@ -5,15 +5,17 @@ time; everyone in the group answers yes, maybe or no. In Danish and English.
 
 ![A name to answer, where Freja comes from, how many have been given the name, and how far the group is](docs/screenshots.png)
 
-Free software without accounts, ads or tracking. You run it yourself: one Python file and SQLite, no dependencies.
+Free software without accounts, ads or tracking. Names and answers are encrypted on the phones, so the server can't read them. You run it yourself: one Python file and SQLite, no dependencies.
 
     git clone https://github.com/tueboesen/navnefinder && cd navnefinder
     docker compose -f compose.example.yml up -d --build
 
-Then open port 8080 and start a group. See [Run it](#run-it) before you let others in.
+Then open <http://localhost:8080> on the same computer and start a group. Phones need HTTPS. See [Run it](#run-it) before you let others in.
 
-- Choose boy, girl or both (unisex names are always included), and share the group code. A new
-  group starts on the rules, then shows its code, then the names.
+- Choose boy, girl or both (unisex names are always included), and invite the others, each with a link of their own. A new
+  group starts on the rules, then the people, then the names.
+- **One person is in charge** of the group: invites, renames and removes people (with their answers), sets the rules, and can let others
+  invite too or hand the group over. Each has a list of their own devices, and can add or log out one.
 - **No** removes a name for the whole group. When **everyone** says yes, it's a match.
 - The app keeps who answered what, and when, including changed answers. Whoever starts the group
   chooses, then or later, whether members see each other's answers after answering themselves (the
@@ -38,8 +40,8 @@ Then open port 8080 and start a group. See [Run it](#run-it) before you let othe
   with the name, and two graphs: babies given the name each year, and its rank among the boys' or girls' names.
 - **Installs on the home screen** from the browser, with instructions under Settings. When a new version
   has been fetched, the app says so and changes to it at a tap, or by itself the next time it opens.
-- **Each server hands out the app itself.** Settings shows which one is used and can go to another;
-  answers come along in the backup file.
+- **Everybody can save the whole group** to a file and make a new group from it, here or on another server: choose who you
+  are, rename people and leave some out. So a group never depends on the one in charge, nor on a server.
 - **Works without a connection.** Everything happens on the phone and is synchronised when possible.
 
 ### Which name comes next
@@ -72,14 +74,14 @@ The numbers are constants in `web/logic.js`.
 | `DB_PATH` | `state/faellesnavn.db` | SQLite, the only state (`/state` in Docker) |
 | `DATA_DIR` | `data` | the name files |
 | `TRUST_PROXY` | `0` | how many reverse proxies stand in front, each adding to `X-Forwarded-For`; the last also sets `X-Forwarded-Proto` |
-| `CREATE_PASSWORD` | none | needed to start a group when set. The app asks for it by itself; joining only takes the group code |
+| `CREATE_PASSWORD` | none | needed to start a group when set. The app asks for it by itself; joining only takes an invitation |
 | `ADMIN_PASSWORD` | none | turns on the page `/admin`. Choose a long one: ten wrong guesses close it for ten minutes |
 | `PRIVACY_CONTACT` | none | who runs the server and how to reach them, shown on `/privacy`. Set it before others use your server |
 | `PRIVACY_NOTES_DA`, `PRIVACY_NOTES_EN` | none | what is special about your server, shown there too: access logs, proxies, who else handles the data |
 | `SOURCE_URL` | this project on GitHub | where the link to the source code under Settings goes. **Set it if you have changed the code** |
 | `LOG_LEVEL` | `INFO` | |
 
-Put it behind HTTPS: installing on the home screen, sharing and offline start need it.
+**It needs HTTPS:** browsers only encrypt on a safe connection, or on `localhost`.
 
 ## How it synchronises
 
@@ -95,18 +97,16 @@ server only keeps the groups and a log of answers.
 - `POST /api/sync` sends new answers and changed settings, and returns what is new since last time.
   Sending twice does no harm. For each member and name, and for each setting, the newest wins.
 - **If the server loses data**, the phones notice and send their own answers again. If it no longer
-  knows the phone at all, the answers stay, and move along when you enter the group again or start a new one.
-- **If the phone loses its data**, everything comes back from the server with the group code.
-- Under Settings, your answers can be saved to a file and loaded again, in any group.
+  knows the phone at all, the answers stay, and move along when you use an invitation or start a new one.
+- **If the phone loses its data**, everything comes back from the server, as long as you have another device, the recovery code, or a new link from whoever is in charge.
 
-Limits: 10 members, 30 own filters, 64 KB of filters per group, 20 answers kept per member and name
-(newest first), 2 GB of database. Groups nobody has used for 12 months are deleted (checked every day; the app and `/privacy` say so).
+Limits: 10 members, 30 own filters, 160 KB of sealed filters per group, 200,000 answers per member, 2 GB of database. Groups nobody has used for 12 months are deleted (checked every day; the app and `/privacy` say so).
 
 ### Administration
 
-With `ADMIN_PASSWORD` set, `/admin` lists the groups: members, how many names each has answered, when the group was made and last
-used. It never shows which names, nor whole group codes. A deleted group is kept for 90 days in `deleted/` beside the database,
-and can be brought back from the page. Its phones keep their answers; after it is brought back they enter the group code again.
+With `ADMIN_PASSWORD` set, `/admin` lists the groups: a number, how many members and answers, when the group was made and last
+used. Names and answers can't be read. People can tell you the number of their group from their settings. A deleted group is kept for 90 days in `deleted/` beside the database,
+and can be brought back from the page. Its phones keep their answers; after it is brought back they go on by themselves.
 Everything about it is at `/admin`, `/admin.js` and `/admin/api`, so a reverse proxy can keep `/admin*` to your own network.
 
 **A message to everyone** is written there too, in Danish, English or both. It comes with the next synchronisation and is shown
@@ -117,8 +117,7 @@ until the person taps OK. There is one at a time, kept in `message.json` beside 
 Put a new `data/` in place and restart the server; the phones fetch it by themselves. Answers belong to the name, not
 to a place in a list: new names simply come up, and filters on popularity follow the new numbers.
 Names no longer approved stop coming up, but answers to them are kept (ones you liked are listed) and count
-again if the name returns. `tools/build_names.py` writes the ones that disappeared to
-`data/removed.tsv`, so that phones that haven't heard yet can still send their answers.
+again if the name returns.
 
 ### New versions of the app: rules that keep answers safe
 
@@ -127,7 +126,8 @@ again if the name returns. `tools/build_names.py` writes the ones that disappear
 - The server's database, the phone's database, the messages and the backup file each have a version number.
   **Never change what a number means; add a new one, and a step from the old one.** Steps are never removed.
 - The server copies its database to `<file>.version-N-<time>` before upgrading, upgrades in one go or
-  not at all, and refuses a database from a newer version. The copies can be deleted by hand.
+  not at all, and refuses a database from a newer version. Copies with readable
+  groups (versions 0 and 1) are deleted after 30 days, when all groups are encrypted; the rest can be deleted by hand. The same goes for readable groups in `deleted/`.
 - A new server must understand the messages of released apps (`OLDEST` in `server.py`). If that can't be
   done, it answers `update`: the phone keeps the answers and sends them after updating.
 - An older app ignores kinds of filter it doesn't know.
@@ -138,11 +138,16 @@ again if the name returns. `tools/build_names.py` writes the ones that disappear
 `/privacy` tells this to the users, in Danish and English (`web/privacy.html`). **Change it together with what the server keeps**,
 and read it through for your own server: you are the one responsible for the data on it.
 
-There are no accounts, emails, trackers or third-party requests. The server stores a nickname,
-the rules and the answers with their times. The answers are also on the phones of everyone in the
-group, so "hidden until you have answered" is only kept by the app. A phone is recognised by a random session cookie. **The group code is
-the key:** anyone who has it can see the group and continue as any member, which is also how you
-move to a new phone. Whoever made the group can get a new code, which stops the old one but logs nobody out. Leaving deletes your answers; the last one to leave deletes the group.
+There are no accounts, emails, trackers or third-party requests. Names, answers, rules and devices are encrypted on the phones
+(AES-256-GCM, with a random key for each group). The key travels in the part of an invitation after the `#`, which browsers
+don't send. The server sees how many members, devices and answers there are, and when things were used.
+**[docs/access.md](docs/access.md) has all of it:** who can do what, invitations, devices, the recovery code, and what this doesn't protect against.
+The main limit is that the server hands out the app, so its users still have to trust that it is the real one.
+
+"Hidden until you have answered" is only kept by the app, as everybody's answers are on everybody's phone.
+
+Groups from before the encryption (database version 1) are encrypted by the phone of whoever is in charge, the next time it opens the
+app. The others then need a new link each; until then their answers wait on their phones.
 
 ## Data
 
@@ -159,7 +164,6 @@ names has changed since.
 - `data/births.tsv`: births per year since 1985 for boys and girls, from
   [Danmarks Statistik](https://www.dst.dk/da/Statistik/emner/borgere/navne/navne-til-nyfoedte).
   They never publish numbers below 3, so those count as 0. Spellings count separately.
-- `data/removed.tsv`: names that were approved earlier, once there are any.
 - `data/origins.jsonl`: origin, related name and a short text, from
   [Wiktionary](https://en.wiktionary.org) and Wikipedia in Danish and English, shortened. This file
   is **CC BY-SA 4.0**, and every text links to its article. Only sentences that explain the name are kept. Many rare names have no entry. (The
@@ -179,10 +183,10 @@ Wikipedia allows about ten questions a minute from tools that don't say who runs
 ## Development
 
 `server.py` is the whole backend. In `web/`, `logic.js` is what the app knows (filters, orders, lists; plain
-functions without a page), `store.js` keeps and synchronises, `app.js` draws. No dependencies and no build step.
+functions without a page), `crypto.js` encrypts, `store.js` keeps and synchronises, `qr.js` makes QR codes, `app.js` draws. No dependencies and no build step.
 
     python3 -m unittest discover -s tests
-    for t in logic sync swipe filters search install admin; do uv run -q --no-project --with playwright python tests/browser/$t.py; done
+    for t in logic sync swipe filters search install admin people; do uv run -q --no-project --with playwright python tests/browser/$t.py; done
 
 The browser tests need Chrome (or `playwright install chromium` and `CHANNEL=chromium`). They print `ok` and
 `FAIL` lines and a list of `ERRORS`, and set no exit code.

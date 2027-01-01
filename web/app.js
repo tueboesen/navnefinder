@@ -1,5 +1,7 @@
 // Copyright (C) 2026-2027 Tue Boesen. SPDX-License-Identifier: AGPL-3.0-or-later
-import { STANDARD, newGroup } from './logic.js';
+import { ORIGINS, STANDARD, THEMES, newGroup } from './logic.js';
+import { findSecret } from './crypto.js';
+import { qr } from './qr.js';
 import * as store from './store.js';
 
 const { api } = store;
@@ -7,9 +9,9 @@ const TEXT = {
   da: {
     app: 'Navnefinder', tagline: 'Find et navn til barnet sammen. Stryg jer igennem de godkendte danske fornavne, og se, hvilke I begge kan lide.', how: 'I svarer ja, måske eller nej hver for sig. Når alle siger ja, er I enige. Ét nej fjerner navnet for alle.',
     nickname: 'Dit navn', gender: 'Hvad leder I efter?', boy: 'Drengenavn', girl: 'Pigenavn', both: 'Begge',
-    start: 'Start en gruppe', have_code: 'Jeg har en gruppekode', code: 'Gruppekode', find: 'Find gruppen',
-    back: 'Tilbage', who: 'Hvem er du?', i_am: 'Jeg er {name}', new_here: 'Jeg er ny i gruppen', joined_before: 'Jeg er allerede med i gruppen', which: 'Hvem af dem er du?', which_hint: 'Så fortsætter du, hvor du slap, med alle dine svar.', join: 'Deltag',
-    invited: 'Du er inviteret til at finde navn sammen med {names}.',
+    start: 'Start en gruppe', 
+    back: 'Tilbage', join: 'Deltag',
+    
     swipe: 'Navne', search: 'Søg', lists: 'Status', filters: 'Regler', settings: 'Indstillinger',
     no: 'Nej', maybe: 'Måske', yes: 'Ja', undo: 'Fortryd', left: 'Navne tilbage: {n}',
     unisex: 'Unisex', latest: '{n} børn i {year}', latest_low: 'under 3 børn i {year}', total: '{n} siden {year}', never: 'under 3 børn om året siden {year}', match: 'I er enige om {name}!', loading: 'Henter navne …',
@@ -48,11 +50,11 @@ const TEXT = {
     least: 'Mindst', most: 'Højst', scale: 'Hvad er højt og lavt?', scale_intro: 'Det mest populære navn, nummer 10 og så videre, {period}:', scale_every: 'Tallet er navnets laveste år.', scale_some: 'Tallet er navnets højeste år.', scale_used: 'Kun {n} navne har et tal over 0.', nr: 'Nr. {rank}',
     letters: 'Fra {min} til {max} bogstaver', letters_same: 'Præcis {min} bogstaver', from: 'Fra', to: 'Til',
     s_between: '{min} til {max} børn', s_least: 'mindst {min} børn', s_most: 'højst {max} børn', s_total: 'i alt', s_every: 'hvert år', s_some: 'i mindst ét år', or: 'eller',
-    invite: 'Invitér', share: 'Del link', copied: 'Linket er kopieret', invite_text: 'Alle med koden kan være med, se gruppens navne og fortsætte som en af jer. Del den kun med dem, der skal være med.',
+    invite: 'Invitér', share: 'Del link', copied: 'Kopieret', 
     share_text: 'Vil du finde et navn sammen med mig?', members: 'I gruppen', voted: 'Vurderet: {n}', you: 'dig',
     looking_for: 'Vi leder efter', looking_hint: 'Gælder for alle i gruppen, og alle kan ændre det.', language: 'Sprog', leave: 'Forlad gruppen',
-    leave_sure: 'Forlade gruppen? Dine svar bliver slettet både på telefonen og på serveren. Vil du beholde dem, så gem dem i en fil først.', leave_owner: 'Forlade gruppen? Dine svar bliver slettet både på telefonen og på serveren, og {name} bestemmer derefter filtrene. Vil du beholde dine svar, så gem dem i en fil først.', leave_last: 'Forlade gruppen? Du er den sidste, så hele gruppen og dine svar bliver slettet. Vil du beholde dem, så gem dem i en fil først.',
-    other_phone: 'Ny telefon? Skriv gruppekoden dér, og vælg dit navn. Så fortsætter du, hvor du slap.',
+    leave_sure: 'Dine svar bliver slettet på serveren, og alt fra gruppen på telefonen. Gem gruppen i en fil først, hvis du vil beholde dem eller fortsætte i en ny gruppe.', leave_owner: 'Dine svar bliver slettet på serveren, og alt fra gruppen på telefonen. {name} bestemmer derefter i gruppen. Gem gruppen i en fil først, hvis du vil beholde dine svar eller fortsætte i en ny gruppe.', leave_last: 'Du er den sidste, så hele gruppen og alle svar bliver slettet på serveren og telefonen. Gem gruppen i en fil først, hvis du vil beholde dem.',
+    
     source: 'Navnene kommer fra Familieretshusets liste over godkendte fornavne. Dette er vores egen udgave, ikke den officielle liste.',
     source_link: 'Se den officielle liste', source_date: 'Vores liste er sidst opdateret {date}.', source_top: 'Popularitet: Danmarks Statistik, navne til nyfødte. Oprindelse: Wikipedia og Wiktionary, forkortet', code_link: 'Kildekode (fri software, AGPL)',
     own_new: 'Lav dit eget filter', own_edit: 'Ret filteret', edit_own: 'Ret {name}', own_none: 'Et filter samler dine egne betingelser, fx korte navne, der slutter på a.', own_name: 'Navn på filteret (kan udelades)', own_first: 'Hvad skal navnene opfylde?',
@@ -66,28 +68,42 @@ const TEXT = {
     gone: 'Ikke længere godkendt', gone_hint: 'Navnet er taget af listen over godkendte navne. Jeres svar er gemt og tæller igen, hvis det kommer tilbage.', text_waits: 'Teksten hentes, når der er forbindelse.', news: 'Navnelisten er opdateret. Nye navne: {added}. Udgået: {removed}. Jeres svar er gemt.',
     sync: 'Synkronisering', last_sync: 'Sidst synkroniseret', never_sync: 'aldrig', since_sync: 'Navne besvaret siden da', other_unsent: 'Filtre eller valg venter også på at blive sendt.',
     often: 'Hvor ofte', every_0: 'Med det samme', every_1: 'Hvert minut', every_5: 'Hvert 5. minut', every_15: 'Hvert kvarter', after_names: 'Når jeg har svaret på {n} navne', every_60: 'Hver time', every_1440: 'Én gang om dagen', every_null: 'Kun når jeg trykker', only_wifi: 'Kun på wi-fi', often_hint: 'Det sker kun, mens appen er åben, eller når du åbner den. De andres svar hentes samtidig.', sync_hint: 'Alle svar gemmes først på telefonen, så de aldrig går tabt uden net.', sync_now: 'Synkronisér nu', syncing: 'Synkroniserer …', no_contact: 'Der er ingen forbindelse lige nu.', not_saved: 'Browseren kan ikke gemme på telefonen, så hold appen åben, til alt er sendt.',
-    lost: 'Serveren kender ikke længere denne telefon. Alle dine svar er stadig her. Gå ind i gruppen igen, eller start en ny, så følger de med.', lost_new: 'Start en ny gruppe med mine svar',
+    lost: 'Serveren kender ikke længere denne telefon. Alle dine svar er stadig her. Brug en ny invitation eller din gendannelseskode, eller start en ny gruppe, så følger de med.', lost_new: 'Start en ny gruppe med mine svar',
+    lost_locked_own: 'Gruppen blev krypteret fra en anden af dine enheder. Vælg “Tilføj en enhed” i indstillingerne på den, og brug linket her. Alle dine svar følger med.',
+    lost_locked: 'Jeres gruppe er nu krypteret, så serveren ikke kan læse den. Bed {name} om et nyt link til dig. Indtil da kan du roligt svare videre, og alle dine svar følger med.', lost_removed: 'Du er ikke længere med i gruppen. Dine egne svar er stadig her, og du kan starte en ny gruppe med dem.',
+    have_invitation: 'Jeg har en invitation', invitation: 'Link eller kode', invitation_hint: 'Indsæt linket, du har fået, eller skriv din gendannelseskode.', go_on: 'Fortsæt', join_as: '{by} inviterer dig til at finde navn sammen. Du er {name}.', join_plain: 'Du er inviteret til at finde navn sammen. Du er {name}.', join_device: 'Log ind på denne enhed som {name}.', join_recovery: 'Velkommen tilbage, {name}.', join_here: 'Denne telefon er allerede logget ind i gruppen som {name}.', join_leaves: 'Denne telefon er allerede med i en gruppe. Den forlader den, hvis du fortsætter.', wrong_person: 'Er du ikke {name}? Så brug ikke linket, men bed om dit eget.',
+    install_first: 'På iPhone skal appen først lægges på hjemmeskærmen', install_first_hint: 'Ellers skal du logge ind igen dér. Kopiér invitationen, læg appen på hjemmeskærmen, åbn den, og vælg “Jeg har en invitation”.', copy_invitation: 'Kopiér invitationen', join_anyway: 'Fortsæt her i Safari',
+    invite_person: 'Invitér en person', invite_name: 'Personens navn', invite_may: 'Må invitere andre', invite_may_hint: 'Kan kun tilføje nye personer, ikke ændre eller fjerne nogen.', make_link: 'Lav link', link_for: 'Link til {name}', link_hint: 'Send det kun til {name}. Det virker én gang, til og med {date}, og den, der bruger det, er {name} i gruppen.', link_device: 'Åbn linket eller skan koden på den anden enhed inden for 15 minutter. Det virker én gang og giver adgang som dig.', copy_link: 'Kopiér link', show_qr: 'QR-kode', link_lost: 'Linket vises kun nu. Du kan altid lave et nyt.',
+    invited_by: 'Inviteret af {name}',
+    waiting_for: 'Inviteret, link gælder til {date}', waiting_none: 'Ikke med endnu', owner_is: 'Bestemmer i gruppen', may_invite: 'Må invitere', edit_person: 'Ret', new_link: 'Nyt link', new_link_sure: 'Den, der bruger linket, bliver {name} i gruppen og kan se alle {name}s svar. Lav kun et, hvis {name} har mistet sin telefon eller sit link. Fortsæt?', rename: 'Gem navnet', remove_person: 'Fjern fra gruppen', remove_sure: 'Fjern {name}? Navnet og alle svar fra {name} slettes for alle i gruppen. Det kan ikke fortrydes.', hand_over: 'Lad {name} bestemme', hand_over_sure: '{name} bestemmer så over regler og medlemmer i stedet for dig. Fortsæt?', joined_now: '{name} er nu med i gruppen!',
+    devices: 'Mine enheder', this_device: 'denne', device_unknown: 'Ukendt enhed', device_used: 'Sidst brugt {date}', add_device: 'Tilføj en enhed', log_out: 'Log ud', log_out_sure: 'Log enheden ud? Alt fra gruppen slettes på den, næste gang den er på nettet.', log_out_others: 'Log alle andre ud',
+    copy_code: 'Kopiér koden', share_code: 'Del koden', recovery: 'Gendannelseskode', recovery_hint: 'Med den kan du komme ind igen, hvis du mister alle dine enheder. Gem den i en adgangskodeboks, på papir eller i din mail. Den, der har den, kan logge ind som dig.', recovery_none: 'Du har kun denne enhed og ingen gendannelseskode. Mister du telefonen, skal {name} lave et nyt link til dig.', recovery_none_owner: 'Du bestemmer i gruppen, men har kun denne enhed og ingen gendannelseskode. Mister du telefonen, kan ingen længere rette regler eller invitere.', recovery_have: 'Du har en gendannelseskode. Laver du en ny, holder den gamle op med at virke.', recovery_make: 'Lav en gendannelseskode', recovery_new: 'Lav en ny', recovery_mail: 'Send med mail', recovery_subject: 'Gendannelseskode til Navnefinder', recovery_text: 'Min gendannelseskode til Navnefinder på {server}:\n\n{code}\n\nVælg “Jeg har en invitation” i appen, og indsæt koden. Del den ikke med nogen.', recovery_used: 'Du er inde igen. Har nogen fået fat i din telefon, så log de andre enheder ud her, og lav en ny gendannelseskode.', skip: 'Spring over',
+    group_number: 'Gruppens nummer er {code}. Det giver ikke adgang, men bruges, hvis den, der driver serveren, skal finde gruppen.',
+    saving: 'Gem gruppen', saving_hint: 'Filen har alles svar og jeres regler. Den kan indlæses på startsiden som en ny gruppe, her eller på en anden server, hvis den, der bestemmer, er væk, eller I vil flytte. Forlad først gruppen her.', save_group: 'Gem gruppen i en fil', load_group: 'Indlæs en gemt gruppe', from_saved: 'Ny gruppe fra en gemt', from_saved_hint: 'Gemt {date}. Alle svar og regler følger med.', you_are: 'Hvem er du?', you_are_hint: 'Du kommer til at bestemme i den nye gruppe. De andre får et link hver, når gruppen er lavet.', comes_along: 'Kommer med', answers_n: 'Svar: {n}', e_same_names: 'To personer kan ikke have samme navn.', invite_again: 'Gruppen er klar. Tryk på Ret ud for hver af de andre, og send dem et nyt link.',
+    notice_locked: 'Gruppen er nu krypteret. Bed {name} om et nyt link til dig.', notice_sealed: 'Jeres gruppe er nu krypteret, så serveren ikke kan læse den. Send de andre et nyt link hver.', notice_new_device: 'En ny enhed er logget ind som dig.', show: 'Vis', heir: 'Hvem skal bestemme, når du er væk?', cancel: 'Annullér',
+    e_recovery_unsure: 'Forbindelsen røg, og din gamle kode virker måske ikke længere. Prøv igen, til du ser en ny.', e_not_saved: 'Telefonen kan ikke gemme noget, så gruppen kan ikke krypteres herfra.', e_other_session: 'Telefonen er gået over i en anden gruppe. Åbn appen igen.',
+    e_bad_invitation: 'Linket eller koden virker ikke. Det kan være brugt, udskiftet eller for gammelt. Bed om et nyt.', e_insecure: 'Det kræver en sikker forbindelse (https) at bruge appen.', e_old_link: 'Gruppekoder bruges ikke længere. Bed om et link, der kun er til dig.', e_not_sealed_yet: 'Venter på, at den, der bestemmer i gruppen, åbner den nye version af appen. Dine svar er gemt her.', e_not_everything: 'Gruppen kunne ikke krypteres endnu. Prøver igen.',
     privacy: 'Privatliv', privacy_link: 'Sådan behandler vi dine oplysninger', unused: 'Når ingen har åbnet gruppen i 12 måneder, slettes den fra serveren med alle svar. Dine egne svar bliver på din telefon.', message_ok: 'OK',
-    backup: 'Sikkerhedskopi', password: 'Kodeord', password_hint: 'Det kræver et kodeord at starte en gruppe her. Har du en gruppekode, skal du ikke bruge det.',
-    new_code: 'Skift gruppekoden', new_code_hint: 'Brug det, hvis koden er havnet hos en, der ikke skal være med. I får en ny kode, og den gamle og links med den holder op med at virke. De, der allerede er med i gruppen, bliver.', next_n: 'Næste ({n} navne)', begin: 'Begynd at vælge navne', new_code_sure: 'Den gamle kode og links med den holder op med at virke. Telefoner, der allerede er med i gruppen, bliver. Fortsæt?',
-    e_need_password: 'Skriv kodeordet for at starte en gruppe.', e_wrong_password: 'Kodeordet er forkert.', e_owner_only: 'Det kan kun den, der bestemmer i gruppen.', backup_hint: 'Gem dine svar og gruppens filtre i en fil. Den kan indlæses igen her eller i en anden gruppe. Svar, du allerede har givet, går ikke tabt, og filtrene bruges kun, hvis gruppen er din og ingen har.', backup_save: 'Gem mine svar i en fil', backup_load: 'Indlæs svar fra en fil', restored: 'Svar indlæst: {n}',
+    password: 'Kodeord', password_hint: 'Det kræver et kodeord at starte en gruppe her. Er du inviteret, skal du ikke bruge det.',
+    next_n: 'Næste ({n} navne)', begin: 'Begynd at vælge navne', 
+    e_need_password: 'Skriv kodeordet for at starte en gruppe.', e_wrong_password: 'Kodeordet er forkert.', e_owner_only: 'Det kan kun den, der bestemmer i gruppen.', 
     e_bad_backup: 'Filen er ikke en kopi fra Navnefinder.', e_update: 'Der er en ny version af appen. Luk den helt, og åbn den igen. Dine svar er gemt.', e_too_many_filters: 'Der er ikke plads til flere filtre.', e_full: 'Serveren er fyldt. Dine svar er gemt på telefonen.', e_no_session: 'Serveren kender ikke længere denne telefon. Se under Indstillinger.',
     new_version: 'Der er en ny version af appen.', update_now: 'Opdatér',
-    install: 'Læg appen på hjemmeskærmen', install_hint: 'Så åbner den som en almindelig app, også uden net.', install_now: 'Installér appen', install_ios: 'Åbn siden i Safari, tryk på Del, og vælg »Føj til hjemmeskærm«. Spørger appen efter en gruppekode, når du åbner den derfra, så skriv koden herover, og vælg dit navn.', install_menu: 'Åbn browserens menu, og vælg »Installér app« eller »Føj til startskærm«. Spørger appen efter en gruppekode, når du åbner den derfra, så skriv koden herover, og vælg dit navn.',
-    server: 'Server', server_hint: 'Her ligger jeres gruppe og svar. Alle i gruppen skal bruge den samme server.', server_other: 'Brug en anden server', server_address: 'Serverens adresse', server_move: 'Du begynder forfra på den anden server, og gruppen her bliver, som den er. Vil du have dine svar med, så gem dem i en fil først, og indlæs den dér.', server_go: 'Gå til serveren', e_bad_address: 'Det er ikke en gyldig adresse.',
+    install: 'Læg appen på hjemmeskærmen', install_hint: 'Så åbner den som en almindelig app, også uden net.', install_now: 'Installér appen', install_ios: 'Åbn siden i Safari, tryk på Del, og vælg »Føj til hjemmeskærm«. Er du ikke logget ind, når du åbner den derfra, så lav et link her under “Tilføj en enhed”.', install_menu: 'Åbn browserens menu, og vælg »Installér app« eller »Føj til startskærm«.',
+    server: 'Server', server_hint: 'Her ligger jeres gruppe, krypteret. Alle i gruppen skal bruge den samme server.', server_other: 'Brug en anden server', server_address: 'Serverens adresse', server_move: 'Du begynder forfra på den anden server, og gruppen her bliver, som den er. Vil du have dine svar med, så gem dem i en fil først, og indlæs den dér.', server_go: 'Gå til serveren', e_bad_address: 'Det er ikke en gyldig adresse.',
     t_people: 'Kendte', people_hint: 'De mest kendte, der har {name} som fornavn.', wikidata: 'Kilde: Wikidata', dictionary: 'Slå op i Dansk Navneleksikon', dictionary_hint: 'Fra navneforskere på Københavns Universitet. Dækker cirka 3.000 fornavne.',
     f_theme: 'Myter og Bibelen', h_theme: 'Er flere valgt, er én af dem nok. Navnet skal være kendt fra en person eller gud derfra.', m_norse: 'Nordisk mytologi', m_classical: 'Græsk og romersk mytologi', m_bible: 'Bibelen', m_celtic: 'Keltiske sagn', m_hindu: 'Hinduisme og buddhisme',
-    e_unknown_code: 'Ingen gruppe har den kode.', e_unknown_member: 'Personen er ikke længere i gruppen.',
-    e_nickname_taken: 'Navnet er allerede brugt i gruppen. Er det dig, så gå tilbage, og vælg »Jeg er allerede med i gruppen«.',
+    e_unknown_member: 'Personen er ikke længere i gruppen.',
+    e_nickname_taken: 'Der er allerede en med det navn i gruppen.',
     e_group_full: 'Gruppen er fuld.', e_bad_nickname: 'Skriv dit navn (højst 30 tegn).', e_slow_down: 'For mange forsøg. Vent lidt, og prøv igen.',
     e_offline: 'Ingen forbindelse. Prøv igen.', e_other: 'Noget gik galt. Prøv igen.', retry: 'Prøv igen',
   },
   en: {
     app: 'Name finder', tagline: 'Find a baby name together. Swipe through the approved Danish first names and see which ones you both like.', how: 'You each answer yes, maybe or no. When everyone says yes, you agree. A single no removes the name for everyone.',
     nickname: 'Your name', gender: 'What are you looking for?', boy: 'Boy', girl: 'Girl', both: 'Both',
-    start: 'Start a group', have_code: 'I have a group code', code: 'Group code', find: 'Find the group',
-    back: 'Back', who: 'Who are you?', i_am: 'I am {name}', new_here: 'I am new to the group', joined_before: 'I have already joined', which: 'Which one are you?', which_hint: 'You continue where you left off, with all your answers.', join: 'Join',
-    invited: 'You are invited to find a name with {names}.',
+    start: 'Start a group', 
+    back: 'Back', join: 'Join',
+    
     swipe: 'Names', search: 'Search', lists: 'Progress', filters: 'Rules', settings: 'Settings',
     no: 'No', maybe: 'Maybe', yes: 'Yes', undo: 'Undo', left: 'Names left: {n}',
     unisex: 'Unisex', latest: '{n} babies in {year}', latest_low: 'under 3 babies in {year}', total: '{n} since {year}', never: 'under 3 babies a year since {year}', match: 'You agree on {name}!', loading: 'Loading names …',
@@ -126,11 +142,11 @@ const TEXT = {
     least: 'At least', most: 'At most', scale: 'What is high and low?', scale_intro: 'The most popular name, number 10 and so on, {period}:', scale_every: 'The number is the name’s lowest year.', scale_some: 'The number is the name’s highest year.', scale_used: 'Only {n} names have a number above 0.', nr: 'No. {rank}',
     letters: 'From {min} to {max} letters', letters_same: 'Exactly {min} letters', from: 'From', to: 'To',
     s_between: '{min} to {max} babies', s_least: 'at least {min} babies', s_most: 'at most {max} babies', s_total: 'in total', s_every: 'every year', s_some: 'in at least one year', or: 'or',
-    invite: 'Invite', share: 'Share link', copied: 'Link copied', invite_text: 'Anyone with the code can join, see the group’s names and continue as one of you. Only share it with those who should take part.',
+    invite: 'Invite', share: 'Share link', copied: 'Copied', 
     share_text: 'Want to find a name with me?', members: 'In the group', voted: 'Answered: {n}', you: 'you',
     looking_for: 'We are looking for', looking_hint: 'Applies to everyone in the group, and anyone can change it.', language: 'Language', leave: 'Leave the group',
-    leave_sure: 'Leave the group? Your answers will be deleted both on the phone and on the server. To keep them, save them to a file first.', leave_owner: 'Leave the group? Your answers will be deleted both on the phone and on the server, and {name} will then decide on the filters. To keep your answers, save them to a file first.', leave_last: 'Leave the group? You are the last one, so the whole group and your answers will be deleted. To keep them, save them to a file first.',
-    other_phone: 'New phone? Enter the group code there and choose your name to continue where you left off.',
+    leave_sure: 'Your answers will be deleted on the server, and everything from the group on the phone. Save the group to a file first to keep them, or to go on in a new group.', leave_owner: 'Your answers will be deleted on the server, and everything from the group on the phone. {name} will then be in charge. Save the group to a file first to keep your answers, or to go on in a new group.', leave_last: 'You are the last one, so the whole group and all answers will be deleted on the server and the phone. Save the group to a file first to keep them.',
+    
     source: 'The names come from Familieretshuset’s list of approved first names. This is our own version, not the official list.',
     source_link: 'See the official list', source_date: 'Our list was last updated {date}.', source_top: 'Popularity: Statistics Denmark, names of newborns. Origin: Wikipedia and Wiktionary, shortened', code_link: 'Source code (free software, AGPL)',
     own_new: 'Make your own filter', own_edit: 'Edit the filter', edit_own: 'Edit {name}', own_none: 'A filter combines your own conditions, e.g. short names ending with a.', own_name: 'Name of the filter (optional)', own_first: 'What must the names fit?',
@@ -144,25 +160,37 @@ const TEXT = {
     gone: 'No longer approved', gone_hint: 'The name was taken off the list of approved names. Your answers are kept and count again if it returns.', text_waits: 'The text is fetched when there is a connection.', news: 'The list of names was updated. New names: {added}. Removed: {removed}. Your answers are kept.',
     sync: 'Synchronisation', last_sync: 'Last synchronised', never_sync: 'never', since_sync: 'Names answered since then', other_unsent: 'Filters or choices are waiting to be sent too.',
     often: 'How often', every_0: 'Right away', every_1: 'Every minute', every_5: 'Every 5 minutes', every_15: 'Every 15 minutes', after_names: 'After I answer {n} names', every_60: 'Every hour', every_1440: 'Once a day', every_null: 'Only when I tap', only_wifi: 'Only on Wi-Fi', often_hint: 'It only happens while the app is open, or when you open it. The others’ answers are fetched at the same time.', sync_hint: 'Every answer is saved on the phone first, so none are lost without a connection.', sync_now: 'Synchronise now', syncing: 'Synchronising …', no_contact: 'There is no connection right now.', not_saved: 'The browser can’t save on this phone, so keep the app open until everything is sent.',
-    lost: 'The server no longer knows this phone. All your answers are still here. Enter the group again or start a new one, and they come along.', lost_new: 'Start a new group with my answers',
+    lost: 'The server no longer knows this phone. All your answers are still here. Use a new invitation or your recovery code, or start a new group, and they come along.', lost_new: 'Start a new group with my answers',
+    lost_locked_own: 'The group was encrypted from another of your devices. Choose “Add a device” in the settings there, and use the link here. All your answers come along.',
+    lost_locked: 'Your group is now encrypted, so the server can’t read it. Ask {name} for a new link for you. Until then you can go on answering, and all your answers come along.', lost_removed: 'You are no longer in the group. Your own answers are still here, and you can start a new group with them.',
+    have_invitation: 'I have an invitation', invitation: 'Link or code', invitation_hint: 'Paste the link you got, or enter your recovery code.', go_on: 'Continue', join_as: '{by} invites you to find a name together. You are {name}.', join_plain: 'You are invited to find a name together. You are {name}.', join_device: 'Log in on this device as {name}.', join_recovery: 'Welcome back, {name}.', join_here: 'This phone is already logged in to the group as {name}.', join_leaves: 'This phone is already in a group. It leaves that one if you continue.', wrong_person: 'Not {name}? Then don’t use the link, but ask for your own.',
+    install_first: 'On an iPhone, put the app on the home screen first', install_first_hint: 'Otherwise you have to log in again there. Copy the invitation, put the app on the home screen, open it and choose “I have an invitation”.', copy_invitation: 'Copy the invitation', join_anyway: 'Continue here in Safari',
+    invite_person: 'Invite a person', invite_name: 'The person’s name', invite_may: 'May invite others', invite_may_hint: 'Can only add new people, not change or remove anyone.', make_link: 'Make a link', link_for: 'Link for {name}', link_hint: 'Only send it to {name}. It works once, until {date}, and whoever uses it is {name} in the group.', link_device: 'Open the link or scan the code on the other device within 15 minutes. It works once and gives access as you.', copy_link: 'Copy link', show_qr: 'QR code', link_lost: 'The link is only shown now. You can always make a new one.',
+    invited_by: 'Invited by {name}',
+    waiting_for: 'Invited, link valid until {date}', waiting_none: 'Not joined yet', owner_is: 'In charge of the group', may_invite: 'May invite', edit_person: 'Edit', new_link: 'New link', new_link_sure: 'Whoever uses the link becomes {name} in the group and can see all of {name}’s answers. Only make one if {name} has lost their phone or link. Continue?', rename: 'Save the name', remove_person: 'Remove from the group', remove_sure: 'Remove {name}? The name and all answers from {name} are deleted for everyone in the group. This can’t be undone.', hand_over: 'Put {name} in charge', hand_over_sure: '{name} then decides on rules and members instead of you. Continue?', joined_now: '{name} has joined the group!',
+    devices: 'My devices', this_device: 'this one', device_unknown: 'Unknown device', device_used: 'Last used {date}', add_device: 'Add a device', log_out: 'Log out', log_out_sure: 'Log the device out? Everything from the group is deleted on it the next time it is online.', log_out_others: 'Log out all others',
+    copy_code: 'Copy the code', share_code: 'Share the code', recovery: 'Recovery code', recovery_hint: 'It gets you back in if you lose all your devices. Keep it in a password manager, on paper or in your mail. Whoever has it can log in as you.', recovery_none: 'You only have this device and no recovery code. If you lose the phone, {name} has to make a new link for you.', recovery_none_owner: 'You are in charge of the group, but only have this device and no recovery code. If you lose the phone, nobody can change rules or invite any more.', recovery_have: 'You have a recovery code. If you make a new one, the old one stops working.', recovery_make: 'Make a recovery code', recovery_new: 'Make a new one', recovery_mail: 'Send by mail', recovery_subject: 'Recovery code for Name finder', recovery_text: 'My recovery code for Name finder at {server}:\n\n{code}\n\nChoose “I have an invitation” in the app and paste the code. Don’t share it with anyone.', recovery_used: 'You are back in. If somebody has got hold of your phone, log the other devices out here, and make a new recovery code.', skip: 'Skip',
+    group_number: 'The number of the group is {code}. It gives no access, but helps whoever runs the server find it.',
+    saving: 'Save the group', saving_hint: 'The file has everybody’s answers and your rules. It can be loaded on the start page as a new group, here or on another server, if whoever is in charge is gone or you want to move. Leave the group here first.', save_group: 'Save the group to a file', load_group: 'Load a saved group', from_saved: 'New group from a saved one', from_saved_hint: 'Saved {date}. All answers and rules come along.', you_are: 'Who are you?', you_are_hint: 'You will be in charge of the new group. The others get a link each when the group is made.', comes_along: 'Comes along', answers_n: 'Answers: {n}', e_same_names: 'Two people can’t have the same name.', invite_again: 'The group is ready. Tap Edit next to each of the others, and send them a new link.',
+    notice_locked: 'The group is now encrypted. Ask {name} for a new link for you.', notice_sealed: 'Your group is now encrypted, so the server can’t read it. Send each of the others a new link.', notice_new_device: 'A new device has logged in as you.', show: 'Show', heir: 'Who should be in charge when you are gone?', cancel: 'Cancel',
+    e_recovery_unsure: 'The connection broke, and your old code may no longer work. Try again until you see a new one.', e_not_saved: 'The phone can’t save anything, so the group can’t be encrypted from here.', e_other_session: 'The phone has gone to another group. Open the app again.',
+    e_bad_invitation: 'The link or code doesn’t work. It may have been used, replaced or too old. Ask for a new one.', e_insecure: 'The app needs a secure connection (https).', e_old_link: 'Group codes are no longer used. Ask for a link that is only for you.', e_not_sealed_yet: 'Waiting for whoever is in charge of the group to open the new version of the app. Your answers are kept here.', e_not_everything: 'The group couldn’t be encrypted yet. Trying again.',
     privacy: 'Privacy', privacy_link: 'How we handle your data', unused: 'When nobody has opened the group for 12 months, it is deleted from the server with all answers. Your own answers stay on your phone.', message_ok: 'OK',
-    backup: 'Backup', password: 'Password', password_hint: 'Starting a group here takes a password. With a group code you don’t need it.',
-    new_code: 'Change the group code', new_code_hint: 'For when the code has reached someone who shouldn’t join. You get a new code, and the old one and links with it stop working. Those already in the group stay.', next_n: 'Next ({n} names)', begin: 'Start choosing names', new_code_sure: 'The old code and links with it stop working. Phones already in the group stay. Continue?',
-    e_need_password: 'Enter the password to start a group.', e_wrong_password: 'The password is wrong.', e_owner_only: 'Only the person in charge of the group can do that.', backup_hint: 'Save your answers and the group’s filters in a file. It can be loaded again here or in another group. Answers you have already given are not lost, and the filters are only used if the group is yours and has none.', backup_save: 'Save my answers to a file', backup_load: 'Load answers from a file', restored: 'Answers loaded: {n}',
+    password: 'Password', password_hint: 'Starting a group here takes a password. If you are invited you don’t need it.',
+    next_n: 'Next ({n} names)', begin: 'Start choosing names', 
+    e_need_password: 'Enter the password to start a group.', e_wrong_password: 'The password is wrong.', e_owner_only: 'Only the person in charge of the group can do that.', 
     e_bad_backup: 'The file is not a copy from Name finder.', e_update: 'There is a new version of the app. Close it completely and open it again. Your answers are kept.', e_too_many_filters: 'There is no room for more filters.', e_full: 'The server is full. Your answers are kept on the phone.', e_no_session: 'The server no longer knows this phone. See under Settings.',
     new_version: 'There is a new version of the app.', update_now: 'Update',
-    install: 'Add the app to your home screen', install_hint: 'It then opens like any other app, also without a connection.', install_now: 'Install the app', install_ios: 'Open this page in Safari, tap Share and choose “Add to Home Screen”. If the app asks for a group code when you open it from there, enter the code above and choose your name.', install_menu: 'Open the browser’s menu and choose “Install app” or “Add to Home screen”. If the app asks for a group code when you open it from there, enter the code above and choose your name.',
-    server: 'Server', server_hint: 'Your group and answers are kept here. Everyone in the group must use the same server.', server_other: 'Use another server', server_address: 'The server’s address', server_move: 'You start over on the other server, and the group here stays as it is. To bring your answers, save them to a file first and load it there.', server_go: 'Go to the server', e_bad_address: 'That is not a valid address.',
+    install: 'Add the app to your home screen', install_hint: 'It then opens like any other app, also without a connection.', install_now: 'Install the app', install_ios: 'Open this page in Safari, tap Share and choose “Add to Home Screen”. If you are not logged in when you open it from there, make a link here under “Add a device”.', install_menu: 'Open the browser’s menu and choose “Install app” or “Add to Home screen”.',
+    server: 'Server', server_hint: 'Your group is kept here, encrypted. Everyone in the group must use the same server.', server_other: 'Use another server', server_address: 'The server’s address', server_move: 'You start over on the other server, and the group here stays as it is. To bring your answers, save them to a file first and load it there.', server_go: 'Go to the server', e_bad_address: 'That is not a valid address.',
     t_people: 'Famous', people_hint: 'The best known people with the first name {name}.', wikidata: 'Source: Wikidata', dictionary: 'Look it up in Dansk Navneleksikon', dictionary_hint: 'By name researchers at the University of Copenhagen, in Danish. Covers about 3,000 first names.',
     f_theme: 'Myths and the Bible', h_theme: 'If you choose several, one of them is enough. The name must be known from a person or god in them.', m_norse: 'Norse mythology', m_classical: 'Greek and Roman mythology', m_bible: 'The Bible', m_celtic: 'Celtic legends', m_hindu: 'Hinduism and Buddhism',
-    e_unknown_code: 'No group has that code.', e_unknown_member: 'That person is no longer in the group.',
-    e_nickname_taken: 'That name is already used in the group. If it is you, go back and choose “I have already joined”.',
+    e_unknown_member: 'That person is no longer in the group.',
+    e_nickname_taken: 'Somebody in the group already has that name.',
     e_group_full: 'The group is full.', e_bad_nickname: 'Enter your name (at most 30 characters).', e_slow_down: 'Too many attempts. Wait a little and try again.',
     e_offline: 'No connection. Try again.', e_other: 'Something went wrong. Try again.', retry: 'Try again',
   },
 };
-const ORIGINS = ['nordic', 'germanic', 'hebrew', 'greek', 'latin', 'romance', 'celtic', 'slavic', 'baltic', 'arabic', 'persian', 'turkic', 'indian', 'eastasian', 'african'];
-const THEMES = ['norse', 'classical', 'bible', 'celtic', 'hindu'];
 const BY_SA = 'https://creativecommons.org/licenses/by-sa/4.0/';
 const OFFICIAL = 'https://familieretshuset.dk/emner/navne/navnelister/godkendte-fornavne/';
 
@@ -252,11 +280,13 @@ const languages = () => segmented([['da', 'Dansk'], ['en', 'English']], lang, (l
 
 // ---------- welcome and joining ----------
 
-const invitation = () => new URLSearchParams(location.hash.slice(1)).get('join');
+const invitation = () => new URLSearchParams(location.hash.slice(1)).get('invite');
+const onApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+const installed = () => matchMedia('(display-mode: standalone)').matches || Boolean(navigator.standalone);
 const privacyLink = () => h('p', { className: 'small' }, h('a', { href: `/privacy#${lang}` }, t('privacy_link')));
 const logo = () => h('div', { className: 'tape logo' }, t('app'));
 
-let starting = false; // a new group is shown the rules, then the settings with the group code, then the names
+let starting = false; // a new group is shown the rules, then the settings with the invitations, then the names
 function entered(state, fresh = false) {
   starting = fresh;
   me = state;
@@ -274,7 +304,8 @@ function welcome() {
   document.documentElement.lang = lang; document.title = t('app');
   show(logo(), h('p', {}, t('tagline')), h('p', { className: 'soft' }, t('how')),
     h('button', { className: 'btn main', onclick: () => startGroup() }, t('start')),
-    h('button', { className: 'btn', onclick: () => enterCode() }, t('have_code')),
+    h('button', { className: 'btn', onclick: () => enterInvitation() }, t('have_invitation')),
+    h('button', { type: 'button', className: 'btn', onclick: () => pickFile((saved) => fromSaved(saved)) }, t('load_group')),
     h('div', {}, h('p', { className: 'small soft' }, t('language')), languages()), privacyLink());
 }
 
@@ -307,39 +338,91 @@ function startGroup() {
   );
 }
 
-function enterCode() {
-  view++;
-  const code = h('input', { type: 'text', required: true, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, maxLength: 12 });
-  show(logo(),
-    h('form', { onsubmit: run(async () => choosePerson(await api('lookup', { code: code.value }))) },
-      h('label', {}, t('code'), code), h('button', { className: 'btn main' }, t('find'))),
-    h('button', { className: 'link', onclick: () => (me ? open('settings') : welcome()) }, t('back')));
-  code.focus();
-}
+const backLink = (to) => h('button', { type: 'button', className: 'link', onclick: to ?? (() => { history.replaceState(null, '', '/'); if (me) open('settings'); else welcome(); }) }, t('back'));
 
-function choosePerson(group) {
+function enterInvitation() {
   view++;
   nav.hidden = true;
-  const names = new Intl.ListFormat(lang, { type: 'conjunction' }).format(group.members.map((m) => m.nickname));
-  const back = (to) => h('button', { type: 'button', className: 'link', onclick: to }, t('back'));
-  const ask = () => show(logo(), h('p', {}, t('invited', { names })), h('p', { className: 'soft' }, t('how')),
-    h('h2', {}, t('who')),
-    h('button', { type: 'button', className: 'btn', onclick: asNew }, t('new_here')),
-    h('button', { type: 'button', className: 'btn', onclick: again }, t('joined_before')),
-    back(() => { history.replaceState(null, '', '/'); if (me) open('swipe'); else welcome(); }));
-  const asNew = () => {
-    const nickname = h('input', { type: 'text', maxLength: 30, required: true, autocomplete: 'given-name' });
-    show(logo(), h('form', { onsubmit: run(async () => entered(await api('join', { code: group.code, nickname: nickname.value }))) },
-      h('h2', {}, t('new_here')), h('label', {}, t('nickname'), nickname), h('p', { className: 'soft small' }, t('unused')), privacyLink(),
-      h('button', { className: 'btn main' }, t('join'))), back(ask));
-    nickname.focus();
-  };
-  const again = () => show(logo(), h('h2', {}, t('which')), h('p', { className: 'soft' }, t('which_hint')),
-    group.members.map((m) => h('button', {
-      type: 'button', className: 'btn', onclick: run(async () => entered(await api('join', { code: group.code, member_id: m.id }))),
-    }, t('i_am', { name: m.nickname }))), back(ask));
-  ask();
+  const box = h('input', { type: 'text', required: true, autocomplete: 'off', autocapitalize: 'none', spellcheck: false });
+  show(logo(),
+    h('form', { onsubmit: run(async () => showInvitation(box.value)) },
+      h('label', {}, t('invitation'), box, h('span', { className: 'soft small' }, t('invitation_hint'))), h('button', { className: 'btn main' }, t('go_on'))), backLink());
+  box.focus();
 }
+
+/** Tells who the link is for before it is used: it works only once. */
+async function showInvitation(typed) {
+  const found = await api('look', { secret: typed });
+  view++;
+  nav.hidden = true;
+  const { kind, by, nickname: name } = found;
+  const same = me?.lost && me.id === found.member;
+  const go = h('button', { type: 'button', className: 'btn main', onclick: run(async () => {
+    entered(await api('accept', found));
+    if (kind === 'recovery') { toast(t('recovery_used'), 6000); open('settings', 'devices'); }
+  }) }, t('go_on'));
+  const text = found.here ? t('join_here', { name }) : kind === 'device' ? t('join_device', { name }) : kind === 'recovery' ? t('join_recovery', { name }) : by && by !== name ? t('join_as', { by, name }) : t('join_plain', { name });
+  const early = onApple() && !installed() && !found.here && [h('h2', {}, t('install_first')), h('p', {}, t('install_first_hint')), h('p', { className: 'small' }, t('install_ios').replace(/\. [^.]*\.$/, '.')),
+    copyButton(t('copy_invitation'), `${location.origin}/#invite=${findSecret(typed)}`, true)];
+  if (early) { go.className = 'btn'; go.textContent = t('join_anyway'); }
+  show(logo(), h('p', {}, text), kind === 'join' && !found.here && h('p', { className: 'soft' }, t('how')), early,
+    me && !found.here && !same && h('p', {}, t('join_leaves')), found.here ? null : go,
+    kind === 'join' && !found.here && [h('p', { className: 'soft small' }, t('wrong_person', { name })), h('p', { className: 'soft small' }, t('unused')), privacyLink()], backLink());
+}
+
+const copyButton = (label, text, main = false) => h('button', { type: 'button', className: main ? 'btn main' : 'btn', onclick: run(async () => {
+  try { await navigator.clipboard.writeText(text); toast(t('copied')); } catch { prompt(label, text); }
+}) }, label);
+
+function pickFile(then) {
+  const picker = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: run(async () => {
+    const [chosen] = picker.files;
+    picker.remove();
+    if (chosen) await then(store.readBackup(await chosen.text()));
+  }) });
+  document.body.append(picker);
+  picker.click();
+}
+
+/** A new group with the people, answers and rules of a saved one. Whoever does it is in charge. */
+function fromSaved(saved) {
+  view++;
+  nav.hidden = true;
+  let who = saved.members.find((m) => m.id === saved.me) ?? saved.members[0];
+  const password = h('input', { type: 'password', autocomplete: 'off', maxLength: 200 });
+  const locked = h('label', { hidden: true }, t('password'), password);
+  const rows = saved.members.map((m) => {
+    const name = h('input', { type: 'text', maxLength: 30, required: true, value: m.nickname === '?' ? '' : m.nickname, ariaLabel: t('nickname') });
+    const along = h('input', { type: 'checkbox', checked: true });
+    const mine = h('input', { type: 'radio', name: 'who', checked: m === who, onchange: () => { who = m; draw(); } });
+    return { m, name, along, mine };
+  });
+  const draw = () => rows.forEach(({ m, along }) => { along.disabled = m === who; if (m === who) along.checked = true; });
+  draw();
+  show(logo(), h('h1', {}, t('from_saved')), saved.made && h('p', { className: 'soft' }, t('from_saved_hint', { date: date(saved.made) })),
+    h('form', { onsubmit: run(async () => {
+      const chosen = rows.filter(({ m, along }) => m === who || along.checked).map(({ m, name }) => ({ ...m, nickname: name.value.trim() }));
+      if (new Set(chosen.map((m) => m.nickname.toLowerCase())).size < chosen.length) throw new Error('same_names');
+      const mine = chosen.find((m) => m.id === who.id);
+      try {
+        me = await api('create', { ...saved, ...mine, password: password.value, people: chosen.filter((m) => m !== mine) });
+      } catch (e) {
+        if (e.message !== 'need_password' || !locked.hidden) throw e;
+        locked.hidden = false; password.required = true; password.focus();
+        return;
+      }
+      entered(me);
+      starting = true;
+      if (chosen.length > 1) toast(t('invite_again'), 8000);
+      open('settings', 'members');
+    }) },
+      h('fieldset', {}, h('legend', {}, t('you_are')), h('p', { className: 'soft small' }, t('you_are_hint')),
+        rows.map(({ m, name, along, mine }) => h('div', { className: 'person' }, h('label', { className: 'check' }, mine, h('span', {}, `${m.nickname} · `, t('answers_n', { n: num(new Set(m.answers.map((a) => a.name)).size) }))), name,
+          h('label', { className: 'check' }, along, h('span', {}, t('comes_along')))))),
+      locked, h('button', { className: 'btn main' }, t('start'))), backLink());
+}
+
+// ---------- swiping ----------
 
 // ---------- swiping ----------
 
@@ -1262,26 +1345,36 @@ async function settingsPage(at) {
   const [state, data] = await Promise.all([api('me'), api('lists')]);
   if (mine !== view) return;
   me = state;
-  const link = `${location.origin}/#join=${me.code}`;
+  const danger = me.people.length > 0 && !me.recovery && me.devices.length < 2 && !me.lost;
+  const owner = me.people.find((m) => m.id === me.owner)?.nickname;
   show(h('h1', {}, t('settings')), lostPart(mine),
-    h('h2', {}, t('invite')), h('div', { className: 'code' }, me.code),
-    h('p', { className: 'soft small' }, t('invite_text')),
-    h('button', {
-      className: 'btn main', onclick: run(async () => {
-        if (navigator.share) {
-          try { await navigator.share({ title: t('app'), text: t('share_text'), url: link }); return; } catch (e) {
-            if (e.name === 'AbortError') return;
-          }
-        }
-        try { await navigator.clipboard.writeText(link); toast(t('copied')); } catch { prompt(t('share'), link); }
-      }),
-    }, t('share')),
     installPart(),
-    h('h2', {}, t('members')),
-    h('ul', { className: 'names' }, me.members.map((m) => h('li', {},
-      h('span', { className: 'n' }, m.nickname + (m.id === me.id ? ` (${t('you')})` : '')),
-      h('span', { className: 'soft small' }, t('voted', { n: num(data.voted[m.id] || 0) }))))),
-    h('p', { className: 'soft small' }, t('other_phone')),
+    h('h2', { id: 'members' }, t('members')),
+    h('ul', { className: 'names people-list' }, me.people.map((m) => h('li', {},
+      h('div', { className: 'grow' }, h('span', { className: 'n' }, m.nickname + (m.id === me.id ? ` (${t('you')})` : '')),
+        h('p', { className: 'soft small' }, [m.id === me.owner ? t('owner_is') : m.may_invite && t('may_invite'),
+          m.joined === null ? (m.until ? t('waiting_for', { date: shortDate(m.until) }) : t('waiting_none')) : null,
+          m.invited_by !== null && m.invited_by !== me.owner && t('invited_by', { name: me.people.find((x) => x.id === m.invited_by)?.nickname ?? '?' }),
+          (m.joined !== null || data.voted[m.id]) && t('voted', { n: num(data.voted[m.id] || 0) })].filter(Boolean).join(' · '))),
+      m.id !== me.id && !me.lost && (me.owner === me.id || (m.joined === null && m.invited_by === me.id && me.may_invite)) && h('button', { type: 'button', className: 'btn small-btn', onclick: () => personDialog(m) }, t('edit_person'))))),
+    me.may_invite && !me.lost && h('button', { type: 'button', className: 'btn main', onclick: () => inviteDialog() }, t('invite_person')),
+    me.lost ? null : [h('h2', { id: 'devices' }, t('devices')),
+      danger && h('p', { className: 'warning' }, me.owner === me.id ? t('recovery_none_owner') : t('recovery_none', { name: owner })),
+      h('ul', { className: 'names people-list' }, me.devices.map((d) => h('li', {}, h('div', { className: 'grow' }, h('b', {}, (d.device || t('device_unknown')) + (d.this ? ` (${t('this_device')})` : '')),
+        d.used ? h('p', { className: 'soft small' }, t('device_used', { date: shortDate(d.used) })) : ''),
+      !d.this && h('button', { type: 'button', className: 'btn small-btn', onclick: run(async () => {
+        if (!confirm(t('log_out_sure'))) return;
+        await api('logout', { device: d.id });
+        open('settings', 'devices');
+      }) }, t('log_out'))))),
+      h('button', { type: 'button', className: 'btn', onclick: run(async () => linkDialog(t('add_device'), await api('invite', { kind: 'device' }), t('link_device'), true)) }, t('add_device')),
+      me.devices.length > 2 && h('button', { type: 'button', className: 'btn', onclick: run(async () => {
+        if (!confirm(t('log_out_sure'))) return;
+        await api('logout', { device: 'others' });
+        open('settings', 'devices');
+      }) }, t('log_out_others')),
+      h('h3', {}, t('recovery')), h('p', { className: 'soft small' }, t(me.recovery ? 'recovery_have' : 'recovery_hint')),
+      h('button', { type: 'button', className: 'btn', onclick: run(() => recoveryDialog()) }, t(me.recovery ? 'recovery_new' : 'recovery_make'))],
     h('h2', {}, t('looking_for')),
     segmented(genders(), me.gender, async (gender) => {
       try {
@@ -1307,14 +1400,7 @@ async function settingsPage(at) {
       : [h('h2', {}, t('reveal')), h('p', {}, t(`reveal_${me.reveal}`), h('br'), h('span', { className: 'soft small' }, t(`reveal_${me.reveal}_hint`))),
         h('p', { className: 'soft small' }, t('reveal_other', { name: me.members.find((m) => m.id === me.owner)?.nickname }))],
     syncPart(), backupPart(), serverPart(), h('h2', {}, t('language')), languages(),
-    me.owner === me.id && [h('h2', {}, t('new_code')), h('p', { className: 'soft small' }, t('new_code_hint')),
-      h('button', { className: 'btn', onclick: run(async () => {
-        if (!confirm(t('new_code_sure'))) return;
-        me = await api('code');
-        open('settings');
-        toast(t('saved'));
-      }) }, t('new_code'))],
-    h('h2', {}, t('privacy')), h('p', { className: 'soft small' }, t('unused')), privacyLink(),
+    h('h2', {}, t('privacy')), me.code && h('p', { className: 'soft small' }, t('group_number', { code: me.code })), h('p', { className: 'soft small' }, t('unused')), privacyLink(),
     h('h2', {}, t('app')),
     h('p', { className: 'soft small' }, t('source'), ' ',
       h('a', { href: OFFICIAL, rel: 'noopener', target: '_blank' }, t('source_link')), '. ',
@@ -1322,20 +1408,115 @@ async function settingsPage(at) {
     h('p', { className: 'small' }, h('a', { href: '/source', rel: 'noopener', target: '_blank' }, t('code_link'))),
     h('button', {
       className: 'btn', onclick: run(async () => {
-        if (!confirm(me.members.length === 1 ? t('leave_last') : me.owner === me.id ? t('leave_owner', { name: me.members.find((m) => m.id !== me.id).nickname }) : t('leave_sure'))) return;
-        await api('leave', {});
+        const others = me.people.filter((m) => m.id !== me.id && m.joined !== null);
+        let heir;
+        if (me.owner === me.id && others.length > 1) {
+          heir = await chooseDialog(t('heir'), others);
+          if (!heir) return;
+        } else [heir] = others;
+        const what = !others.length ? t('leave_last') : me.owner === me.id ? t('leave_owner', { name: heir.nickname }) : t('leave_sure');
+        if (!await dialogue(t('leave'), (done) => [h('p', {}, what), saveButton(), h('button', { type: 'button', className: 'btn danger', onclick: () => done(true) }, t('leave')), closing(done, 'cancel')])) return;
+        await api('leave', { owner: heir?.id });
         me = null;
         welcome();
       }),
     }, t('leave')),
-    starting && h('div', { className: 'stick' }, h('button', { className: 'btn main', onclick: () => open('swipe') }, t('begin'))));
+    starting && h('div', { className: 'stick' }, h('button', { className: 'btn main', onclick: run(async () => {
+      // asked once, as losing the phone would mean losing control of the group
+      if (!me.recovery && !askedRecovery) { askedRecovery = true; if (await recoveryDialog(true)) return; }
+      open('swipe');
+    }) }, t('begin'))));
   if (at) document.getElementById(at).scrollIntoView();
+}
+
+let askedRecovery = false;
+const shortDate = (at) => day(at * 1000);
+
+/** A dialog; done(value) closes it, and the promise gives that value. */
+function dialogue(title, draw) {
+  return new Promise((resolve) => {
+    let result;
+    const done = (value) => { result = value; dialog.close(); };
+    const dialog = h('dialog', { ariaLabel: title, onclose: () => { dialog.remove(); resolve(result); } });
+    dialog.append(h('div', { className: 'about' }, h('h2', {}, title), ...[draw(done)].flat(3).filter(Boolean)));
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+}
+const closing = (done, label = 'done') => h('button', { type: 'button', className: 'btn', onclick: () => done() }, t(label));
+const chooseDialog = (title, people) => dialogue(title, (done) => [people.map((m) => h('button', { type: 'button', className: 'btn', onclick: () => done(m) }, m.nickname)), closing(done, 'cancel')]);
+
+function picture(text) {
+  const rows = qr(text);
+  const size = rows.length + 8;
+  const canvas = h('canvas', { width: size * 8, height: size * 8, className: 'qr', role: 'img', ariaLabel: t('show_qr') });
+  const c = canvas.getContext('2d');
+  c.fillStyle = '#fff'; c.fillRect(0, 0, size * 8, size * 8);
+  c.fillStyle = '#000';
+  rows.forEach((row, y) => row.forEach((on, x) => { if (on) c.fillRect((x + 4) * 8, (y + 4) * 8, 8, 8); }));
+  return canvas;
+}
+/** Everything about passing a link on. It can't be shown again: only this phone has the secret. */
+const linkDialog = (title, { link }, hint, atOnce = false) => dialogue(title, (done) => {
+  const code = picture(link);
+  code.hidden = !atOnce;
+  const share = navigator.share && h('button', { type: 'button', className: 'btn main', onclick: run(async () => {
+    try { await navigator.share({ title: t('app'), text: t('share_text'), url: link }); } catch (e) { if (e.name !== 'AbortError') throw e; }
+  }) }, t('share'));
+  return [h('p', {}, hint), atOnce ? null : share, copyButton(t('copy_link'), link, !share && !atOnce),
+    !atOnce && h('button', { type: 'button', className: 'btn', onclick: () => { code.hidden = !code.hidden; } }, t('show_qr')), code, h('p', { className: 'soft small' }, t('link_lost')), closing(done)];
+}).then(() => { if (tab === 'settings' && !nav.hidden) open('settings', atOnce ? 'devices' : 'members'); });
+
+async function makeLink(body, name) {
+  const made = await api('invite', { kind: 'join', ...body });
+  return linkDialog(t('link_for', { name }), made, t('link_hint', { name, date: shortDate(Date.now() / 1000 + 7 * 86400) }));
+}
+function inviteDialog() {
+  const name = h('input', { type: 'text', maxLength: 30, required: true, autocomplete: 'off' });
+  const may = h('input', { type: 'checkbox' });
+  return dialogue(t('invite_person'), (done) => h('form', { onsubmit: run(async () => {
+    const typed = name.value.trim();
+    const made = makeLink({ nickname: typed, may_invite: may.checked }, typed);
+    await Promise.race([made, new Promise((go) => { const look = setInterval(() => { if (document.querySelectorAll('dialog').length > 1) { clearInterval(look); go(); } }, 20); made.catch(() => clearInterval(look)); })]);
+    done();
+  }) }, h('label', {}, t('invite_name'), name),
+  me.owner === me.id && h('label', { className: 'check' }, may, h('span', {}, t('invite_may'), h('span', { className: 'soft small' }, t('invite_may_hint')))),
+  h('button', { className: 'btn main' }, t('make_link')), closing(done, 'cancel')));
+}
+function personDialog(m) {
+  const mine = me.owner === me.id;
+  const act = (sure, work) => (done) => run(async () => { if (sure && !confirm(sure)) return; await work(); done(); open('settings', 'members'); });
+  const name = h('input', { type: 'text', maxLength: 30, required: true, value: m.nickname });
+  const vars = { name: m.nickname };
+  return dialogue(m.nickname, (done) => [
+    h('button', { type: 'button', className: 'btn main', onclick: run(async () => {
+      if (m.joined !== null && !confirm(t('new_link_sure', vars))) return;
+      done();
+      await makeLink({ member: m.id }, m.nickname);
+    }) }, t('new_link')),
+    mine && [h('form', { onsubmit: act(null, () => api('member', { member: m.id, nickname: name.value }))(done) }, h('label', {}, t('invite_name'), name), h('button', { className: 'btn' }, t('rename'))),
+      h('label', { className: 'check' }, h('input', { type: 'checkbox', checked: m.may_invite, onchange: run(async (e) => { const { checked } = e.target; await api('member', { member: m.id, may_invite: checked }); }) }), h('span', {}, t('invite_may'), h('span', { className: 'soft small' }, t('invite_may_hint')))),
+      m.joined !== null && h('button', { type: 'button', className: 'btn', onclick: act(t('hand_over_sure', vars), () => api('member', { member: m.id, owner: true }))(done) }, t('hand_over', vars))],
+    h('button', { type: 'button', className: 'btn danger', onclick: act(t('remove_sure', vars), () => api('remove', { member: m.id }))(done) }, t('remove_person')),
+    closing(done)]).then(() => { if (tab === 'settings' && !document.querySelector('dialog')) open('settings', 'members'); });
+}
+/** True when it was made. first: asked when the group starts, and can be skipped. */
+async function recoveryDialog(first = false) {
+  if (first && !await dialogue(t('recovery'), (done) => [h('p', {}, t('recovery_hint')), h('button', { type: 'button', className: 'btn main', onclick: () => done(true) }, t('recovery_make')), closing(done, 'skip')])) return false;
+  const { secret } = await api('invite', { kind: 'recovery' });
+  const letter = t('recovery_text', { server: location.host, code: secret });
+  await dialogue(t('recovery'), (done) => [h('p', {}, t('recovery_hint')), h('div', { className: 'code' }, secret), copyButton(t('copy_code'), secret, true),
+    navigator.share && h('button', { type: 'button', className: 'btn', onclick: run(async () => { try { await navigator.share({ title: t('recovery_subject'), text: letter }); } catch (e) { if (e.name !== 'AbortError') throw e; } }) }, t('share_code')),
+    h('a', { className: 'btn as-btn', href: `mailto:?subject=${encodeURIComponent(t('recovery_subject'))}&body=${encodeURIComponent(letter)}` }, t('recovery_mail')), closing(done)]);
+  me = await api('me');
+  if (!first) open('settings', 'devices');
+  return false;
 }
 
 /** How to get the app onto the home screen; nothing when it was opened from there. */
 function installPart() {
-  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return null;
-  const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  if (installed()) return null;
+  const apple = onApple();
   const how = h('p', { className: 'small' }, t(apple ? 'install_ios' : 'install_menu'));
   const button = h('button', { type: 'button', className: 'btn', onclick: run(async () => {
     const offer = installer;
@@ -1366,9 +1547,16 @@ function serverPart() {
 
 /** Shown when the server no longer knows this phone. */
 function lostPart(mine) {
-  const lost = h('div', {}, h('p', {}, t('lost')), h('button', { type: 'button', className: 'btn main', onclick: () => enterCode() }, t('have_code')),
-    h('button', { type: 'button', className: 'btn', onclick: () => startGroup() }, t('lost_new')));
-  drawing = [() => { lost.hidden = !store.getStatus().lost; }];
+  const why = h('p');
+  const use = h('button', { type: 'button', className: 'btn main', onclick: () => enterInvitation() }, t('have_invitation'));
+  const fresh = h('button', { type: 'button', className: 'btn', onclick: () => startGroup() }, t('lost_new'));
+  const lost = h('div', {}, why, use, fresh);
+  drawing = [() => {
+    const reason = store.getStatus().lost;
+    lost.hidden = !reason;
+    why.textContent = reason === 'locked' ? t(me.owner === me.id ? 'lost_locked_own' : 'lost_locked', { name: me.people.find((m) => m.id === me.owner)?.nickname }) : reason === 'removed' ? t('lost_removed') : t('lost');
+    fresh.hidden = reason === 'locked';
+  }];
   redraw = () => { if (mine === view) for (const draw of drawing) draw(); };
   redraw();
   return lost;
@@ -1398,7 +1586,7 @@ function syncPart() {
     button.hidden = s.lost;
     button.textContent = t(s.busy ? 'syncing' : 'sync_now');
     note.textContent = [!s.saved && t('not_saved'), s.waiting > 0 && !s.answered && t('other_unsent'),
-      !s.busy && s.error && !s.lost && t(s.error === 'update' ? 'e_update' : 'no_contact')].filter(Boolean).join(' ');
+      !s.busy && s.error && !s.lost && (['update', 'not_sealed_yet', 'insecure', 'not_everything', 'not_saved'].includes(s.error) ? t(`e_${s.error}`) : t('no_contact'))].filter(Boolean).join(' ');
   };
   drawing.push(draw);
   draw();
@@ -1415,21 +1603,13 @@ function syncPart() {
     store.canTellWifi() ? h('label', { className: 'check' }, h('input', { type: 'checkbox', className: 'switch', role: 'switch', checked: now.wifi, onchange: (e) => store.setOptions({ wifi: e.target.checked }) }), t('only_wifi')) : null];
 }
 
-function backupPart() {
-  const picker = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: run(async () => {
-    const [chosen] = picker.files;
-    if (chosen) toast(t('restored', { n: num(await store.restore(await chosen.text())) }), 4000);
-    picker.value = '';
-  }) });
-  return [h('h2', {}, t('backup')), h('p', { className: 'soft small' }, t('backup_hint')),
-    h('button', { type: 'button', className: 'btn', onclick: () => {
-      const url = URL.createObjectURL(new Blob([store.backup()], { type: 'application/json' }));
-      const a = h('a', { href: url, download: `navnefinder-${new Date().toISOString().slice(0, 10)}.json` });
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-    } }, t('backup_save')),
-    h('button', { type: 'button', className: 'btn', onclick: () => picker.click() }, t('backup_load')), picker];
-}
+const saveButton = () => h('button', { type: 'button', className: 'btn', onclick: () => {
+  const url = URL.createObjectURL(new Blob([store.backup()], { type: 'application/json' }));
+  const a = h('a', { href: url, download: `navnefinder-${new Date().toISOString().slice(0, 10)}.json` });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+} }, t('save_group'));
+const backupPart = () => [h('h2', {}, t('saving')), h('p', { className: 'soft small' }, t('saving_hint')), saveButton()];
 
 // ---------- what comes from the others ----------
 
@@ -1441,6 +1621,17 @@ window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); inst
 /** What the administrator has written to everyone, until it is tapped away on this phone. */
 function announce() {
   const bar = document.getElementById('message');
+  const notice = me && store.notice();
+  if (notice && !nav.hidden) {
+    bar.hidden = false;
+    bar.replaceChildren(h('p', {}, notice === 'locked' && me.owner === me.id ? t('lost_locked_own') : t(`notice_${notice}`, { name: me.people.find((m) => m.id === me.owner)?.nickname })), h('button', { type: 'button', onclick: () => {
+      if (notice === 'locked') { enterInvitation(); return; }
+      store.seen();
+      announce();
+      open('settings', notice === 'sealed' ? 'members' : 'devices');
+    } }, t(notice === 'locked' ? 'have_invitation' : 'show')));
+    return;
+  }
   const message = store.message();
   bar.hidden = !message || nav.hidden || kept.get('message') === message.id;
   if (bar.hidden) return;
@@ -1453,13 +1644,16 @@ let redraw = () => {};
 let drawing = [];
 setInterval(() => { if (!document.hidden) redraw(); }, 15000); // "2 minutes ago" must not stand still
 store.on('status', () => redraw());
-store.on('change', ({ answers, settings, news }) => {
+store.on('change', ({ answers, settings, news, joined = [] }) => {
   const now = me && store.me();
   if (!now) return;
-  const rules = (m) => JSON.stringify([m.filters, m.gender, m.reveal, m.members.map((x) => x.id), m.years, m.longest]);
+  const rules = (m) => JSON.stringify([m.filters, m.gender, m.reveal, m.members.map((x) => x.id), m.years, m.longest, m.owner, m.lost]);
+  const people = (m) => JSON.stringify([m.people, m.devices, m.recovery]);
+  const shown = people(now) !== people(me);
   const different = news || rules(now) !== rules(me);
   me = now;
-  if (news) toast(t('news', news), 6000);
+  if (joined.length) toast(t('joined_now', { name: joined.join(', ') }), 5000);
+  else if (news) toast(t('news', news), 6000);
   else for (const { name, member } of answers) if (member !== me.id && store.matched(name)) toast(t('match', { name }), 4000);
   const no = new Set(answers.filter((a) => a.vote === 'no').map((a) => a.name));
   if (different) {
@@ -1472,7 +1666,7 @@ store.on('change', ({ answers, settings, news }) => {
   if (document.querySelector('dialog[open]') || nav.hidden || document.activeElement?.tagName === 'SELECT') return;
   if (tab === 'lists' && answers.length) { const at = main.scrollTop; listsPage().then(() => { main.scrollTop = at; }).catch(failed); }
   if (tab === 'filters' && settings && different && me.owner !== me.id) filtersPage();
-  if (tab === 'settings' && settings && different) { const at = main.scrollTop; settingsPage().then(() => { main.scrollTop = at; }).catch(failed); }
+  if (tab === 'settings' && settings && (different || shown)) { const at = main.scrollTop; settingsPage().then(() => { main.scrollTop = at; }).catch(failed); }
 });
 
 // ---------- navigation ----------
@@ -1498,7 +1692,7 @@ function open(name, at) {
 }
 
 async function begin() {
-  const code = invitation();
+  const secret = invitation();
   try {
     me = await store.load() || await store.resume() ? await api('me') : null;
     if (store.has() && !me) { // it was closed halfway through joining
@@ -1511,14 +1705,15 @@ async function begin() {
     show(logo(), h('p', {}, t('e_offline')), h('button', { className: 'btn main', onclick: begin }, t('retry')));
     return;
   }
-  if (me && (!code || code === me.code)) {
+  if (!secret && location.hash.startsWith('#join=')) { toast(t('e_old_link'), 8000); history.replaceState(null, '', '/'); }
+  if (me && !secret) {
     history.replaceState(null, '', '/');
     open('swipe');
     store.sync();
     return;
   }
-  if (code) {
-    try { choosePerson(await api('lookup', { code })); return; } catch (e) { failed(e); }
+  if (secret) {
+    try { await showInvitation(secret); return; } catch (e) { failed(e); history.replaceState(null, '', '/'); }
   }
   if (me) open('swipe'); else welcome();
 }

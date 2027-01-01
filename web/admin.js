@@ -40,20 +40,21 @@ function draw(data, message = '') {
     button.disabled = true;
     try { draw(await ask(body), done); } catch (err) { button.disabled = false; alert(err.message); }
   };
-  const people = (g) => g.members.map((m) => m.nickname).join(', ') || 'nobody';
+  const sum = (g) => g.answers.reduce((n, x) => n + x, 0);
   main.replaceChildren(h('h1', {}, 'Groups'), h('p', { role: 'status' }, message),
-    h('p', { className: 'soft' }, `${count(data.groups.length, 'group', 'groups')}, ${count(data.groups.reduce((n, g) => n + g.members.length, 0), 'member', 'members')}. The database takes ${(data.bytes / 1048576).toFixed(1)} MB. ${data.names.toLocaleString()} names.`),
+    h('p', { className: 'soft small' }, 'Names, answers and rules are encrypted on the phones and can’t be read here. People can tell you the number of their group: it is at the bottom of their settings.'),
+    h('p', { className: 'soft' }, `${count(data.groups.length, 'group', 'groups')}, ${count(data.groups.reduce((n, g) => n + g.answers.length, 0), 'member', 'members')}. The database takes ${(data.bytes / 1048576).toFixed(1)} MB. ${data.names.toLocaleString()} names.`),
     h('ul', { className: 'names admin' }, data.groups.map((g) => h('li', {},
-      h('div', { className: 'grow' }, h('b', {}, people(g)),
-        h('p', { className: 'soft small' }, `${g.members.map((m) => `${m.nickname}: ${count(m.answers, 'answer', 'answers')}`).join(' · ')}`),
-        h('p', { className: 'soft small' }, `Code ${g.code} · made ${day(g.created)} · last used ${day(g.used)}`)),
+      h('div', { className: 'grow' }, h('b', {}, `Group ${g.code}`),
+        h('p', { className: 'soft small' }, `${count(g.answers.length, 'member', 'members')}, ${count(sum(g), 'answer', 'answers')}${g.sealed ? '' : ' · Not encrypted yet: waits for its owner to open the new app'}`),
+        h('p', { className: 'soft small' }, `Made ${day(g.created)} · last used ${day(g.used)}`)),
       h('button', { type: 'button', className: 'btn', onclick: (e) => {
-        if (confirm(`Delete the group with ${people(g)}? It can be brought back for ${data.days} days.`)) act({ delete: g.id }, 'The group is deleted.')(e);
+        if (confirm(`Delete group ${g.code} with ${count(g.answers.length, 'member', 'members')}? It can be brought back for ${data.days} days.`)) act({ delete: g.code }, 'The group is deleted.')(e);
       } }, 'Delete')))),
     data.deleted.length ? h('h2', {}, 'Deleted') : '',
-    data.deleted.length ? h('p', { className: 'soft small' }, `Gone for good after ${data.days} days. When a group is brought back, its members enter the group code again to continue.`) : '',
+    data.deleted.length ? h('p', { className: 'soft small' }, `Gone for good after ${data.days} days. When a group is brought back, its members go on by themselves the next time they open the app.`) : '',
     h('ul', { className: 'names admin' }, data.deleted.map((g) => h('li', {},
-      h('div', { className: 'grow' }, h('b', {}, g.members.join(', ')), h('p', { className: 'soft small' }, `Deleted ${day(g.at)}`)),
+      h('div', { className: 'grow' }, h('b', {}, `Group ${g.code}`), h('p', { className: 'soft small' }, `${count(g.members, 'member', 'members')} · deleted ${day(g.at)}`)),
       h('button', { type: 'button', className: 'btn', onclick: act({ restore: g.id }, 'The group is back.') }, 'Bring back')))),
     messagePart(data.message, act));
 }

@@ -2,6 +2,9 @@
 import shutil
 from common import *
 from playwright.sync_api import sync_playwright
+def pick_file(g,button,f):
+    with g.expect_file_chooser() as c: g.click(button)
+    c.value.set_files(str(f))
 KEYS={'yes':'ArrowRight','no':'ArrowLeft','maybe':'ArrowUp'}
 data=pathlib.Path(tempfile.mkdtemp(dir=OUT));[shutil.copy(P/'data'/f,data) for f in ('names.tsv','births.tsv','origins.jsonl','bearers.jsonl')]
 names=read(server.Names(data));db=OUT+'/sync.db';srv=serve(names,db);U=srv.url;port=srv.server_address[1]
@@ -18,7 +21,7 @@ status=lambda g:g.evaluate("import('/store.js').then(s=>s.getStatus())")
 settings=lambda g:(g.click('nav >> text=Indstillinger'),g.wait_for_selector('.state'))
 ready=lambda g:g.evaluate("navigator.serviceWorker.ready.then(()=>caches.keys()).then(k=>k.length)")
 with sync_playwright() as p:
-    b=chrome(p);a=phone(b,locale='da-DK');code=start(a,U);z=phone(b,locale='da-DK');join(z,U,code)
+    b=chrome(p);a=phone(b,locale='da-DK');start(a,U);z=phone(b,locale='da-DK');join(z,a)
     sync(a);until(lambda:len(a.evaluate("import('/store.js').then(s=>s.me().members)"))==2,'A learns that B joined',a);until(lambda:ready(a) and ready(z),'the app is kept on the phone',a)
     # both offline before they start
     for g in (a,z): g.context.set_offline(True)
@@ -35,7 +38,7 @@ with sync_playwright() as p:
     check(cards&set(liked) and not cards&set(left),'B gets names A liked, never those A turned down')
     api(z,'vote',{'name':liked[0],'vote':'yes'});api(a,'vote',{'name':liked[0],'vote':'yes'});z.evaluate("0");sync(z);sync(a);sync(z);until(lambda:'enige om' in a.inner_text('#toast') or 'enige om' in z.inner_text('#toast'),'a match shows on the phone',a)
     # changed on two phones of the same person: the newest wins everywhere
-    a2=phone(b,locale='da-DK');a2.goto(U+'#join='+code);a2.click('text=Jeg er allerede med');a2.click('text=Jeg er Ann');a2.wait_for_selector('.card');check(mine(a2)==mine(a),'a new phone gets all my answers')
+    a2=phone(b,locale='da-DK');use(a2,invite(a,kind='device'));check(mine(a2)==mine(a),'a new phone gets all my answers')
     for g in (a,a2): g.context.set_offline(True)
     api(a,'vote',{'name':'Aksel','vote':'yes'});a.wait_for_timeout(50);api(a2,'vote',{'name':'Aksel','vote':'no'})
     for g in (a2,a): g.context.set_offline(False);
@@ -61,10 +64,10 @@ with sync_playwright() as p:
     a.reload();a.wait_for_selector('.card');until(lambda:logged()==n+7,'opening the app sends the rest',a);settings(a);check(a.input_value('select')=='names 5' and a.locator('option').count()==10,'the choice is remembered');a.select_option('select','every 1');n=logged();api(a,'vote',{'name':'Alf','vote':'no'});a.wait_for_timeout(1500);check(logged()==n and status(a)['names']==0,'every minute: not at once');a.evaluate(AGE,2);a.reload();until(lambda:logged()==n+1,'but when it has passed',a);a.wait_for_selector('.card');settings(a);a.select_option('select','every 0')
     a.evaluate("new Promise(r=>{const q=indexedDB.open('faellesnavn');q.onsuccess=()=>{const d=q.result,x=d.transaction('kv','readwrite');x.objectStore('kv').put({mode:'manual'},'options');x.oncomplete=()=>{d.close();r()}}})");a.reload();a.wait_for_selector('.card');check(status(a)['every'] is None,'the choice made in the first version is kept');settings(a);a.select_option('select','every 0')
     # backup
-    with a.expect_download() as d: a.click('text=Gem mine svar i en fil')
-    d.value.save_as(OUT+'/copy.json');copy=json.load(open(OUT+'/copy.json'));before=mine(a);check(copy['format']==1 and {x[1] for x in copy['answers']}>=set(before),'backup has my answers')
+    with a.expect_download() as d: a.click('text=Gem gruppen i en fil')
+    d.value.save_as(OUT+'/copy.json');copy=json.load(open(OUT+'/copy.json'));before=mine(a);check(copy['format']==2 and [m['nickname'] for m in copy['members']]==['Ann','Ben'] and {x[1] for x in copy['members'][0]['answers']}>=set(before),'backup has the group with my answers')
     # the server puts an old copy of its database back
-    sync(a);sync(z);shutil.copy(P/'tests/old/server-1.sql',OUT);srv.app.db.execute("DELETE FROM log WHERE rev>20");srv.app.db.commit();n=srv.app.one('SELECT count(*) FROM log')[0];sync(a);sync(z);sync(a);check(srv.app.one('SELECT count(*) FROM log')[0]>n and mine(a)==before and votes(a)==votes(z),'lost answers come back from the phones');until(lambda:srv.app.one('SELECT count(DISTINCT name) FROM log WHERE vote IS NOT NULL')[0]>=len({n for _,v in votes(a) for n,_ in v}),'all of them',a)
+    sync(a);sync(z);shutil.copy(P/'tests/old/server-1.sql',OUT);srv.app.db.execute("DELETE FROM log WHERE rev>20");srv.app.db.commit();n=srv.app.one('SELECT count(*) FROM log')[0];sync(a);sync(z);sync(a);check(srv.app.one('SELECT count(*) FROM log')[0]>n and mine(a)==before and votes(a)==votes(z),'lost answers come back from the phones');until(lambda:srv.app.one('SELECT count(*) FROM log')[0]>=sum(len(v) for _,v in votes(a)),'all of them',a)
     # new names: one is gone, one is new
     gone=next(n for n,v in before.items() if v=='yes');rows=(data/'names.tsv').read_text().splitlines();(data/'names.tsv').write_text('\n'.join([r for r in rows if r.split('\t')[0]!=gone]+['Aaanyt\tM'])+'\n');(data/'removed.tsv').write_text(gone+'\n');stop(srv)
     z.context.set_offline(True);api(z,'vote',{'name':gone,'vote':'yes'})  # B answers the name after it is gone
@@ -76,11 +79,10 @@ with sync_playwright() as p:
     # the browser threw our data away, but is still logged in
     before=mine(a);a.evaluate("new Promise(r=>{const q=indexedDB.deleteDatabase('faellesnavn');q.onsuccess=q.onerror=q.onblocked=r})");a.wait_for_timeout(300);a.goto(U);a.wait_for_selector('.card');check(mine(a)==before,'everything comes back from the server')
     # the server lost the group altogether
-    srv.app.db.execute('DELETE FROM groups');srv.app.db.commit();sync(a);check(status(a)['lost'] and mine(a)==before,'the group is gone from the server: my answers stay');a.click('nav >> text=Navne');a.wait_for_selector('.card');swipe(a,['yes']);before=mine(a);check(True,'and I can go on');a.click('nav >> text=Indstillinger');a.locator('text=Start en ny gruppe').scroll_into_view_if_needed();a.screenshot(path='5.png')
-    a.click('text=Start en ny gruppe med mine svar');a.click('button:text-is("Drengenavn")');a.fill('input[type=text]','Ann');a.click('text=Start en gruppe');through(a);sync(a);check(mine(a)==before and srv.app.one('SELECT count(DISTINCT name) FROM log')[0]>=len(before),'they move to a new group')
+    srv.app.db.execute('DELETE FROM groups');srv.app.db.commit();sync(a);check(status(a)['lost'] and mine(a)==before,'the group is gone from the server: my answers stay');a.click('nav >> text=Navne');a.wait_for_selector('.card');swipe(a,['yes']);before=mine(a);check(True,'and I can go on');a.click('nav >> text=Indstillinger');a.locator('button:text("Start en ny gruppe")').scroll_into_view_if_needed();a.screenshot(path='5.png')
+    a.click('button:text("Start en ny gruppe med mine svar")');a.click('button:text-is("Drengenavn")');a.fill('input[type=text]','Ann');a.click('text=Start en gruppe');through(a);sync(a);check(mine(a)==before and srv.app.one('SELECT count(*) FROM log')[0]>=len(before),'they move to a new group')
     # a backup file from the first version, into another group
-    c=phone(b,locale='da-DK');start(c,U,'Cat');settings(c);api(c,'vote',{'name':'Aksel','vote':'yes'});c.set_input_files('input[type=file]',str(P/'tests/old/backup-1.json'));until(lambda:'Svar indlæst: 4' in c.inner_text('#toast'),'an old backup can be loaded',c);check(mine(c)=={'Oscar':'yes','Aksel':'yes'},'newer answers here win over the copy');check(c.evaluate("import('/store.js').then(s=>s.me().filters.standard)")==['rare'],'its filters are used in a group without any')
-    c.set_input_files('input[type=file]',str(P/'README.md'));until(lambda:'ikke en kopi' in c.inner_text('#toast'),'other files are refused',c);c.set_viewport_size({'width':320,'height':568});check(c.evaluate("(m=>m.scrollWidth<=m.clientWidth)(document.getElementById('main'))"),'settings fit 320px');check(c.evaluate("[...document.querySelectorAll('nav button')].every(b=>b.scrollWidth<=b.clientWidth)&&document.querySelector('nav').scrollWidth<=320"),'the tabs fit 320px');c.screenshot(path='6.png',full_page=True);c.click('nav >> text=Indstillinger');c.wait_for_selector('.code');check(c.evaluate("(m=>m.scrollWidth<=m.clientWidth)(document.getElementById('main'))"),'group page fits 320px');c.screenshot(path='7.png')
+    c=phone(b,locale='da-DK');c.goto(U);load=lambda f:pick_file(c,'text=Indlæs en gemt gruppe',f);load(P/'README.md');until(lambda:'ikke en kopi' in c.inner_text('#toast'),'other files are refused',c);load(P/'tests/old/backup-1.json');c.wait_for_selector('.person');c.click('form .btn.main');c.wait_for_selector('.people-list');check(mine(c)=={'Oscar':'yes','Aksel':'maybe'} and c.evaluate("import('/store.js').then(s=>s.me().filters.standard)")==['rare'],'an old backup becomes a group of one, with its filters');check(not c.locator('text=Indlæs en gemt gruppe').count(),'loading is only on the start page');c.set_viewport_size({'width':320,'height':568});check(c.evaluate("(m=>m.scrollWidth<=m.clientWidth)(document.getElementById('main'))"),'settings fit 320px');check(c.evaluate("[...document.querySelectorAll('nav button')].every(b=>b.scrollWidth<=b.clientWidth)&&document.querySelector('nav').scrollWidth<=320"),'the tabs fit 320px');c.screenshot(path='6.png',full_page=True);c.click('nav >> text=Indstillinger');c.wait_for_selector('.people-list');check(c.evaluate("(m=>m.scrollWidth<=m.clientWidth)(document.getElementById('main'))"),'group page fits 320px');c.screenshot(path='7.png')
     # undo
     u=phone(b,locale='da-DK');start(u,U,'Una');order=[]
     for k in ('ArrowLeft','ArrowRight','ArrowUp','ArrowLeft','ArrowRight','ArrowUp','ArrowLeft'): order+=swipe(u,[{v:k2 for k2,v in KEYS.items()}[k]])
@@ -91,11 +93,11 @@ with sync_playwright() as p:
         while time.time()<end and u.inner_text('.card .name')==was: u.wait_for_timeout(15)
         back.append(u.inner_text('.card .name'))
     check(back==order[-2:1:-1],f'undo goes back through the last five, but not one changed since ({len(back)})');check(set(mine(u))=={order[0],order[1],order[-1]},'and withdraws the answers');check(swipe(u,['no']*4)==back[::-1] and u.inner_text('.card .name')==upcoming,'then they come again in the same order')
-    # a server with a password, and a new group code
+    # a server with a password
     srv2=serve(names,password='hemmelig');d=phone(b,locale='da-DK');d.goto(srv2.url);check(not d.locator('input').count(),'the first page asks nothing');d.click('text=Start en gruppe');d.click('button:text-is("Drengenavn")');d.fill('input[type=text]','Dea');check(not d.locator('input[type=password]').is_visible(),'no password is asked for up front');d.click('text=Start en gruppe')
     d.wait_for_selector('input[type=password]');d.screenshot(path='8.png');d.fill('input[type=password]','nej');d.click('text=Start en gruppe');until(lambda:'Kodeordet er forkert' in d.inner_text('#toast'),'a wrong password is refused',d);d.fill('input[type=password]','hemmelig');d.click('text=Start en gruppe');d.wait_for_selector('.pick');check(d.inner_text('h1')=='Regler','a new group starts with the rules');d.locator('.pick',has_text='sjældne').locator('.switch').click();until(lambda:'Næste (1.' in d.inner_text('.stick') or 'Næste (2.' in d.inner_text('.stick'),'and counts as they are chosen',d);d.screenshot(path='11.png')
-    d.click('.stick .btn');d.wait_for_selector('.code');d.screenshot(path='12.png');check(d.evaluate("import('/store.js').then(s=>s.me().filters.standard)")==['rare'],'then the group page');d.click('text=Begynd at vælge navne');d.wait_for_selector('.card');d.click('nav >> text=Regler');until(lambda:'Vis navne' in d.inner_text('.stick'),'after that the rules lead to the names',d);d.click('.stick .btn');d.wait_for_selector('.card');code=d.evaluate("import('/store.js').then(s=>s.me().code)")
-    e=phone(b,locale='da-DK');join(e,srv2.url,code,'Eva');check(True,'joining takes no password');e.click('nav >> text=Indstillinger');e.wait_for_selector('.code');check(not e.locator('css=button >> text=Skift gruppekoden').count(),'only the owner can change the code');check(not e.locator('input[name=reveal]').count() and 'Dea bestemmer det' in e.inner_text('main'),'B sees when answers show, but cannot change it');e.locator('text=Dea bestemmer det').scroll_into_view_if_needed();e.screenshot(path='10.png')
-    d.on('dialog',lambda x:x.accept());d.click('nav >> text=Indstillinger');d.check('input[value=always]');sync(d);sync(e);until(lambda:e.evaluate("import('/store.js').then(s=>s.me().reveal)")=='always' and 'Altid' in e.inner_text('main'),'the owner changes it for both, and the page follows',e);d.click('css=button >> text=Skift gruppekoden');until(lambda:d.inner_text('.code')!=code,'a new code shows',d);new=d.inner_text('.code');sync(e);check(e.evaluate("import('/store.js').then(s=>s.me().code)")==new,'and reaches the other phone');d.screenshot(path='9.png')
+    d.click('.stick .btn');d.wait_for_selector('.people-list');d.screenshot(path='12.png');check(d.evaluate("import('/store.js').then(s=>s.me().filters.standard)")==['rare'],'then the group page');d.click('text=Begynd at vælge navne');d.click('dialog >> text=Spring over');d.wait_for_selector('.card');d.click('nav >> text=Regler');until(lambda:'Vis navne' in d.inner_text('.stick'),'after that the rules lead to the names',d);d.click('.stick .btn');d.wait_for_selector('.card')
+    e=phone(b,locale='da-DK');join(e,d,'Eva');check(True,'joining takes no password');e.click('nav >> text=Indstillinger');e.wait_for_selector('.people-list');check(not e.locator('text=Invitér en person').count() and not e.locator('.people-list').first.locator('button').count(),'only the owner can invite and change people');check(not e.locator('input[name=reveal]').count() and 'Dea bestemmer det' in e.inner_text('main'),'B sees when answers show, but cannot change it');e.locator('text=Dea bestemmer det').scroll_into_view_if_needed();e.screenshot(path='10.png')
+    d.on('dialog',lambda x:x.accept());d.click('nav >> text=Indstillinger');d.check('input[value=always]');sync(d);sync(e);until(lambda:e.evaluate("import('/store.js').then(s=>s.me().reveal)")=='always' and 'Altid' in e.inner_text('main'),'the owner changes it for both, and the page follows',e)
     b.close()
 print('ERRORS',[e for e in errs if '426' not in e and '403' not in e])

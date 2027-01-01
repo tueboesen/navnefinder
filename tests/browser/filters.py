@@ -60,19 +60,18 @@ with sync_playwright() as p:
     a.click('.seg.four >> text=Alfabetisk');a.locator('.seg.four').scroll_into_view_if_needed();a.wait_for_timeout(200);a.screenshot(path='7.png');a.click('.stick .btn');a.wait_for_selector('.card');check(a.inner_text('.card .name')[0] in 'BC','order and filter used')
     # progress
     scroll=lambda sel,d=80:a.evaluate("([s,d])=>{const m=document.getElementById('main'),e=[...document.querySelectorAll(s)].pop();m.scrollTop+=e.getBoundingClientRect().top-d}",[sel,d])
-    st=a.evaluate("import('/store.js').then(s=>s.me())")
     a.click('nav >> text=Status');a.wait_for_selector('.bar');a.screenshot(path='p5.png')
-    z=make(locale='en-GB',color_scheme='dark');z.goto(U+'#join='+st['code']);z.wait_for_timeout(500);print('JOIN PAGE:',z.inner_text('body')[:200].replace(chr(10),' | '),errs);z.click('text=I am new');z.fill('input','Ben');z.click('button:text-is("Join")');z.wait_for_selector('.card')
+    z=make(locale='en-GB',color_scheme='dark');join(z,a)
     now=int(time.time());rnd=random.Random(1);pool=[n.name for n in boys];rnd.shuffle(pool)
-    ids=[m['id'] for m in app._members(st['code'])];rows=[];used=0
+    ids=[m['id'] for m in app.all('SELECT id FROM members ORDER BY id')];rows=[];used=0
     for d in range(12,-1,-1):
         k=rnd.randint(60,220);day=pool[used:used+k];used+=k
         for w,m in enumerate(ids):
             for i,nm in enumerate(day):
                 v=rnd.choices(('yes','maybe','no'),(1,1,6))[0]
-                if w and any(r[1]==ids[0] and r[3]==nm and r[4]=='no' for r in rows[-400:]): continue
-                rows.append((st['code'],m,f'row-{len(rows):06}',nm,v,(now-d*86400-3000*(w+1)+i*5)*1000))
-    app.db.executemany('INSERT INTO log(group_code,member_id,id,name,vote,at) VALUES(?,?,?,?,?,?)',rows);app.db.commit();sync(a);sync(z)
+                if w and any(r[0]==ids[0] and r[2]==nm and r[3]=='no' for r in rows[-400:]): continue
+                rows.append((m,f'row-{len(rows):06}',nm,v,(now-d*86400-3000*(w+1)+i*5)*1000))
+    code=app.one('SELECT code FROM groups')[0];app.db.executemany('INSERT INTO log(group_code,member_id,id,data) VALUES(?,?,?,?)',[(code,*r) for r in sealed(a,rows)]);app.db.commit();sync(a);sync(z)
     a.click('nav >> text=Status');a.wait_for_timeout(600);on=lambda:a.locator('.seg [aria-pressed=true]').first.inner_text();check(on()=='Med filtre','progress starts with the filters');a.click('button:text-is("Alle navne")');a.click('nav >> text=Navne');a.wait_for_selector('.card');a.click('nav >> text=Status');a.wait_for_timeout(600);check(on()=='Alle navne','and keeps the choice');a.wait_for_timeout(100);a.screenshot(path='p6.png');print(a.locator('#main > div').nth(1).inner_text()[:600].replace('\n',' | '))
     scroll('.left-chart',120);a.screenshot(path='p7.png')
     a.click('button:text-is("Med filtre")');a.wait_for_timeout(100);scroll('.left-chart',330);a.screenshot(path='p8.png')

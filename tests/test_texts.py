@@ -8,7 +8,7 @@ import unittest
 SOURCE = (pathlib.Path(__file__).parent.parent / "web" / "app.js").read_text(encoding="utf-8")
 STRING = r"'(?:[^'\\]|\\.)*'"
 BUILT = ("o_", "m_", "f_", "h_", "u_", "p_", "c_", "s_", "ch_", "order_", "reveal_", "t_", "join_",
-         "std_", "g_", "span_", "scale_", "e_", "eta", "every_")  # looked up as t(`o_${...}`) and the like
+         "std_", "g_", "span_", "scale_", "e_", "eta", "every_", "notice_")  # looked up as t(`o_${...}`) and the like
 
 
 def texts(language):

@@ -47,11 +47,18 @@ def page(c):
 
 def start(g,url,name='Ann'):
     g.goto(url);g.click('text=Start en gruppe');g.click('button:text-is("Drengenavn")');g.fill('input[type=text]',name);g.click('text=Start en gruppe');through(g)
-    return g.evaluate("import('/store.js').then(s=>s.me().code)")
 def through(g):
-    """From the rules of a new group, past the group page, to the names."""
-    g.click('text=Næste (');g.wait_for_selector('.code');g.click('text=Begynd at vælge navne');g.wait_for_selector('.card')
-def join(g,url,code,name='Ben'):
-    g.goto(url+'#join='+code);g.locator('main .btn').first.click();g.fill('input',name);g.locator('form button').click();g.wait_for_selector('.card')
+    """From the rules of a new group, past the group page and the offer of a recovery code, to the names."""
+    g.click('text=Næste (');g.wait_for_selector('.people-list');g.click('text=Begynd at vælge navne');g.click('dialog >> text=Spring over');g.wait_for_selector('.card')
+def invite(a,name=None,**k): return api(a,'invite',{'kind':'join','nickname':name,**k} if name else k)['link']
+def join(g,a,name='Ben'):
+    """a invites g."""
+    use(g,invite(a,name))
+def use(g,link):
+    g.goto('about:blank');g.goto(link);g.locator('main button.btn.main').click();g.wait_for_selector('.card')
 def api(g,path,body=None): return g.evaluate("([p,b])=>import('/store.js').then(s=>s.api(p,b))",[path,body or {}])
 def sync(g): return g.evaluate("()=>import('/store.js').then(async s=>{await s.sync(true);return s.getStatus()})")
+def sealed(g,rows):
+    """[member, id, name, vote, at] as the phones would seal it, for putting into the database."""
+    return g.evaluate("""async rows=>{const c=await import('/crypto.js');const k=await c.readKey(localStorage.getItem('faellesnavn-key'));
+        return Promise.all(rows.map(async([m,i,n,v,at])=>[m,i,await c.seal(k,`answer ${m} ${i}`,[n,v,at],96)]))}""",rows)

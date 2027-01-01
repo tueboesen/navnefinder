@@ -5,7 +5,6 @@
   data/names.tsv    name, gender (M/F/U)                     Familieretshuset, approved first names
   data/births.tsv   name, sex (M/F), births per year         Danmarks Statistik, newborns since 1985
   data/updated.txt  the day names.tsv was last the same as the official list
-  data/removed.tsv  names that were on an earlier list, so answers to them can still come in
 
 Danmarks Statistik has no bulk file, only a lookup of one name at a time, so this takes a few
 hours. Three lookups run at a time to go easy on their server; please don't raise that. Answers are
@@ -111,11 +110,7 @@ def main():
     rows = [(n, sex, b) for n in sorted(genders) for sex, b in sorted(births[n].items())]
     if any(len(b) != len(years) for _, _, b in rows):
         raise SystemExit("a series doesn't cover every year (stale cache?): nothing written")
-    listed, removed = ROOT / "data" / "names.tsv", ROOT / "data" / "removed.tsv"
-    earlier = {line.split("\t")[0] for file in (listed, removed) if file.exists()
-               for line in file.read_text(encoding="utf-8").splitlines()}
-    removed.write_text("".join(f"{n}\n" for n in sorted(earlier - set(genders))), encoding="utf-8")
-    listed.write_text(
+    (ROOT / "data" / "names.tsv").write_text(
         "".join(f"{n}\t{genders[n]}\n" for n in sorted(genders)), encoding="utf-8")
     UPDATED.write_text(today)
     (ROOT / "data" / "births.tsv").write_text(

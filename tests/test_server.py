@@ -1,4 +1,5 @@
 """The server: groups, the log of answers, and what happens to old data and old apps."""
+import base64
 import contextlib
 import gzip
 import http.client
@@ -16,10 +17,25 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import server  # noqa: E402
 
-ANN = {"nickname": "Ann", "gender": "boy", "reveal": "after"}
+
+def seal(value):
+    """Looks to the server like what the phones seal. Here it can be read, so the tests can check it."""
+    return base64.urlsafe_b64encode(json.dumps(value).ljust(60).encode()).decode().rstrip("=")
 
 
-def write_names(folder, names=("Alma F", "Bo M", "Oscar M", "Kim U", "Karl-Emil M"), removed=()):
+def unseal(text):
+    return json.loads(base64.urlsafe_b64decode(text + "=" * (-len(text) % 4)))
+
+
+def proof(text):
+    return text.ljust(43, "-")
+
+
+ANN = {"v": 2, "nickname": seal("Ann"), "device": seal("phone"),
+       "settings": {"gender": [seal("boy"), 1], "reveal": [seal("after"), 1]}}
+
+
+def write_names(folder, names=("Alma F", "Bo M", "Oscar M", "Kim U", "Karl-Emil M")):
     folder = pathlib.Path(folder)
     (folder / "names.tsv").write_text("".join(n.replace(" ", "\t") + "\n" for n in names))
     (folder / "births.tsv").write_text("# births per year 2006-2025\nOscar\tM\t"
@@ -29,7 +45,6 @@ def write_names(folder, names=("Alma F", "Bo M", "Oscar M", "Kim U", "Karl-Emil 
     (folder / "bearers.jsonl").write_text(
         '{"name": "Bo", "people": [["Bo B", "sanger", "singer", "https://y"]]}\n'
         '{"name": "Kim", "figures": [{"theme": "norse", "da": ["En gud", "https://z"]}]}\n')
-    (folder / "removed.tsv").write_text("".join(n + "\n" for n in removed))
     return server.Names(folder)
 
 
@@ -38,6 +53,8 @@ class Client:
         self.port, self.cookie, self.set_cookie = port, None, None
 
     def call(self, path, body=None, headers=None):
+        if isinstance(body, dict):
+            body = {"v": 2, **body}
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
         head = {"Content-Type": "application/json", **(headers or {})}
         if self.cookie:
@@ -60,14 +77,27 @@ class Client:
     def sync(self, answers=(), **more):
         """Like a phone: remembers how far it got."""
         place = getattr(self, "place", {"since": 0, "last": None})
-        data = self.ok("/api/sync", {"v": 1, **place, "answers": list(answers), **more})
+        data = self.ok("/api/sync", {"v": 2, **place, "answers": list(answers), **more})
         self.place = {"since": data["rev"], "last": data["last"]}
         return data
 
     def vote(self, name, vote, at=None, key=None):
         self.count = getattr(self, "count", 0) + 1
-        return self.sync([[key or f"{id(self)}-{self.count}", name, vote,
-                           at or int(time.time() * 1000)]])
+        return self.sync([[key or f"{id(self)}-{self.count}", seal([name, vote, at or self.count])]])
+
+    def invite(self, kind="join", secret=None, **more):
+        """Returns the proof, which stands for the link."""
+        secret = proof(secret or f"{id(self)}-{time.monotonic_ns()}")
+        if kind == "join" and "member" not in more:
+            more = {"nickname": seal("Ben"), **more}
+        elif "nickname" in more:
+            more["nickname"] = seal(more["nickname"])
+        self.invited = self.ok("/api/invite", {"kind": kind, "proof": secret, "lock": seal("key"), **more})["member"]
+        return secret
+
+    def accept(self, secret):
+        self.id = self.ok("/api/accept", {"proof": secret, "device": seal("phone")})["me"]
+        return self
 
 
 class ServerTest(unittest.TestCase):
@@ -79,7 +109,7 @@ class ServerTest(unittest.TestCase):
         self.dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.dir.cleanup)
         self.server = server.make_server(pathlib.Path(self.dir.name) / "t.db",
-                                         write_names(self.dir.name, removed=["Gone"]), port=0,
+                                         write_names(self.dir.name), port=0,
                                          trust_proxy=self.trust_proxy, password=self.password,
                                          admin_password=self.admin_password)
         self.port = self.server.server_address[1]
@@ -95,18 +125,21 @@ class ServerTest(unittest.TestCase):
     def pair(self):
         a, b = Client(self.port), Client(self.port)
         a.id = a.ok("/api/create", ANN)["me"]
-        code = a.sync()["state"]["code"]
-        b.id = b.ok("/api/join", {"code": code, "nickname": "Ben"})["me"]
-        return a, b, code
+        b.accept(a.invite())
+        return a, b
 
 
 def short(data):
-    return [(member, name, vote) for _, member, name, vote, _ in data["changes"]]
+    return [(member, *unseal(value)[:2]) for _, member, value in data["changes"]]
+
+
+def names(data):
+    return [unseal(m["nickname"]) for m in data["state"]["members"]]
 
 
 class SyncTest(ServerTest):
     def test_answers_travel_once(self):
-        a, b, _ = self.pair()
+        a, b = self.pair()
         self.assertEqual(a.vote("Bo", "yes")["changes"], [])  # not sent back to where it came from
         self.assertEqual(short(b.sync()), [(a.id, "Bo", "yes")])
         self.assertEqual(b.sync()["changes"], [])
@@ -115,89 +148,76 @@ class SyncTest(ServerTest):
         self.assertEqual(short(a.sync()), [(b.id, "Bo", "no"), (b.id, "Bo", None)])
 
     def test_sending_twice_does_no_harm(self):
-        a, b, _ = self.pair()
+        a, b = self.pair()
         for _ in range(3):  # the reply got lost, so the phone tries again
             a.vote("Bo", "yes", at=5, key="the-same-id")
         self.assertEqual(short(b.sync()), [(a.id, "Bo", "yes")])
 
     def test_another_phone_of_the_same_person_gets_everything(self):
-        a, b, code = self.pair()
+        a, b = self.pair()
         a.vote("Bo", "yes")
         b.vote("Kim", "no")
-        phone = Client(self.port)
-        members = phone.ok("/api/lookup", {"code": f" {code[:4].lower()} {code[4:]} "})["members"]
-        self.assertEqual([m["nickname"] for m in members], ["Ann", "Ben"])
-        phone.ok("/api/join", {"code": code, "member_id": a.id})
+        phone = Client(self.port).accept(a.invite("device"))
+        self.assertEqual(phone.id, a.id)
         self.assertEqual(short(phone.sync()), [(a.id, "Bo", "yes"), (b.id, "Kim", "no")])
+        self.assertEqual([d["this"] for d in phone.sync()["state"]["devices"]], [False, True])
         a.sync()  # still logged in
 
     def test_long_logs_come_in_parts(self):
-        a, b, _ = self.pair()
+        a, b = self.pair()
         self.app.db.executemany(
-            "INSERT INTO log(group_code, member_id, id, name, vote, at)"
-            " SELECT group_code, id, ?, 'Bo', 'no', 1 FROM members WHERE nickname = 'Ann'",
+            "INSERT INTO log(group_code, member_id, id, data)"
+            f" SELECT group_code, id, ?, 'x' FROM members WHERE id = {a.id}",
             [(f"many-{i:05}",) for i in range(server.MAX_CHANGES + 5)])
         first, second = b.sync(), b.sync()
         self.assertEqual((len(first["changes"]), first["more"]), (server.MAX_CHANGES, True))
         self.assertEqual((len(second["changes"]), second["more"]), (5, False))
 
     def test_lost_data_makes_the_phones_start_over(self):
-        a, b, _ = self.pair()
+        a, b = self.pair()
         a.vote("Bo", "yes")
         a.vote("Kim", "yes")
-        self.app.db.execute("DELETE FROM log WHERE name = 'Kim'")  # an old backup was put back
+        self.app.db.execute("DELETE FROM log WHERE rev = 2")  # an old backup was put back
         found = a.sync()
         self.assertTrue(found["reset"])
         self.assertEqual(short(found), [(a.id, "Bo", "yes")])
         self.assertFalse(a.sync()["reset"])
         # even when newer answers have taken the numbers over
         b.vote("Oscar", "yes")
-        self.app.db.execute("UPDATE log SET id = 'something-else' WHERE name = 'Oscar'")
+        self.app.db.execute("UPDATE log SET id = 'something-else' WHERE member_id = ?", (b.id,))
         self.assertTrue(b.sync()["reset"])
 
-    def test_strange_answers_are_left_out(self):
-        a, b, _ = self.pair()
-        now = int(time.time() * 1000)
-        good = ["good-one-1", "Gone", "yes", now + 10**9]  # once approved, and a clock far ahead
-        a.sync([good, ["good-one-2", "Nope", "yes", 1], ["x", "Bo", "yes", 1], 3, ["good-one-3"],
-                ["good-one-4", "Bo", "never", 1], ["good-one-5", "Bo", ["yes"], 1],
-                ["good-one-6", ["Bo"], "yes", 1], ["good-one-7", "Bo", "yes", "1"],
-                ["good one 8", "Bo", "yes", 1]])
+    def test_only_sealed_answers_are_taken(self):
+        a, b = self.pair()
+        good = seal(["Bo", "yes", 1])
+        a.sync([["good-one-1", good], ["good-one-2", "Bo"], ["x", good], 3, ["good-one-3"],
+                ["good-one-4", "Bo", "yes", 1], ["good-one-5", [good]], ["good one 6", good],
+                ["good-one-7", good + "!"], ["good-one-8", "A" * (server.MAX_SEALED + 1)]])
         self.assertEqual([c[0] for c in b.sync()["changes"]], ["good-one-1"])
-        self.assertLessEqual(self.app.one("SELECT at FROM log")[0], int(time.time() * 1000))
-
-    def test_history_is_limited_but_the_newest_answers_stay(self):
-        a, b, _ = self.pair()
-        a.sync([[f"answer-{i:03}", "Bo", "yes", i] for i in range(50)])
-        kept = [c[4] for c in b.sync()["changes"]]
-        self.assertEqual(sorted(kept), list(range(50 - server.MAX_HISTORY, 50)))
 
     def test_state_comes_only_when_it_changed(self):
-        a, b, _ = self.pair()
+        a, b = self.pair()
         found = a.sync()
-        self.assertEqual([m["nickname"] for m in found["state"]["members"]], ["Ann", "Ben"])
+        self.assertEqual(names(found), ["Ann", "Ben"])
         self.assertNotIn("state", a.sync(state=found["digest"]))
-        b.sync(set={"order": ["popular", 5]})
+        b.sync(set={"order": [seal("popular"), 5]})
         self.assertIn("state", a.sync(state=found["digest"]))
 
     def test_settings_newest_wins_and_only_the_owner_sets_filters(self):
-        a, b, _ = self.pair()
+        a, b = self.pair()
         now = int(time.time() * 1000)
-        a.sync(set={"filters": [{"standard": ["rare", "x"], "own": [3]}, now], "order": ["smart", now],
-                    "reveal": ["always", now], "gender": ["nonsense", now], "owner": [b.id, now]})
-        state = b.sync(set={"filters": [{"standard": []}, now + 5], "reveal": ["never", now - 9]})["state"]
-        self.assertEqual(state["settings"]["filters"][0], {"standard": ["rare"], "own": []})
-        self.assertEqual((state["settings"]["reveal"][0], state["settings"]["gender"][0]),
-                         ("always", "boy"))
-        self.assertEqual((state["owner"], [m["settings"] for m in state["members"]]),
-                         (a.id, [{"order": ["smart", now]}, {}]))
-        state = b.sync(set={"reveal": ["never", now], "gender": ["girl", now]})["state"]
-        self.assertEqual((state["settings"]["reveal"][0], state["settings"]["gender"][0]),
-                         ("always", "girl"))  # when answers show is the owner's choice too
+        value = lambda state, key: unseal(state["settings"][key][0])
+        a.sync(set={"filters": [seal("rare"), now], "order": [seal("smart"), now], "gender": ["girl", now],
+                    "reveal": [seal("always"), now], "owner": [seal(b.id), now], "x": [seal(1), now]})
+        state = b.sync(set={"filters": [seal("none"), now + 5], "reveal": [seal("never"), now + 5]})["state"]
+        self.assertEqual([value(state, k) for k in ("filters", "reveal", "gender")], ["rare", "always", "boy"])
+        self.assertEqual((state["owner"], set(state["settings"])), (a.id, {"filters", "reveal", "gender"}))
+        self.assertEqual([m["settings"] for m in state["members"]], [{"order": [seal("smart"), now]}, {}])
+        a.sync(set={"reveal": [seal("never"), now - 9]})
+        self.assertEqual(value(a.sync(state=0)["state"], "reveal"), "always")
         a.ok("/api/leave", {})
-        state = b.sync(set={"filters": [{"standard": ["short"]}, now]})["state"]
-        self.assertEqual((state["owner"], state["settings"]["filters"][0]["standard"]),
-                         (b.id, ["short"]))
+        state = b.sync(set={"filters": [seal("short"), now]})["state"]
+        self.assertEqual((state["owner"], value(state, "filters")), (b.id, "short"))
 
     def test_filters_are_cleaned_and_limited(self):
         def rule(kind, **values):
@@ -216,63 +236,48 @@ class SyncTest(ServerTest):
         deep, wide = server.clean_filters({"own": [deep, wide]})["own"]
         self.assertLess(size(deep), 12)
         self.assertEqual(size(wide) - 1, server.MAX_NODES)
-        a, _, _ = self.pair()
-        huge = [{"rules": [rule("contains", text=" ".join([c * 20] * 20)) for c in "abcdefgh" * 7]}]
-        a.sync(set={"filters": [{"own": huge * 3}, int(time.time() * 1000)]})
-        self.assertEqual(a.sync(state=0)["state"]["settings"]["filters"][0]["own"], [])
+        a, _ = self.pair()
+        a.sync(set={"filters": ["A" * (server.MAX_FILTERS + 1), 1]})
+        self.assertNotIn("filters", a.sync(state=0)["state"]["settings"])
 
     def test_old_apps(self):
-        """What the first released app sends must always work, or be answered with `update`."""
-        a, _, _ = self.pair()
+        """They can't read what is sealed, and must be told to get the new version."""
+        a, _ = self.pair()
         request = json.loads((ROOT / "tests" / "old" / "sync-1.json").read_text())
-        status, data = a.call("/api/sync", request)
-        if server.OLDEST > 1:
-            self.assertEqual((status, data), (426, {"error": "update"}))
-        else:
-            self.assertEqual(status, 200)
-            self.assertLessEqual({"now", "data", "me", "reset", "more", "rev", "last", "changes",
-                                  "digest", "state"}, set(data))
-            self.assertEqual(self.app.one("SELECT name, vote FROM log")[:], ("Bo", "yes"))
-        self.assertEqual(a.call("/api/sync", {})[0], 426)
+        self.assertEqual(a.call("/api/sync", request), (426, {"error": "update"}))
+        for path in ("sync", "create", "lookup", "join"):
+            self.assertEqual(a.call(f"/api/{path}", {"v": 1})[0], 426, path)
 
 
 class GroupTest(ServerTest):
     def test_groups_are_separate(self):
-        a, _, _ = self.pair()
-        other = Client(self.port)
-        other.ok("/api/create", {**ANN, "nickname": "Zoe"})
-        code = other.sync()["state"]["code"]
+        a, b = self.pair()
+        other, _ = self.pair()
         a.vote("Bo", "no")
         self.assertEqual(other.sync()["changes"], [])
-        status, _ = Client(self.port).call("/api/join", {"code": code, "member_id": a.id})
-        self.assertEqual(status, 404)
-
-    def test_new_code(self):
-        a, b, old = self.pair()
-        a.vote("Bo", "yes")
-        self.assertEqual(b.call("/api/code", {}), (403, {"error": "owner_only"}))
-        new = a.ok("/api/code", {})["code"]
-        self.assertNotEqual(new, old)
-        self.assertEqual(Client(self.port).call("/api/lookup", {"code": old})[0], 404)
-        found = b.sync()
-        self.assertEqual((found["state"]["code"], short(found)), (new, [(a.id, "Bo", "yes")]))
-        Client(self.port).ok("/api/join", {"code": new, "nickname": "Cat"})
-        self.assertFalse(a.sync()["reset"])
+        before = a.sync(state=0)["state"]
+        for path, body in (("member", {"nickname": seal("X")}), ("remove", {}),
+                           ("invite", {"kind": "join", "proof": proof("x"), "lock": seal("key")})):
+            self.assertEqual(other.call(f"/api/{path}", {**body, "member": b.id})[0], 404)
+        other.ok("/api/bring", {"answers": [[b.id, "an-answer-1", seal(1)]]})
+        self.assertEqual(a.sync(state=0)["state"], before)
+        self.assertEqual(b.sync()["changes"], a.sync(since=0)["changes"])
 
     def test_leaving_deletes_answers_and_the_last_one_deletes_the_group(self):
-        a, b, code = self.pair()
+        a, b = self.pair()
+        secret = b.invite("device")
         a.vote("Bo", "no")
         b.sync()
         a.ok("/api/leave", {})
-        self.assertEqual(a.call("/api/sync", {"v": 1})[0], 401)
-        self.assertEqual([m["nickname"] for m in b.sync()["state"]["members"]], ["Ben"])
+        self.assertEqual(a.call("/api/sync", {"v": 2})[0], 401)
+        self.assertEqual(names(b.sync()), ["Ben"])
         b.ok("/api/leave", {})
-        self.assertEqual(Client(self.port).call("/api/lookup", {"code": code})[0], 404)
-        for table in ("groups", "members", "sessions", "log"):
+        self.assertEqual(Client(self.port).call("/api/invitation", {"proof": secret})[0], 404)
+        for table in ("groups", "invitations", "members", "sessions", "log"):
             self.assertEqual(self.app.one(f"SELECT count(*) FROM {table}")[0], 0, table)
 
     def test_only_groups_nobody_uses_are_deleted(self):
-        a, b, code = self.pair()
+        a, b = self.pair()
         self.app.db.execute("UPDATE groups SET used = used - ?", (server.UNUSED - 86400,))
         self.app.tidy()
         a.sync()  # counts as use
@@ -281,7 +286,7 @@ class GroupTest(ServerTest):
         a.sync()
         self.app.db.execute("UPDATE groups SET used = used - ?", (server.UNUSED + 90000,))
         self.app.tidy()
-        self.assertEqual(b.call("/api/sync", {"v": 1})[0], 401)
+        self.assertEqual(b.call("/api/sync", {"v": 2})[0], 401)
 
     def test_old_groups_go_every_day_while_it_runs(self):
         self.pair()
@@ -328,17 +333,21 @@ class GroupTest(ServerTest):
         conn.close()
 
     def test_bad_input(self):
-        a, _, code = self.pair()
+        a, b = self.pair()
+        good = {"kind": "join", "proof": proof("x"), "lock": seal("key"), "nickname": seal("Cat")}
         for path, body, status in [
-            ("/api/create", {**ANN, "nickname": " "}, 400),
-            ("/api/create", {**ANN, "nickname": "x" * 31}, 400),
-            ("/api/create", {**ANN, "gender": ["boy"]}, 400),
-            ("/api/create", {**ANN, "reveal": "maybe"}, 400),
-            ("/api/create", {"nickname": "Ann", "gender": "boy"}, 400),
-            ("/api/join", {"code": code, "nickname": "ann"}, 409),
-            ("/api/join", {"code": code, "member_id": [1]}, 404),
-            ("/api/sync", {"v": 1, "since": "x", "answers": {}, "set": [1], "state": []}, 200),
-            ("/api/sync", {"v": 1, "since": -4, "last": {}, "set": {"order": 3, "gender": []}}, 200),
+            ("/api/create", {**ANN, "nickname": "Ann"}, 400),
+            ("/api/create", {**ANN, "device": None}, 400),
+            ("/api/create", {**ANN, "others": [3]}, 400),
+            ("/api/create", {**ANN, "others": [seal("x")] * server.MAX_MEMBERS}, 409),
+            ("/api/invite", {**good, "kind": "x"}, 400), ("/api/invite", {**good, "proof": "x"}, 400),
+            ("/api/invite", {**good, "lock": "key"}, 400), ("/api/invite", {**good, "nickname": "Cat"}, 400),
+            ("/api/invite", {**good, "member": [1]}, 404), ("/api/invite", {**good, "member": a.id}, 404),
+            ("/api/member", {"member": b.id, "nickname": "Ben"}, 400), ("/api/remove", {"member": a.id}, 404),
+            ("/api/invitation", {"proof": [1]}, 404), ("/api/accept", {"proof": proof("no")}, 400),
+            ("/api/seal", {"device": seal("x")}, 409), ("/api/logout", {"device": {}}, 200),
+            ("/api/sync", {"since": "x", "answers": {}, "set": [1], "state": []}, 200),
+            ("/api/sync", {"since": -4, "last": {}, "set": {"order": 3, "gender": []}}, 200),
             ("/api/sync", [], 400), ("/api/nothing", {}, 404), ("/../server.py", None, 404),
         ]:
             self.assertEqual(a.call(path, body)[0], status, (path, body))
@@ -347,8 +356,170 @@ class GroupTest(ServerTest):
 
     def test_guessing_codes_is_slowed_down(self):
         c = Client(self.port)
-        seen = {c.call("/api/lookup", {"code": "AAAAAAAA"})[0] for _ in range(41)}
+        seen = {c.call("/api/invitation", {"proof": proof(str(i))})[0] for i in range(41)}
         self.assertEqual(seen, {404, 429})
+
+
+class InvitationTest(ServerTest):
+    def test_an_invitation_works_once(self):
+        a, b = self.pair()
+        secret = a.invite(nickname=seal("Cat"))
+        waiting = a.sync()["state"]["members"][2]
+        self.assertEqual((waiting["joined"], waiting["invited_by"], waiting["id"]), (None, a.id, a.invited))
+        self.assertAlmostEqual(waiting["until"], time.time() + 7 * 86400, delta=5)
+        c = Client(self.port)
+        for _ in range(3):  # looking doesn't use it
+            found = c.ok("/api/invitation", {"proof": secret})
+        self.assertEqual((unseal(found["nickname"]), unseal(found["by"]), unseal(found["lock"]), found["kind"]),
+                         ("Cat", "Ann", "key", "join"))
+        c.accept(secret)
+        self.assertEqual(c.id, waiting["id"])
+        self.assertEqual(Client(self.port).call("/api/accept", {"proof": secret, "device": seal("x")})[0], 404)
+        self.assertEqual(Client(self.port).call("/api/invitation", {"proof": secret})[0], 404)
+        self.assertNotIn(secret, "\n".join(self.app.db.iterdump()))
+
+    def test_a_recovery_code_works_until_there_is_a_new_one(self):
+        a, _ = self.pair()
+        first = a.invite("recovery")
+        for _ in range(2):
+            self.assertEqual(Client(self.port).accept(first).id, a.id)
+        second = a.invite("recovery")
+        self.assertEqual(Client(self.port).call("/api/accept", {"proof": first, "device": seal("x")})[0], 404)
+        Client(self.port).accept(second)
+
+    def test_they_get_too_old_and_a_new_one_replaces(self):
+        a, _ = self.pair()
+        first = a.invite(nickname=seal("Cat"))
+        second = a.invite(member=a.invited)
+        look = lambda secret: Client(self.port).call("/api/invitation", {"proof": secret})[0]
+        self.assertEqual((look(first), look(second)), (404, 200))
+        device, recovery = a.invite("device"), a.invite("recovery")
+        self.app.db.execute("UPDATE invitations SET expires = expires - 16 * 60")
+        self.assertEqual((look(second), look(device), look(recovery)), (200, 404, 200))
+        self.app.db.execute("UPDATE invitations SET expires = expires - 7 * 86400")
+        self.assertEqual((look(second), look(recovery)), (404, 200))
+        self.app.tidy()
+        state = a.sync(state=0)["state"]
+        self.assertEqual((len(state["members"]), state["members"][2]["until"], state["recovery"]), (3, None, True))
+        self.assertEqual(self.app.one("SELECT count(*) FROM invitations")[0], 1)
+
+    def test_who_may_invite(self):
+        a, b = self.pair()
+        new = {"kind": "join", "proof": proof("x"), "lock": seal("key"), "nickname": seal("X")}
+        self.assertEqual(b.call("/api/invite", new), (403, {"error": "owner_only"}))
+        a.ok("/api/member", {"member": b.id, "may_invite": True})
+        c = Client(self.port).accept(b.invite(nickname=seal("Cat"), may_invite=True))
+        found = {m["id"]: m for m in a.sync()["state"]["members"]}[c.id]
+        self.assertEqual((found["invited_by"], found["may_invite"]), (b.id, False))  # can't be passed on
+        # a link for somebody who has joined lets its user in as them: only for the owner
+        for who in (a.id, c.id):
+            self.assertEqual(b.call("/api/invite", {**new, "member": who})[0], 403)
+        b.invite(nickname=seal("Dan"))
+        dan = b.invited
+        again = b.invite(member=dan)
+        a.invite(nickname=seal("Eve"))
+        self.assertEqual(b.call("/api/invite", {**new, "member": a.invited})[0], 403)  # not theirs
+        self.assertEqual(b.call("/api/remove", {"member": a.invited})[0], 403)
+        self.assertEqual(b.call("/api/remove", {"member": c.id})[0], 403)  # has joined
+        self.assertEqual(b.call("/api/member", {"member": dan, "nickname": seal("X")})[0], 403)
+        a.ok("/api/member", {"member": b.id, "may_invite": False})
+        self.assertEqual(b.call("/api/invite", {**new, "member": dan})[0], 403)
+        b.ok("/api/remove", {"member": dan})
+        self.assertEqual(Client(self.port).call("/api/invitation", {"proof": again})[0], 404)
+
+    def test_removing_somebody(self):
+        a, b = self.pair()
+        b.vote("Bo", "yes")
+        phone = Client(self.port).accept(b.invite("device"))
+        recovery, device = b.invite("recovery"), b.invite("device")
+        self.assertEqual(b.call("/api/remove", {"member": a.id})[0], 403)
+        a.ok("/api/remove", {"member": b.id})
+        self.assertEqual(names(a.sync()), ["Ann"])
+        for client in (b, phone):
+            self.assertEqual(client.call("/api/sync", {}), (401, {"error": "removed"}))
+        for secret in (recovery, device):
+            self.assertEqual(b.call("/api/accept", {"proof": secret, "device": seal("x")})[0], 404)
+        self.assertEqual(self.app.one("SELECT count(*) FROM log")[0], 0)
+        self.assertEqual(a.sync(since=0)["changes"], [])
+
+    def test_ones_own_devices(self):
+        a, b = self.pair()
+        phone, tablet = (Client(self.port).accept(a.invite("device")) for _ in range(2))
+        devices = a.sync()["state"]["devices"]
+        self.assertEqual([(unseal(d["device"]), d["this"]) for d in devices],
+                         [("phone", True), ("phone", False), ("phone", False)])
+        self.assertEqual(len(b.sync()["state"]["devices"]), 1)  # others' are not shown
+        b.ok("/api/logout", {"device": devices[1]["id"]})  # nor can they be logged out
+        phone.sync()
+        a.ok("/api/logout", {"device": devices[1]["id"]})
+        self.assertEqual(phone.call("/api/sync", {}), (401, {"error": "logged_out"}))
+        tablet.sync()
+        a.ok("/api/logout", {"device": devices[0]["id"]})  # this one is left by leaving
+        a.ok("/api/logout", {"device": "others"})
+        self.assertEqual(tablet.call("/api/sync", {})[0], 401)
+        a.sync()
+        b.sync()
+
+    def test_nobody_comes_back(self):
+        a, b = self.pair()
+        gone = lambda secret: self.assertEqual(Client(self.port).call("/api/accept", {"proof": secret, "device": seal("x")})[0], 404)
+        for end in ({"may_invite": False}, None):
+            a.ok("/api/member", {"member": b.id, "may_invite": True})
+            spy = b.invite(nickname=seal("Spy"))
+            a.ok(*(("/api/member", {"member": b.id, **end}) if end else ("/api/remove", {"member": b.id})))
+            gone(spy)
+        c = Client(self.port).accept(a.invite(nickname=seal("Cat")))
+        as_cat = a.invite(member=c.id)
+        a.ok("/api/member", {"member": c.id, "owner": True})
+        gone(as_cat)
+        # somebody has had one of my phones
+        mine, thief = c.invite("recovery"), Client(self.port).accept(c.invite("device"))
+        links = [thief.invite("recovery"), thief.invite("device")]
+        c.ok("/api/logout", {"device": "others"})
+        for secret in (mine, *links):
+            gone(secret)
+        self.assertFalse(c.sync(state=0)["state"]["recovery"])
+        # a code made here stays
+        mine, phone = c.invite("recovery"), Client(self.port).accept(c.invite("device"))
+        c.ok("/api/logout", {"device": "others"})
+        phone.accept(mine)
+        c.ok("/api/leave", {})
+        self.assertEqual(phone.call("/api/sync", {}), (401, {"error": "removed"}))
+
+    def test_a_tab_that_is_behind(self):
+        a, b = self.pair()
+        status = a.call("/api/sync", {"me": b.id, "answers": [["an-answer-1", seal(1)]]})
+        self.assertEqual(status, (409, {"error": "other_session"}))
+        self.assertEqual(self.app.one("SELECT count(*) FROM log")[0], 0)
+        a.sync(me=a.id)
+
+    def test_handing_over(self):
+        a, b = self.pair()
+        a.invite(nickname=seal("Cat"))
+        self.assertEqual(a.call("/api/member", {"member": a.invited, "owner": True})[0], 404)  # not here yet
+        self.assertEqual(b.call("/api/member", {"member": a.id, "owner": True})[0], 403)
+        a.ok("/api/member", {"member": b.id, "owner": True})
+        self.assertEqual(a.sync()["state"]["owner"], b.id)
+        self.assertEqual(a.call("/api/remove", {"member": b.id})[0], 403)
+        c = Client(self.port).accept(b.invite(member=a.invited))
+        b.ok("/api/leave", {"owner": c.id})
+        self.assertEqual(a.sync()["state"]["owner"], c.id)
+        a.ok("/api/leave", {"owner": a.id})  # says nothing when it isn't theirs to give
+        self.assertEqual(c.sync()["state"]["owner"], c.id)
+
+    def test_a_group_goes_on_in_a_new_one(self):
+        a = Client(self.port)
+        made = a.ok("/api/create", {**ANN, "others": [seal("Ben"), seal("Cat")]})
+        a.id, (ben, cat) = made["me"], made["others"]
+        answer = seal(["Bo", "yes", 1])
+        a.ok("/api/bring", {"answers": [[ben, "ben-answer-1", answer], [cat, "cat-answer-1", answer],
+                                        [a.id, "ann-answer-1", answer], [999, "xxx-answer-1", answer]]})
+        b = Client(self.port).accept(a.invite(member=ben))
+        self.assertEqual((b.id, short(b.sync())), (ben, [(ben, "Bo", "yes"), (cat, "Bo", "yes")]))
+        # not once somebody is there, and never by others
+        a.ok("/api/bring", {"answers": [[ben, "ben-answer-2", answer]]})
+        self.assertEqual(b.call("/api/bring", {"answers": [[cat, "cat-answer-2", answer]]})[0], 403)
+        self.assertEqual(self.app.one("SELECT count(*) FROM log")[0], 2)
 
 
 class ConnectionTest(ServerTest):
@@ -357,8 +528,7 @@ class ConnectionTest(ServerTest):
     def test_reused_connection_never_repeats_a_session_cookie(self):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
         head = {"Content-Type": "application/json", "X-Forwarded-Proto": "https"}
-        ann = {"nickname": "Ann", "gender": "boy", "reveal": "after"}
-        conn.request("POST", "/api/create", json.dumps(ann), head)
+        conn.request("POST", "/api/create", json.dumps(ANN), head)
         res = conn.getresponse()
         res.read()
         cookie = res.getheader("Set-Cookie")
@@ -378,7 +548,7 @@ class ConnectionTest(ServerTest):
     def test_visitors_are_told_apart_behind_the_proxies(self):
         def guess(forwarded):
             conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
-            conn.request("POST", "/api/lookup", '{"code": "AAAAAAAA"}',
+            conn.request("POST", "/api/invitation", '{"v": 2, "proof": "x"}',
                          {"Content-Type": "application/json", "X-Forwarded-For": forwarded})
             status = conn.getresponse().status
             conn.close()
@@ -403,8 +573,7 @@ class PasswordTest(ServerTest):
             self.assertEqual(a.call("/api/create", {**ANN, "password": wrong})[0], 403)
         self.assertEqual(self.app.one("SELECT count(*) FROM groups")[0], 0)
         a.ok("/api/create", {**ANN, "password": " sesame æ "})
-        code = a.sync()["state"]["code"]
-        Client(self.port).ok("/api/join", {"code": code, "nickname": "Ben"})
+        Client(self.port).accept(a.invite())
 
     def test_guessing_is_slowed_down(self):
         a = Client(self.port)
@@ -419,7 +588,7 @@ class DatabaseTest(unittest.TestCase):
         self.dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.dir.cleanup)
         self.path = pathlib.Path(self.dir.name) / "t.db"
-        self.names = write_names(self.dir.name, removed=["Gone"])
+        self.names = write_names(self.dir.name)
 
     def test_the_first_version(self):
         with contextlib.closing(sqlite3.connect(self.path)) as db:
@@ -427,17 +596,67 @@ class DatabaseTest(unittest.TestCase):
         app = server.App(self.path, self.names)
         self.addCleanup(app.db.close)
         self.assertEqual(len(list(self.path.parent.glob("t.db.version-0-*"))), 1)  # a copy first
-        data = app.sync(app.member("old-token"), {"v": 1, "since": 0})
-        self.assertEqual(short(data), [(1, "Bo", "yes"), (1, "Bo", None), (1, "Bo", "maybe"),
-                                       (2, "Bo", "yes"), (2, "Gone", "yes")])
-        self.assertEqual([c[0] for c in data["changes"]], sorted(c[0] for c in data["changes"]))
+        data = app.sync(app.member("old-token"), {"v": 2, "since": 0})
+        changes = [[i, m, *json.loads(v)] for i, m, v in data["changes"]]
+        self.assertEqual([c[1:4] for c in changes],
+                         [[1, "Bo", "yes"], [1, "Bo", None], [1, "Bo", "maybe"],
+                          [2, "Bo", "yes"], [2, "Gone", "yes"]])
+        self.assertEqual([c[0] for c in changes], sorted(c[0] for c in changes))
         state = data["state"]
-        self.assertEqual((state["code"], state["owner"]), ("BX9PY6PP", 1))
+        self.assertEqual((state["code"], state["owner"], state["sealed"]), ("BX9PY6PP", 1, False))
         settings = {k: v[0] for k, v in state["settings"].items()}
         self.assertEqual((settings["gender"], settings["reveal"]), ("boy", "always"))
         self.assertEqual((settings["filters"]["standard"], settings["filters"]["own"][0]["name"]),
                          (["rare"], "K"))
         self.assertEqual(state["members"][0]["settings"]["order"][0], "popular")
+
+    def test_a_readable_group_is_sealed(self):
+        with contextlib.closing(sqlite3.connect(self.path)) as db:
+            db.executescript((ROOT / "tests" / "old" / "server-2.sql").read_text())
+        app = server.App(self.path, self.names, admin_password="x")
+        self.addCleanup(app.db.close)
+        self.assertEqual(len(list(self.path.parent.glob("t.db.version-1-*"))), 1)
+        ann, ben = app.member("ann-token"), app.member("ben-token")
+        found = app.sync(ann, {"v": 2, "since": 0, "answers": [["ann-answer-9", seal("early")]]})
+        self.assertEqual([c[0] for c in found["changes"]],
+                         ["ann-answer-1", "ann-answer-2", "ann-answer-3", "ben-answer-1", "cat-answer-1"])
+        members = [{"id": m["id"], "nickname": seal(m["nickname"]),
+                    "settings": {k: [seal(v), at] for k, (v, at) in m["settings"].items()}}
+                   for m in found["state"]["members"]]
+        whole = {"v": 2, "device": seal("phone"), "members": members,
+                 "settings": {k: [seal(v), at] for k, (v, at) in found["state"]["settings"].items()},
+                 "answers": [[m, i, seal(json.loads(v))] for i, m, v in found["changes"]]
+                 + [[1, "ann-answer-9", seal(["Kim", "yes", 9])], [2, "ben-answer-9", seal(0)]]}
+
+        def refused(error, me, body):
+            with self.assertRaises(server.ApiError) as caught:
+                app.seal(me, body)
+            self.assertEqual(caught.exception.key, error)
+        refused("owner_only", ben, whole)
+        refused("not_everything", ann, {**whole, "answers": whole["answers"][1:]})
+        refused("not_everything", ann, {**whole, "members": members[1:]})
+        self.assertEqual(app.sync(ann, {"v": 2, "since": 0})["changes"], found["changes"])
+        with self.assertRaises(server.ApiError):  # no invitations with half of it readable
+            app.invite(ann, {"v": 2, "kind": "device", "proof": proof("x"), "lock": seal("key")})
+        app.seal(ann, whole)
+        ann = app.member("ann-token")
+        refused("already_sealed", ann, whole)
+        after = app.sync(ann, {"v": 2, "since": 0})
+        self.assertTrue(after["state"]["sealed"])
+        self.assertNotEqual(after["state"]["code"], "BX9PY6PP")  # others may know the old one
+        self.assertEqual([(c[0], unseal(c[2])) for c in after["changes"]],
+                         [(i, json.loads(v)) for i, _, v in found["changes"]] + [("ann-answer-9", ["Kim", "yes", 9])])
+        for file in (self.path, pathlib.Path(f"{self.path}-wal")):
+            if file.exists():
+                for word in (b"Oscar", b"Aksel", b"Ann", b"popular", b"rare", b"BX9PY6PP"):
+                    self.assertNotIn(word, file.read_bytes(), file)
+        # the readable copy from before is kept for 30 days
+        [copy] = self.path.parent.glob("t.db.version-1-*")
+        app.tidy()
+        self.assertTrue(copy.exists())
+        os.utime(copy, (time.time() - 31 * 86400,) * 2)
+        app.tidy()
+        self.assertFalse(copy.exists())
 
     def test_opening_again_changes_nothing(self):
         for _ in range(2):
@@ -470,10 +689,10 @@ class NamesTest(unittest.TestCase):
     def test_version_follows_the_contents(self):
         with tempfile.TemporaryDirectory() as folder:
             first, same = write_names(folder), write_names(folder)
-            other = write_names(folder, ["Bo M"], removed=["Kim"])
+            other = write_names(folder, ["Bo M"])
         self.assertEqual(first.version, same.version)
         self.assertNotEqual(first.version, other.version)
-        self.assertTrue("Kim" in other and "Alma" not in other and ["Kim"] not in other)
+        self.assertNotIn(b"Alma", other.files["/data/names"][0])
 
     def test_the_date_of_the_list(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -532,28 +751,28 @@ class AdminTest(ServerTest):
         return Client(self.port).ok("/admin/api", {"password": self.admin_password, **body})
 
     def test_what_it_shows(self):
-        a, b, code = self.pair()
+        a, b = self.pair()
         a.vote("Bo", "yes")
         a.vote("Bo", "no")
         [group] = self.ask()["groups"]
-        self.assertEqual(group["members"], [{"nickname": "Ann", "answers": 1},
-                                            {"nickname": "Ben", "answers": 0}])
-        self.assertNotIn(code, json.dumps(self.ask()))
-        self.assertNotIn("Bo", json.dumps(self.ask()))
+        self.assertEqual((group["answers"], group["sealed"]), ([2, 0], True))
+        for hidden in (seal("Ann"), "nickname", "settings", "data"):
+            self.assertNotIn(hidden, json.dumps(self.ask()["groups"]))
 
     def test_delete_and_bring_back(self):
-        a, b, code = self.pair()
+        a, b = self.pair()
         a.vote("Bo", "yes")
-        other, *_ = self.pair()
+        secret = a.invite("recovery")
+        other, _ = self.pair()
         before = {t: [dict(r) for r in self.app.all(f"SELECT * FROM {t} ORDER BY 1, 2")]
                   for t in server.KEPT}
-        key = next(g["id"] for g in self.ask()["groups"] if g["members"][0]["answers"])
+        key = next(g["code"] for g in self.ask()["groups"] if sum(g["answers"]))
         data = self.ask(delete=key)
-        self.assertEqual((len(data["groups"]), data["deleted"][0]["members"]), (1, ["Ann", "Ben"]))
-        self.assertEqual(a.call("/api/sync", {"v": 1})[0], 401)
+        self.assertEqual((len(data["groups"]), data["deleted"][0]["members"]), (1, 2))
+        self.assertEqual(a.call("/api/sync", {})[0], 401)
         other.sync()  # the other group doesn't notice
         self.assertEqual({t: self.app.one(f"SELECT count(*) FROM {t}")[0] for t in server.KEPT},
-                         {"groups": 1, "members": 2, "sessions": 2, "log": 0})
+                         {"groups": 1, "members": 2, "invitations": 0, "sessions": 2, "log": 0})
         [file] = self.app.deleted.iterdir()
         self.assertEqual(file.stat().st_mode & 0o777, 0o600)
         self.assertEqual(Client(self.port).call("/admin/api", {
@@ -568,9 +787,27 @@ class AdminTest(ServerTest):
                 self.assertTrue(any(row.items() <= n.items() for n in now), (table, row))
         self.assertEqual(a.vote("Kim", "maybe")["reset"], False)  # goes on where it was
         self.assertEqual(short(b.sync()), [(a.id, "Bo", "yes"), (a.id, "Kim", "maybe")])
+        Client(self.port).accept(secret)
+
+    def test_a_readable_group_deleted_before_the_upgrade(self):
+        self.app.deleted.mkdir()
+        file = self.app.deleted / "20270101-000000-aaaaaaaa.json"
+        old = {"version": 1, "groups": [{"code": "BX9PY6PP", "owner": 91, "settings": "{}", "created": 1, "used": 1}],
+               "members": [{"id": 91, "group_code": "BX9PY6PP", "nickname": "Ann", "settings": "{}", "created": 1}],
+               "sessions": [{"token_hash": server._hash("old"), "member_id": 91}],
+               "log": [{"rev": 900, "group_code": "BX9PY6PP", "member_id": 91, "id": "ann-answer-1",
+                        "name": "Bo", "vote": "yes", "at": 5}]}
+        file.write_text(json.dumps(old))
+        self.ask(restore=file.stem)
+        found = self.app.sync(self.app.member("old"), {"v": 2})
+        self.assertEqual((json.loads(found["changes"][0][2]), found["state"]["sealed"]), (["Bo", "yes", 5], False))
+        file.write_text(json.dumps(old))
+        os.utime(file, (time.time() - 31 * 86400,) * 2)
+        self.app.tidy()
+        self.assertFalse(file.exists())
 
     def test_message(self):
-        a, b, _ = self.pair()
+        a, b = self.pair()
         self.assertIsNone(a.sync()["message"])
         self.assertIsNone(self.ask()["message"])
         sent = self.ask(message={"da": " Hej <b> ", "en": "", "x": "y"})["message"]
@@ -599,7 +836,7 @@ class AdminTest(ServerTest):
 
     def test_old_ones_go(self):
         self.pair()
-        self.ask(delete=self.ask()["groups"][0]["id"])
+        self.ask(delete=self.ask()["groups"][0]["code"])
         [file] = self.app.deleted.iterdir()
         old = time.time() - server.REGRET - 60
         os.utime(file, (old, old))

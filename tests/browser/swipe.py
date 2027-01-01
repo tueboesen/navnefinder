@@ -17,10 +17,9 @@ with sync_playwright() as p:
     a.goto(U);a.wait_for_selector('.logo');a.screenshot(path='1.png')
     a.click('text=Start en gruppe');a.click('text=Drengenavn');a.fill('input[type=text]','Ann');a.click('text=Start en gruppe');through(a)
     a.wait_for_selector('.card');a.screenshot(path='2.png')
-    a.click('nav >> text=Indstillinger');code=a.inner_text('.code');a.screenshot(path='3.png')
-    z.goto(U+'#join='+code);z.wait_for_selector('text=Who are you?');check(z.locator('input').count()==0 and z.locator('text=I am Ann').count()==0,'first only asks who you are');z.screenshot(path='who.png');z.click('text=I have already joined');z.wait_for_selector('text=I am Ann');z.screenshot(path='which.png');z.click('text=Back');z.click('text=I am new');z.screenshot(path='4.png')
-    z.fill('input','Ben');z.click('button:text-is("Join")');z.wait_for_selector('.card')
-    check(code not in z.url,'code gone from address after joining')
+    a.click('nav >> text=Indstillinger');a.screenshot(path='3.png');link=invite(a,'Ben')
+    z.goto(link);z.wait_for_selector('text=Ann invites you to find a name together. You are Ben.');check(z.locator('input').count()==0,'the link says who invites whom');z.screenshot(path='4.png');z.click('text=Continue');z.wait_for_selector('.card')
+    check('#' not in z.url,'the secret is gone from the address after joining')
     for g in (a,z):
         api(a,'filters',{'order':'random','period':'year','standard':[],'own':[OWN('osc')]}) if g is a else None;sync(g);g.wait_for_timeout(100);g.reload();g.wait_for_selector('.card')
     def name(g): return g.inner_text('.card:not(.fly) .name')
@@ -53,12 +52,12 @@ with sync_playwright() as p:
     sync(z);sync(a);a.click('nav >> text=Status');a.wait_for_selector('.names.match li');print('row:',a.locator('.names.match .n').all_inner_texts());check(a.locator('.names.match .n [lang]').all_inner_texts()==[yes],'match in A list');a.screenshot(path='9.png')
     a.select_option('.names.match select','no');wait(a,"!document.querySelector('.names.match li')");check(True,'changing the answer removes the match')
     # new phone, same person
-    c=phone(b,has_touch=True,locale='da-DK');c.goto(U);c.click('text=Jeg har en gruppekode');c.fill('input',code.lower());c.click('.btn.main');c.click('text=Jeg er allerede med');c.click('text=Jeg er Ann');c.wait_for_selector('.card');check(True,'continue on another phone')
+    c=phone(b,has_touch=True,locale='da-DK');back=api(a,'invite',{'kind':'recovery'})['secret'];c.goto(U);c.click('text=Jeg har en invitation');c.fill('input',back.lower());c.click('.btn.main');c.wait_for_selector('text=Velkommen tilbage, Ann.');c.click('.btn.main');c.wait_for_selector('.people-list');c.click('nav >> text=Navne');c.wait_for_selector('.card');check(True,'continue on another phone')
     c.click('.card .info');c.click('dialog >> text=Popularitet');c.wait_for_timeout(100)
     api(c,'filters',{'order':'popular','period':'year','standard':[],'own':[OWN('christia')]});c.wait_for_timeout(100);c.reload();c.wait_for_selector('.card');n=name(c)
     c.click('.card .info');c.click('dialog >> text=Popularitet');bx=c.locator('.chart').bounding_box();c.mouse.move(bx['x']+bx['width']*.4,bx['y']+50);r=c.inner_text('.readout');y=int(r[:4]);v=names.by[n].series['M'][y-1985]
     check(f'Drenge: {v}' in r.replace('.',''),f'graph {n}: {r!r}');c.click('text=Vis som tabel');check(c.locator('dialog tbody tr').count()==41,'table');c.click('dialog >> text=Vis som tabel');rk=1+sum(x.series['M'][y-1985]>v for x in names.list if 'M' in x.series);c.click('dialog >> button:text-is("Placering")');r=c.inner_text('.readout');check(r.startswith(str(y)) and f'Drenge: Nr. {rk}' in r,f'rank {n}: {r!r}');c.screenshot(path='rank.png');c.click('dialog >> text=Luk')
     c.click('nav >> text=Indstillinger')
-    c.on('dialog',lambda d:d.accept());c.click('text=Forlad gruppen');c.wait_for_selector('.logo');check(True,'leave')
+    c.on('dialog',lambda d:d.accept());c.click('text=Forlad gruppen');c.click('dialog >> button:text-is("Forlad gruppen")');c.wait_for_selector('.logo');check(True,'leave')
     b.close()
 print('ERRORS',errs)

@@ -3,7 +3,9 @@
 """Navnefinder: find a baby name together. Python standard library and SQLite, nothing else.
 
 The phones do the work: they hold the names and everyone's answers, and pick the cards. The server
-hands out the files, keeps a log of the answers and passes them on (POST /api/sync).
+hands out the files, keeps a log of the answers and passes them on (POST /api/sync). What is in
+the answers, the nicknames and the group's choices is sealed on the phones (web/crypto.js): the
+server never gets the key, so it can count them but not read them.
 """
 import collections
 import gzip
@@ -31,28 +33,30 @@ log = logging.getLogger("faellesnavn")
 SOURCE = os.environ.get("SOURCE_URL", "").strip() or "https://github.com/tueboesen/navnefinder"
 COOKIE = "fn_session"
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I/L
-GENDERS = ("boy", "girl", "both")
-VOTES = ("yes", "maybe", "no", None)  # None withdraws an answer
-REVEAL = ("after", "always", "never")  # when members see each other's answers to a name
+# What lets a phone in, and for how long it can be used. Each works once, except the recovery code.
+INVITATIONS = {"join": 7 * 86400, "device": 15 * 60, "recovery": None}
 ORDERS = ("random", "popular", "alphabet", "smart")
 PERIODS = ("year", "ten", "all")
 STANDARD = ("rare", "current", "common", "short", "nordic", "double", "accents", "unisex")
 
 # Protocol: raise PROTOCOL when the messages change, and keep answering older apps, back to
 # OLDEST. An app older than that is told to update itself; its answers wait on the phone.
-PROTOCOL = OLDEST = 1
+# 2: everything about a group is sealed.
+PROTOCOL = OLDEST = 2
 
 MAX_MEMBERS = 10
 MAX_SESSIONS = 20  # phones and browsers per member
 MAX_BODY = 256 * 1024
-MAX_FILTERS = 64 * 1024  # bytes of filters in a group
+MAX_SEALING = 32 * 1024 ** 2  # the one request that seals a whole group from before protocol 2
+MAX_FILTERS = 160 * 1024  # characters of sealed filters in a group
+MAX_SEALED = 500  # characters in anything else that is sealed
 MAX_ANSWERS = 500  # in one request
 MAX_CHANGES = 2000  # in one reply
-MAX_HISTORY = 20  # answers kept per member and name, the newest
-MAX_LOG = 100_000  # answers per member
+MAX_LOG = 200_000  # answers per member
 MAX_DB = 2 * 1024 ** 3  # no new groups when the database is this large
 UNUSED = 366 * 86400  # a group nobody opens for 12 months is deleted. web/app.js and privacy.html say so
 MAX_MESSAGE = 500  # characters in the administrator's message, per language
+COPIES = 30 * 86400  # how long the copy of the database from before an upgrade is kept
 REGRET = 90 * 86400  # how long a group deleted by the administrator can be brought back
 
 SPANS = (1, 5, 10, 20, 1000)  # latest years a births filter can look at
@@ -65,6 +69,8 @@ STATIC = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/logic.js": ("logic.js", "text/javascript; charset=utf-8"),
+    "/crypto.js": ("crypto.js", "text/javascript; charset=utf-8"),
+    "/qr.js": ("qr.js", "text/javascript; charset=utf-8"),
     "/store.js": ("store.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/sw.js": ("sw.js", "text/javascript; charset=utf-8"),
@@ -124,8 +130,6 @@ class Names:
         bearers = {entry["name"]: entry for entry in map(json.loads, rows("bearers.jsonl"))} \
             if (folder / "bearers.jsonl").exists() else {}
         self.genders = dict(row.split("\t") for row in rows("names.tsv"))
-        # names once approved: phones with an older list may still answer them
-        self.removed = set(rows("removed.tsv")) if (folder / "removed.tsv").exists() else set()
         # the day names.tsv was last the same as the official list
         updated = (folder / "updated.txt").read_text().strip() \
             if (folder / "updated.txt").exists() else None
@@ -147,9 +151,6 @@ class Names:
         self.files = {"/data/names": _packed([head, *lines]),
                       "/data/texts": _packed([head, *texts])}
 
-    def __contains__(self, name):
-        return isinstance(name, str) and (name in self.genders or name in self.removed)
-
 
 def _packed(lines):
     raw = "\n".join(lines).encode()
@@ -158,8 +159,11 @@ def _packed(lines):
 
 # ---------- filters ----------
 #
+# Only for reading the very first version of the database: today the phones check the filters
+# (cleanFilters in web/logic.js), as the server can't read them.
+#
 # {"standard": [the ready-made filters in use], "own": [groups]}, the same for everyone in the
-# group. What they mean is in web/logic.js; here they are only checked.
+# group.
 #
 # A group is a pair of parentheses: {"type": "group", "join", "rules": [groups and rules], "on",
 # "not", "name"}. A rule is {"type": ..., "on", "not", and its values}.
@@ -276,7 +280,7 @@ def _from_the_first_version(db):
             db.execute("INSERT INTO members VALUES(?, ?, ?, ?, ?)", (
                 m["id"], g["code"], m["nickname"], _dump({
                     key: [mine[key], at] for key in ("order", "period")
-                    if SETTINGS[key][1](mine.get(key)) is not None}), m["created"]))
+                    if mine.get(key) in ORDERS + PERIODS}), m["created"]))
     code = {m["id"]: m["group_code"] for m in old["members"]}
     db.executemany("INSERT INTO sessions VALUES(?, ?)",
                    [(s["token_hash"], s["member_id"]) for s in old["sessions"]])
@@ -286,12 +290,51 @@ def _from_the_first_version(db):
           h["at"] * 1000) for h in sorted(old["history"], key=lambda h: h["id"])])
 
 
-STEPS = [_step_1]  # STEPS[n] brings version n to n + 1
+def _step_2(db):
+    """Room for sealed groups and personal invitations. data is what is sealed; in groups from
+    before (sealed = 0) it is readable: [name, vote, at]. The owner's phone seals those (App.seal)."""
+    highest = db.execute("SELECT seq FROM sqlite_sequence WHERE name = 'log'").fetchone()
+    for statement in """
+ALTER TABLE groups ADD COLUMN sealed INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE members ADD COLUMN may_invite INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE members ADD COLUMN invited_by INTEGER;
+ALTER TABLE members ADD COLUMN joined INTEGER;
+UPDATE members SET joined = created;
+ALTER TABLE sessions ADD COLUMN device TEXT;
+ALTER TABLE sessions ADD COLUMN created INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE sessions ADD COLUMN used INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE invitations(
+  proof_hash TEXT PRIMARY KEY,
+  member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL, lock TEXT NOT NULL, made_by INTEGER NOT NULL,
+  expires INTEGER, made_on TEXT NOT NULL,
+  UNIQUE(member_id, kind));
+CREATE TABLE new_log(
+  rev INTEGER PRIMARY KEY AUTOINCREMENT,
+  group_code TEXT NOT NULL REFERENCES groups(code) ON DELETE CASCADE,
+  member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+  id TEXT NOT NULL, data TEXT NOT NULL,
+  UNIQUE(member_id, id));
+INSERT INTO new_log SELECT rev, group_code, member_id, id, json_array(name, vote, at) FROM log;
+DROP TABLE log;
+ALTER TABLE new_log RENAME TO log;
+CREATE INDEX log_group ON log(group_code, rev);
+CREATE TABLE ended(token_hash TEXT PRIMARY KEY, why TEXT NOT NULL, at INTEGER NOT NULL);
+""".split(";"):
+        db.execute(statement)
+    if highest:  # numbers are never used twice
+        db.execute("DELETE FROM sqlite_sequence WHERE name = 'log'")
+        db.execute("INSERT INTO sqlite_sequence(name, seq) VALUES('log', ?)", (highest[0],))
+
+
+STEPS = [_step_1, _step_2]  # STEPS[n] brings version n to n + 1
 
 
 def open_db(path):
     db = sqlite3.connect(path, check_same_thread=False)
     db.row_factory = sqlite3.Row
+    db.execute("PRAGMA secure_delete=ON")  # what is deleted is overwritten
+    db.execute("PRAGMA temp_store=MEMORY")  # VACUUM needs room, and the container has no other place to write
     version = db.execute("PRAGMA user_version").fetchone()[0]
     tables = {r["name"] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     if version > len(STEPS):
@@ -326,6 +369,8 @@ def open_db(path):
 # what a group consists of, for deleting it in a way that can be undone
 KEPT = {"groups": "SELECT * FROM groups WHERE code = ?",
         "members": "SELECT * FROM members WHERE group_code = ?",
+        "invitations": "SELECT i.* FROM invitations i JOIN members m ON m.id = i.member_id"
+                       " WHERE m.group_code = ?",
         "sessions": "SELECT s.* FROM sessions s JOIN members m ON m.id = s.member_id"
                     " WHERE m.group_code = ?",
         "log": "SELECT * FROM log WHERE group_code = ?"}
@@ -335,27 +380,19 @@ def _load(file):
     return json.loads(file.read_text(encoding="utf-8"))
 
 
-def _one_of(options):
-    return lambda value: value if isinstance(value, str) and value in options else None
-
-
-def _filters(value):
-    value = clean_filters(value)
-    return value if len(_dump(value).encode()) <= MAX_FILTERS else None
-
-
-# who a setting belongs to, and a function returning the cleaned value, or None to refuse it.
-# Each is kept as [value, when it was chosen], and the newest wins.
-SETTINGS = {"gender": ("group", _one_of(GENDERS)), "reveal": ("owner", _one_of(REVEAL)),
-            "filters": ("owner", _filters),  # "owner": the group's, but only its owner may change it
-            "order": ("member", _one_of(ORDERS)), "period": ("member", _one_of(PERIODS))}
+# who a setting belongs to, and how many characters it may have. Each is kept as [sealed value, when
+# it was chosen], and the newest wins.
+SETTINGS = {"gender": ("group", MAX_SEALED), "reveal": ("owner", MAX_SEALED),
+            "filters": ("owner", MAX_FILTERS),  # "owner": the group's, but only its owner may change it
+            "order": ("member", MAX_SEALED), "period": ("member", MAX_SEALED)}
 
 
 class App:
     def __init__(self, db_path, names, password="", admin_password=""):
         self.password = password  # needed to start a group, not to join one
         self.admin_password = admin_password
-        self.deleted = pathlib.Path(db_path).parent / "deleted"
+        self.path = pathlib.Path(db_path)
+        self.deleted = self.path.parent / "deleted"
         self.names = names
         self.lock = threading.RLock()
         self.db = open_db(db_path)
@@ -390,76 +427,274 @@ class App:
         with self.lock, self.db:
             self.hits = {k: v for k, v in self.hits.items() if v[-1] > now - 600}
             self.db.execute("DELETE FROM groups WHERE used < ?", (int(time.time()) - UNUSED,))
+            self.db.execute("DELETE FROM ended WHERE at < ?", (int(time.time()) - UNUSED,))
+            self.db.execute("DELETE FROM invitations WHERE expires < ?", (int(time.time()),))
+            readable = self.one("SELECT 1 FROM groups WHERE NOT sealed")
+        # a copy from before an upgrade may be readable, so it doesn't stay for ever
+        for file in self.path.parent.glob(f"{self.path.name}.version-*") if not readable else ():
+            if file.stat().st_mtime < time.time() - COPIES:
+                file.unlink()
+                log.info("deleted the old copy %s", file.name)
         for file in self.deleted.glob("*.json"):
-            if file.stat().st_mtime < time.time() - REGRET:
+            age = time.time() - file.stat().st_mtime
+            if age > REGRET or age > COPIES and not _is_sealed_group(_load(file)):
                 file.unlink()
 
     # sessions and groups
 
     def member(self, token):
+        """The member a phone is logged in as; device is which of their phones it is."""
         row = token and self.one(
-            "SELECT m.id, m.settings, m.group_code AS code FROM sessions s"
+            "SELECT m.*, m.group_code AS code, s.token_hash, s.used AS seen FROM sessions s"
             " JOIN members m ON m.id = s.member_id WHERE s.token_hash = ?", _hash(token))
         if not row:
-            raise ApiError(401, "no_session")
+            ended = token and self.one("SELECT why FROM ended WHERE token_hash = ?", _hash(token))
+            raise ApiError(401, ended["why"] if ended else "no_session")
         return row
 
-    def _login(self, member_id):
-        token = secrets.token_urlsafe(32)
-        self.db.execute("INSERT INTO sessions VALUES(?, ?)", (_hash(token), member_id))
+    def _login(self, member_id, device=None):
+        token, now = secrets.token_urlsafe(32), int(time.time())
+        self.db.execute("INSERT INTO sessions(token_hash, member_id, device, created, used)"
+                        " VALUES(?, ?, ?, ?, ?)", (_hash(token), member_id, device, now, now))
         self.db.execute("DELETE FROM sessions WHERE member_id = ? AND rowid NOT IN (SELECT rowid"
                         " FROM sessions WHERE member_id = ? ORDER BY rowid DESC LIMIT ?)",
                         (member_id, member_id, MAX_SESSIONS))
         return token
 
-    def _add_member(self, code, nickname):
+    def _end(self, why, where, *args):
+        """Logs phones out, and remembers why, so that they can be told. What was made on them goes
+        too: somebody else may have had the phone, and would come back with it."""
+        self.db.execute("DELETE FROM invitations WHERE made_on IN (SELECT token_hash FROM sessions"
+                        f" WHERE {where})", args)
+        self.db.execute(f"INSERT OR REPLACE INTO ended SELECT token_hash, ?, ? FROM sessions WHERE {where}",
+                        (why, int(time.time()), *args))
+        self.db.execute(f"DELETE FROM sessions WHERE {where}", args)
+
+    def _may_not_invite(self, member):
+        """The links to others that somebody made stop working with their right to make them."""
+        self.db.execute("DELETE FROM invitations WHERE made_by = ? AND kind = 'join'", (member,))
+
+    def _add_member(self, code, nickname, by=None, may_invite=False, joined=None):
+        if len(self._members(code)) >= MAX_MEMBERS:
+            raise ApiError(409, "group_full")
         return self.db.execute(
-            "INSERT INTO members(group_code, nickname, created) VALUES(?, ?, ?)",
-            (code, nickname, int(time.time()))).lastrowid
+            "INSERT INTO members(group_code, nickname, created, invited_by, may_invite, joined)"
+            " VALUES(?, ?, ?, ?, ?, ?)",
+            (code, nickname, int(time.time()), by, may_invite, joined)).lastrowid
 
     def create(self, body):
+        _current(body)
         if self.password:
             given = body.get("password")
             if not given or not isinstance(given, str):
                 raise ApiError(403, "need_password")
             if not hmac.compare_digest(given.strip().encode(), self.password.encode()):
                 raise ApiError(403, "wrong_password")
-        nickname = _nickname(body)
+        nickname, device = _sealed(body.get("nickname")), _sealed(body.get("device"))
+        others = body.get("others") if isinstance(body.get("others"), list) else []
+        others = [_sealed(name) for name in others]
         now = int(time.time())
-        settings = {"gender": [_choice(body, "gender", GENDERS), now * 1000],
-                    "reveal": [_choice(body, "reveal", REVEAL), now * 1000],
-                    "filters": [clean_filters({}), 0]}
+        settings = _settings(body.get("settings"), ("group", "owner"), now * 1000)
         self.tidy()
         pages, size = self.one("PRAGMA page_count")[0], self.one("PRAGMA page_size")[0]
         if pages * size > MAX_DB:
             raise ApiError(507, "full")
         with self.lock, self.db:
             code = _new_code()
-            self.db.execute("INSERT INTO groups VALUES(?, NULL, ?, ?, ?)",
-                            (code, _dump(settings), now, now))
-            member = self._add_member(code, nickname)
+            self.db.execute("INSERT INTO groups(code, settings, created, used, sealed)"
+                            " VALUES(?, ?, ?, ?, 1)", (code, _dump(settings), now, now))
+            member = self._add_member(code, nickname, joined=now)
             self.db.execute("UPDATE groups SET owner = ? WHERE code = ?", (member, code))
-            return self._login(member)
+            # people of a group that goes on in this one; they get their invitations later
+            return self._login(member, device), {"others": [
+                self._add_member(code, name, member) for name in others]}
 
-    def new_code(self, me):
-        """The old code and links with it stop working. Phones in the group stay."""
+    def bring(self, me, body):
+        """Answers of people who come along into a new group and haven't joined it yet."""
+        _current(body)
         with self.lock, self.db:
-            if self.one("SELECT owner FROM groups WHERE code = ?", me["code"])[0] != me["id"]:
-                raise ApiError(403, "owner_only")
-            code = _new_code()
+            self._owner_only(me)
+            waiting = {m["id"] for m in self._members(me["code"]) if not m["joined"]}
+            for member in waiting:
+                mine = [a[1:] for a in body.get("answers", [])[:MAX_ANSWERS]
+                        if isinstance(a, list) and len(a) == 3 and a[0] == member]
+                self._store({"id": member, "code": me["code"]}, mine)
+        return {}
+
+    def _owner_only(self, me):
+        if self.one("SELECT owner FROM groups WHERE code = ?", me["code"])[0] != me["id"]:
+            raise ApiError(403, "owner_only")
+
+    def _sealed_only(self, me):
+        if self.readable(me["code"]):
+            raise ApiError(409, "not_sealed_yet")
+
+    def _other(self, me, body, joined=None):
+        """Somebody else in the group."""
+        member = body.get("member")
+        row = type(member) is int and member != me["id"] and self.one(
+            "SELECT * FROM members WHERE id = ? AND group_code = ?", member, me["code"])
+        if not row or joined and not row["joined"]:
+            raise ApiError(404, "unknown_member")
+        return row
+
+    def invite(self, me, body):
+        """join: for somebody new, or a new one for somebody in the group. device, recovery: for
+        more phones of one's own. The newest of a kind replaces the one before.
+
+        A new link for somebody who has joined lets its user in as them, so only the owner makes
+        those. Somebody who may invite can only add people, and renew what they made themselves."""
+        _current(body)
+        kind, proof, lock = body.get("kind"), body.get("proof"), _sealed(body.get("lock"))
+        if kind not in ("join", "device", "recovery") or not _is_proof(proof):
+            raise ApiError(400, "bad_invitation")
+        with self.lock, self.db:
+            self._sealed_only(me)
+            owner = self.one("SELECT owner FROM groups WHERE code = ?", me["code"])[0] == me["id"]
+            if kind != "join":
+                member = me["id"]
+            elif body.get("member") is not None:
+                other = self._other(me, body)
+                if not owner and (other["joined"] or other["invited_by"] != me["id"]
+                                  or not me["may_invite"]):
+                    raise ApiError(403, "owner_only")
+                member = other["id"]
+            else:
+                if not owner and not me["may_invite"]:
+                    raise ApiError(403, "owner_only")
+                member = self._add_member(me["code"], _sealed(body.get("nickname")), me["id"],
+                                          owner and body.get("may_invite") is True)
+            lasts = INVITATIONS[kind]
+            self.db.execute("INSERT OR REPLACE INTO invitations VALUES(?, ?, ?, ?, ?, ?, ?)",
+                            (_hash(proof), member, kind, lock, me["id"],
+                             lasts and int(time.time()) + lasts, me["token_hash"]))
+        return {"member": member}
+
+    def _invitation(self, body):
+        _current(body)
+        proof = body.get("proof")
+        row = _is_proof(proof) and self.one(
+            "SELECT i.*, m.nickname, m.group_code FROM invitations i JOIN members m"
+            " ON m.id = i.member_id WHERE proof_hash = ? AND (expires IS NULL OR expires > ?)",
+            _hash(proof), int(time.time()))
+        if not row:
+            raise ApiError(404, "bad_invitation")  # never was, used, replaced or too old: no telling
+        return row
+
+    def invitation(self, body):
+        """What the phone needs to tell who is invited by whom. Doesn't use the invitation."""
+        row = self._invitation(body)
+        by = self.one("SELECT nickname FROM members WHERE id = ?", row["made_by"])
+        return {"kind": row["kind"], "lock": row["lock"], "member": row["member_id"],
+                "nickname": row["nickname"], "by": by and by["nickname"]}
+
+    def accept(self, body):
+        device = _sealed(body.get("device"))
+        with self.lock, self.db:
+            row = self._invitation(body)
+            # A recovery code works until there is a new one: if the reply got lost, it would be gone
+            if row["kind"] != "recovery":
+                self.db.execute("DELETE FROM invitations WHERE proof_hash = ?", (row["proof_hash"],))
+            self.db.execute("UPDATE members SET joined = coalesce(joined, ?) WHERE id = ?",
+                            (int(time.time()), row["member_id"]))
+            return self._login(row["member_id"], device), {}
+
+    def change_member(self, me, body):
+        """By the owner: another name, the right to invite, or handing over the group."""
+        _current(body)
+        with self.lock, self.db:
+            self._owner_only(me)
+            self._sealed_only(me)
+            other = self._other(me, body, joined=body.get("owner") is True)
+            if "nickname" in body:
+                self.db.execute("UPDATE members SET nickname = ? WHERE id = ?",
+                                (_sealed(body["nickname"]), other["id"]))
+            if "may_invite" in body:
+                self.db.execute("UPDATE members SET may_invite = ? WHERE id = ?",
+                                (body["may_invite"] is True, other["id"]))
+                if body["may_invite"] is not True:
+                    self._may_not_invite(other["id"])
+            if body.get("owner") is True:
+                self.db.execute("UPDATE groups SET owner = ? WHERE code = ?",
+                                (other["id"], me["code"]))
+                self._may_not_invite(me["id"])
+        return {}
+
+    def remove(self, me, body):
+        """Takes somebody out of the group, with their answers, phones and invitations. Those who
+        may invite can take back what they made themselves and nobody has used."""
+        _current(body)
+        with self.lock, self.db:
+            other = self._other(me, body)
+            if other["joined"] or other["invited_by"] != me["id"]:
+                self._owner_only(me)
+            self._end("removed", "member_id = ?", other["id"])
+            self._may_not_invite(other["id"])
+            self.db.execute("DELETE FROM members WHERE id = ?", (other["id"],))
+        return {}
+
+    def log_out(self, me, body):
+        """One of one's own phones, or all but this one."""
+        _current(body)
+        with self.lock, self.db:
+            if body.get("device") == "others":
+                self._end("logged_out", "member_id = ? AND token_hash <> ?", me["id"], me["token_hash"])
+            else:
+                self._end("logged_out", "member_id = ? AND substr(token_hash, 1, 16) = ?"
+                          " AND token_hash <> ?", me["id"], str(body.get("device")), me["token_hash"])
+        return {}
+
+    def readable(self, code):
+        """Whether the group is from before protocol 2 and hasn't been sealed yet."""
+        return bool(self.one("SELECT 1 FROM groups WHERE code = ? AND NOT sealed", code))
+
+    def seal(self, me, body):
+        """Replaces everything readable in a group from before protocol 2 with what the owner's
+        phone has sealed, in one go. Refused unless it has every member and every answer there is,
+        so nothing can get lost; answers of its own the server hasn't seen may come along."""
+        _current(body)
+        now, device = int(time.time() * 1000), _sealed(body.get("device"))
+        settings = _settings(body.get("settings"), ("group", "owner"), now)
+        members = body.get("members") if isinstance(body.get("members"), list) else []
+        answers = body.get("answers") if isinstance(body.get("answers"), list) else []
+        people = {m.get("id"): (_sealed(m.get("nickname")), _settings(m.get("settings"), ("member",), now))
+                  for m in members if isinstance(m, dict) and type(m.get("id")) is int}
+        found = {(a[0], a[1]): _sealed(a[2]) for a in answers
+                 if isinstance(a, list) and len(a) == 3 and type(a[0]) is int and _is_id(a[1])}
+        with self.lock, self.db:
+            self._owner_only(me)
+            if not self.readable(me["code"]):
+                raise ApiError(409, "already_sealed")
+            known = {(r["member_id"], r["id"]) for r in self.all(
+                "SELECT member_id, id FROM log WHERE group_code = ?", me["code"])}
+            if known - found.keys() or {m["id"] for m in self._members(me["code"])} != people.keys():
+                raise ApiError(409, "not_everything")
+            self.db.executemany("UPDATE log SET data = ? WHERE member_id = ? AND id = ?",
+                                [(found[key], *key) for key in known])
+            self.db.executemany(
+                "INSERT INTO log(group_code, member_id, id, data) VALUES(?, ?, ?, ?)",
+                [(me["code"], *key, data) for key, data in found.items()
+                 if key not in known and key[0] == me["id"]])
+            self.db.executemany("UPDATE members SET nickname = ?, settings = ? WHERE id = ?",
+                                [(name, _dump(chosen), key) for key, (name, chosen) in people.items()])
+            self.db.execute("UPDATE sessions SET device = ? WHERE token_hash = ?",
+                            (device, me["token_hash"]))
+            # the old group code may be known to others, and is no use any more
+            new = _new_code()
             self.db.execute("PRAGMA defer_foreign_keys = ON")
-            self.db.execute("UPDATE groups SET code = ? WHERE code = ?", (code, me["code"]))
+            self.db.execute("UPDATE groups SET settings = ?, sealed = 1, code = ? WHERE code = ?",
+                            (_dump(settings), new, me["code"]))
             for table in ("members", "log"):
                 self.db.execute(f"UPDATE {table} SET group_code = ? WHERE group_code = ?",
-                                (code, me["code"]))
-        return {"code": code}
-
-    def lookup(self, body):
-        code = "".join(c for c in str(body.get("code", "")).upper() if c.isalnum())
-        if not self.one("SELECT 1 FROM groups WHERE code = ?", code):
-            raise ApiError(404, "unknown_code")
-        return {"code": code, "members": [{"id": m["id"], "nickname": m["nickname"]}
-                                          for m in self._members(code)]}
+                                (new, me["code"]))
+        with self.lock:  # readable text may be left in unused parts of the file, and in the latest changes
+            try:
+                self.db.execute("VACUUM")
+                self.db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchall()
+            except sqlite3.Error:  # the group is sealed all the same, and the phone must be told
+                log.exception("the database could not be rewritten")
+        log.info("a group from before the encryption is sealed now")
+        return {}
 
     # for the administrator
 
@@ -481,16 +716,14 @@ class App:
             self._set_message(body["message"])
         self.tidy()
         with self.lock:
-            answers = dict(self.all("SELECT member_id, count(DISTINCT name) FROM log GROUP BY 1"))
+            answers = dict(self.all("SELECT member_id, count(*) FROM log GROUP BY 1"))
             pages, size = self.one("PRAGMA page_count")[0], self.one("PRAGMA page_size")[0]
-            groups = [{"id": _hash(g["code"]), "code": g["code"][:2] + "••••••",
+            groups = [{"code": g["code"], "sealed": bool(g["sealed"]),
                        "created": g["created"], "used": g["used"],
-                       "members": [{"nickname": m["nickname"], "answers": answers.get(m["id"], 0)}
-                                   for m in self._members(g["code"])]}
+                       "answers": [answers.get(m["id"], 0) for m in self._members(g["code"])]}
                       for g in self.all("SELECT * FROM groups ORDER BY used DESC, created DESC")]
         return {"groups": groups, "bytes": pages * size, "names": len(self.names.genders),
-                "deleted": [{"id": f.stem, "at": int(f.stat().st_mtime),
-                             "members": [m["nickname"] for m in _load(f)["members"]]}
+                "deleted": [{"id": f.stem, "at": int(f.stat().st_mtime), **_summary(_load(f))}
                             for f in sorted(self.deleted.glob("*.json"), reverse=True)],
                 "days": REGRET // 86400, "message": self.message}
 
@@ -526,9 +759,8 @@ class App:
     def _delete_group(self, key):
         """Into a file first. The phones keep their answers, and can start a new group with them."""
         with self.lock, self.db:
-            code = next((g["code"] for g in self.all("SELECT code FROM groups")
-                         if _hash(g["code"]) == key), None)
-            if not code:
+            code = key if isinstance(key, str) else ""
+            if not self.one("SELECT 1 FROM groups WHERE code = ?", code):
                 raise ApiError(404, "unknown_group")
             kept = {"version": len(STEPS)} | {table: [dict(r) for r in self.all(sql, code)]
                                               for table, sql in KEPT.items()}
@@ -549,12 +781,17 @@ class App:
         if not file:
             raise ApiError(404, "unknown_group")
         kept = _load(file)
-        if kept["version"] != len(STEPS):
+        if kept["version"] == 1:  # what _step_2 does
+            for member in kept["members"]:
+                member["joined"] = member["created"]
+            for row in kept["log"]:
+                row["data"] = _dump([row.pop("name"), row.pop("vote"), row.pop("at")])
+        elif kept["version"] != len(STEPS):
             raise ApiError(409, "other_version")
         with self.lock, self.db:
             self.db.execute("PRAGMA defer_foreign_keys = ON")
             for table in KEPT:  # numbers are never used twice, so they are still free
-                for row in kept[table]:
+                for row in kept.get(table, ()):
                     self.db.execute(f"INSERT INTO {table}({', '.join(row)})"
                                     f" VALUES({', '.join('?' * len(row))})", tuple(row.values()))
             self.db.execute("UPDATE groups SET used = ? WHERE code = ?",
@@ -565,41 +802,42 @@ class App:
     def _members(self, code):
         return self.all("SELECT * FROM members WHERE group_code = ? ORDER BY id", code)
 
-    def join(self, body):
-        """Join as someone new, or as an existing member (new phone, or the installed app, which
-        on iPhone doesn't share cookies with Safari). Whoever has the code is trusted."""
+    def leave(self, me, body):
+        """Deletes the member and their answers, and the group with its last member. An owner says
+        who takes over; otherwise it is whoever has been in the group longest."""
         with self.lock, self.db:
-            group = self.lookup(body)
-            if body.get("member_id") is not None:
-                if body["member_id"] not in [m["id"] for m in group["members"]]:
-                    raise ApiError(404, "unknown_member")
-                return self._login(body["member_id"])
-            nickname = _nickname(body)
-            if nickname.lower() in [m["nickname"].lower() for m in group["members"]]:
-                raise ApiError(409, "nickname_taken")
-            if len(group["members"]) >= MAX_MEMBERS:
-                raise ApiError(409, "group_full")
-            return self._login(self._add_member(group["code"], nickname))
-
-    def leave(self, me):
-        """Deletes the member and their answers, and the group with its last member. The filters
-        pass to whoever has been in the group longest."""
-        with self.lock, self.db:
+            heir = body.get("owner")
+            self._end("removed", "member_id = ?", me["id"])
+            self._may_not_invite(me["id"])
             self.db.execute("DELETE FROM members WHERE id = ?", (me["id"],))
-            left = self._members(me["code"])
+            left = sorted((m["joined"], m["id"]) for m in self._members(me["code"]) if m["joined"])
             if not left:
                 self.db.execute("DELETE FROM groups WHERE code = ?", (me["code"],))
             else:
+                heir = heir if heir in [m for _, m in left] else left[0][1]
                 self.db.execute("UPDATE groups SET owner = ? WHERE code = ? AND owner = ?",
-                                (left[0]["id"], me["code"], me["id"]))
+                                (heir, me["code"], me["id"]))
 
     def state(self, me):
         group = self.one("SELECT * FROM groups WHERE code = ?", me["code"])
-        return {"code": group["code"], "owner": group["owner"],
+        now = int(time.time())
+        waiting = {(i["member_id"], i["kind"]): i for i in self.all(
+            "SELECT i.* FROM invitations i JOIN members m ON m.id = i.member_id"
+            " WHERE m.group_code = ? AND (expires IS NULL OR expires > ?)", me["code"], now)}
+        return {"code": group["code"], "owner": group["owner"], "sealed": bool(group["sealed"]),
                 "settings": json.loads(group["settings"]),
                 "members": [{"id": m["id"], "nickname": m["nickname"],
-                             "settings": json.loads(m["settings"])}
-                            for m in self._members(me["code"])]}
+                             "settings": json.loads(m["settings"]), "joined": m["joined"],
+                             "may_invite": bool(m["may_invite"]), "invited_by": m["invited_by"],
+                             "until": waiting[m["id"], "join"]["expires"]
+                             if (m["id"], "join") in waiting else None}
+                            for m in self._members(me["code"])],
+                # only about oneself
+                "recovery": (me["id"], "recovery") in waiting,
+                "devices": [{"id": d["token_hash"][:16], "device": d["device"], "created": d["created"],
+                             "used": d["used"], "this": d["token_hash"] == me["token_hash"]}
+                            for d in self.all("SELECT * FROM sessions WHERE member_id = ? ORDER BY rowid",
+                                              me["id"])]}
 
     # synchronising
 
@@ -609,26 +847,31 @@ class App:
         in   v        protocol version
              since, last   how far the phone got: the rev and the id of the last answer it was sent
              state    the digest of the group's state it has
-             answers  [[id, name, vote, at in ms], ...]: may be sent twice, the id tells
-             set      {setting: [value, at], ...}
+             answers  [[id, sealed [name, vote, at in ms]], ...]: may be sent twice, the id tells
+             set      {setting: [sealed value, at], ...}
         out  rev, last, more   where to go on from, and whether to do so at once
              reset    the server doesn't know that place, because it lost data: the phone starts
                       over and sends all its own answers again
-             changes  [[id, member, name, vote, at], ...]
-             state, digest   the group, its settings and members, if it changed
+             changes  [[id, member, sealed answer], ...]
+             state, digest   the group, its settings and members, and one's own phones, if changed
+             In a group from before protocol 2 nothing is sealed yet: then state.sealed is false,
+             what comes out is readable, and nothing is taken in until a phone has sealed it
              data     version of the names; now: the time here
              message  from the administrator to everyone: {id, at, da, en}, one language may be
                       missing; null when there is none
         """
-        if type(body.get("v")) is not int or body["v"] < OLDEST:
-            raise ApiError(426, "update")
+        _current(body)
         self.throttle(f"sync {me['id']}", 300, 60)
         now = int(time.time() * 1000)
         with self.lock, self.db:
-            sent = self._store(me, body.get("answers"), now)
-            self._set(me, body.get("set"), now)
+            sent = set()
+            if not self.readable(me["code"]):
+                sent = self._store(me, body.get("answers"))
+                self._set(me, body.get("set"), now)
             self.db.execute("UPDATE groups SET used = ? WHERE code = ? AND used < ?",
                             (now // 1000, me["code"], now // 1000 - 86400))
+            self.db.execute("UPDATE sessions SET used = ? WHERE token_hash = ? AND used < ?",
+                            (now // 1000, me["token_hash"], now // 1000 - 86400))
             since = _number(body.get("since"), 2**60) or 0
             reset = since > 0 and not self.one(
                 "SELECT 1 FROM log WHERE rev = ? AND id = ? AND group_code = ?",
@@ -642,35 +885,23 @@ class App:
                 "reset": reset, "more": len(rows) == MAX_CHANGES,
                 "rev": rows[-1]["rev"] if rows else 0 if reset else since,
                 "last": rows[-1]["id"] if rows else None if reset else body.get("last"),
-                "changes": [[r["id"], r["member_id"], r["name"], r["vote"], r["at"]] for r in rows
+                "changes": [[r["id"], r["member_id"], r["data"]] for r in rows
                             if r["member_id"] != me["id"] or r["id"] not in sent],
                 "digest": digest, **({} if digest == body.get("state") else {"state": state})}
 
-    def _store(self, me, answers, now):
+    def _store(self, me, answers):
         """Adds answers to the log and returns their ids. What makes no sense is left out."""
-        ids, touched = set(), set()
+        ids, added = set(), 0
         for item in answers[:MAX_ANSWERS] if isinstance(answers, list) else ():
-            if not (isinstance(item, list) and len(item) == 4):
+            if not (isinstance(item, list) and len(item) == 2 and _is_id(item[0])
+                    and _is_sealed(item[1])):
                 continue
-            key, name, vote, at = item
-            if not (isinstance(key, str) and re.fullmatch(r"[\w-]{8,40}", key, re.A)
-                    and name in self.names and (vote is None or isinstance(vote, str))
-                    and vote in VOTES and type(at) is int):
-                continue
-            ids.add(key)
-            added = self.db.execute(
-                "INSERT OR IGNORE INTO log(group_code, member_id, id, name, vote, at)"
-                " VALUES(?, ?, ?, ?, ?, ?)",
-                (me["code"], me["id"], key, name, vote, max(0, min(at, now)))).rowcount
-            if added:
-                touched.add(name)
-        for name in touched:
-            self.db.execute(
-                "DELETE FROM log WHERE member_id = ? AND name = ? AND rev NOT IN (SELECT rev"
-                " FROM log WHERE member_id = ? AND name = ? ORDER BY at DESC, id DESC LIMIT ?)",
-                (me["id"], name, me["id"], name, MAX_HISTORY))
-        if touched and self.one("SELECT count(*) FROM log WHERE member_id = ?",
-                                me["id"])[0] > MAX_LOG:
+            ids.add(item[0])
+            added += self.db.execute(
+                "INSERT OR IGNORE INTO log(group_code, member_id, id, data) VALUES(?, ?, ?, ?)",
+                (me["code"], me["id"], *item)).rowcount
+        if added and self.one("SELECT count(*) FROM log WHERE member_id = ?",
+                              me["id"])[0] > MAX_LOG:
             raise ApiError(507, "full")  # and nothing of this request is kept
         return ids
 
@@ -679,17 +910,11 @@ class App:
             return
         group = self.one("SELECT * FROM groups WHERE code = ?", me["code"])
         stored = {"group": json.loads(group["settings"]), "member": json.loads(me["settings"])}
-        for key, pair in wanted.items():
-            if key not in SETTINGS or not (isinstance(pair, list) and len(pair) == 2
-                                           and type(pair[1]) is int):
-                continue
-            whose, clean = SETTINGS[key]
-            value, at = clean(pair[0]), min(pair[1], now)
-            if value is None or whose == "owner" and group["owner"] != me["id"]:
-                continue
-            place = stored["member" if whose == "member" else "group"]
-            if at >= place.get(key, (None, 0))[1]:
-                place[key] = [value, at]
+        whose = ("group", "member", *(["owner"] if group["owner"] == me["id"] else []))
+        for key, pair in _settings(wanted, whose, now).items():
+            place = stored["member" if SETTINGS[key][0] == "member" else "group"]
+            if pair[1] >= place.get(key, (None, 0))[1]:
+                place[key] = pair
         self.db.execute("UPDATE groups SET settings = ? WHERE code = ?",
                         (_dump(stored["group"]), me["code"]))
         self.db.execute("UPDATE members SET settings = ? WHERE id = ?",
@@ -704,19 +929,52 @@ def _hash(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def _nickname(body):
-    value = body.get("nickname")
-    value = " ".join(value.split()) if isinstance(value, str) else ""
-    if not 1 <= len(value) <= 30:
-        raise ApiError(400, "bad_nickname")
+def _is_sealed_group(kept):
+    return bool(kept["groups"][0].get("sealed"))
+
+
+def _summary(kept):
+    return {"code": kept["groups"][0]["code"], "members": len(kept["members"])}
+
+
+def _current(body):
+    if type(body.get("v")) is not int or body["v"] < OLDEST:
+        raise ApiError(426, "update")
+
+
+def _is_id(value):
+    return isinstance(value, str) and bool(re.fullmatch(r"[\w-]{8,40}", value, re.A))
+
+
+def _is_sealed(value, most=MAX_SEALED):
+    """Looks like something sealed: 12 bytes to start from, 16 to check it by, and some content."""
+    return isinstance(value, str) and 40 <= len(value) <= most \
+        and bool(re.fullmatch(r"[\w-]+", value, re.A))
+
+
+def _sealed(value):
+    if not _is_sealed(value):
+        raise ApiError(400, "not_sealed")
     return value
 
 
-def _choice(body, key, options):
-    value = body.get(key)
-    if not isinstance(value, str) or value not in options:
-        raise ApiError(400, f"bad_{key}")
-    return value
+def _settings(wanted, whose, now):
+    """Those that may be set and are sealed."""
+    return {key: [pair[0], min(pair[1], now)]
+            for key, pair in (wanted.items() if isinstance(wanted, dict) else ())
+            if key in SETTINGS and SETTINGS[key][0] in whose
+            and isinstance(pair, list) and len(pair) == 2 and type(pair[1]) is int
+            and _is_sealed(pair[0], SETTINGS[key][1])}
+
+
+def _is_proof(value):
+    """32 bytes, which only somebody with the secret of an invitation can work out."""
+    return isinstance(value, str) and bool(re.fullmatch(r"[\w-]{43}", value, re.A))
+
+
+def _new_code():
+    """The number of a group. It opens nothing."""
+    return "".join(secrets.choice(CODE_ALPHABET) for _ in range(8))
 
 
 # ---------- HTTP ----------
@@ -757,7 +1015,8 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", ""))
         except ValueError:
             length = -1
-        if not 0 <= length <= MAX_BODY:
+        path = self.path.split("?", 1)[0]
+        if not 0 <= length <= (MAX_SEALING if path == "/api/seal" and self.may_seal() else MAX_BODY):
             self.close_connection = True
             return self.reply(413, {"error": "bad_length"})
         raw = self.rfile.read(length)
@@ -773,13 +1032,19 @@ class Handler(BaseHTTPRequestHandler):
         app = self.app
         self.api({
             "/api/create": lambda: self.start_session(app.create, body),
-            "/api/lookup": lambda: (app.throttle(self.client()), app.lookup(body))[1],
-            "/api/join": lambda: self.start_session(app.join, body),
-            "/api/code": lambda: app.new_code(self.me()),
-            "/api/leave": lambda: (app.leave(self.me()), self.set_cookie("", 0), {})[2],
-            "/api/sync": lambda: app.sync(self.me(), body),
+            "/api/invitation": lambda: (app.throttle(self.client()), app.invitation(body))[1],
+            **dict.fromkeys(("/api/lookup", "/api/join"), lambda: _current({})),  # protocol 1
+            "/api/accept": lambda: self.start_session(app.accept, body),
+            "/api/invite": lambda: self.as_member(app.invite, body),
+            "/api/member": lambda: self.as_member(app.change_member, body),
+            "/api/bring": lambda: self.as_member(app.bring, body),
+            "/api/logout": lambda: self.as_member(app.log_out, body),
+            "/api/remove": lambda: self.as_member(app.remove, body),
+            "/api/seal": lambda: self.as_member(app.seal, body),
+            "/api/leave": lambda: (self.as_member(app.leave, body), self.set_cookie("", 0), {})[2],
+            "/api/sync": lambda: self.as_member(app.sync, body),
             **({"/admin/api": lambda: app.admin(body, self.client())} if app.admin_password else {}),
-        }.get(self.path.split("?", 1)[0]))
+        }.get(path))
 
     def api(self, action):
         if not action:
@@ -803,11 +1068,26 @@ class Handler(BaseHTTPRequestHandler):
     def me(self):
         return self.app.member(self.token())
 
+    def as_member(self, action, body):
+        """In one go, so that nobody is removed between the check and the action."""
+        with self.app.lock:
+            me = self.me()
+            # another tab of the browser has gone to another group, and this one doesn't know yet
+            if body.get("me") not in (None, me["id"]):
+                raise ApiError(409, "other_session")
+            return action(me, body)
+
+    def may_seal(self):
+        try:
+            return self.app.readable(self.me()["code"])
+        except ApiError:
+            return False
+
     def start_session(self, action, body):
         self.app.throttle(self.client())
-        token = action(body)
+        token, more = action(body)
         self.set_cookie(token, 400 * 24 * 3600)
-        return {"me": self.app.member(token)["id"]}
+        return {"me": self.app.member(token)["id"], **more}
 
     def set_cookie(self, value, age):
         https = self.trust_proxy and self.headers.get("X-Forwarded-Proto") == "https"
@@ -858,10 +1138,6 @@ class Handler(BaseHTTPRequestHandler):
 
     def log_message(self, fmt, *args):
         log.debug(fmt, *args)
-
-
-def _new_code():
-    return "".join(secrets.choice(CODE_ALPHABET) for _ in range(8))
 
 
 def _build():

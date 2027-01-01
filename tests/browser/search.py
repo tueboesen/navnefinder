@@ -7,8 +7,7 @@ with sync_playwright() as p:
     b=chrome(p)
     make=lambda **k:phone(b,**k)
     a=make(locale='da-DK');a.goto(U);a.click('text=Start en gruppe');a.click('button:text-is("Drengenavn")');a.fill('input[type=text]','Ann');a.click('text=Start en gruppe');through(a)
-    code=a.evaluate("import('/store.js').then(s=>s.me().code)")
-    z=make(locale='en-GB',color_scheme='dark');z.goto(U+'#join='+code);z.click('text=I am new');z.fill('input','Ben');z.click('button:text-is("Join")');z.wait_for_selector('.card')
+    z=make(locale='en-GB',color_scheme='dark');join(z,a)
     shown=lambda g:g.locator('.found .n [lang]').all_inner_texts()
     until_page=until
     def until(f,m): until_page(f,m,a)
