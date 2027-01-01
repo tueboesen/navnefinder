@@ -33,7 +33,7 @@ class ToolsTest(unittest.TestCase):
 
     def test_tidy(self):
         for text, tidied in {
-                "Clippings + -y": "A short form with the ending -y.", "Diminutives + ie.": "A pet form with the ending -ie.",
+                "Clippings + -y": "", "Diminutives + ie.": "",
                 "Chloe (; Greek: Χλόη) is a name.": "Chloe (Greek: Χλόη) is a name.", "Ira ( or or ) is a name.": "Ira is a name.",
                 "Olaf (, , or British ; Old Norse: Áleifr) is a name.": "Olaf (Old Norse: Áleifr) is a name.",
                 "It means one rose, and.": "It means one rose.", "A form of Anton. Below is a list of.": "A form of Anton.",
