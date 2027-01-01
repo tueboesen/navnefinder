@@ -1,22 +1,23 @@
 # Navnefinder
 
 **Find a baby name together.** Everyone in the group gets the approved Danish first names one at a time and answers yes, maybe or no.
-When everybody says yes, it's a match. In Danish and English.
+When everybody says yes, it's a match.
 
 ![A name to answer, where Freja comes from, how many have been given the name, and how far the group is](docs/screenshots.png)
 
 ## How it works
 
 1. **Start a group** and choose whether you are looking for a boy's name, a girl's name or both.
-2. **Invite the others** with a personal link each.
-3. **Answer names** whenever you have a minute. A no removes the name for everyone, and names the others liked come to you sooner.
-4. **See your matches**, and how far you have come.
+2. **Set the filters**, so you skip the names you wouldn't choose anyway. You can change them at any time.
+3. **Invite the others** with a personal link each.
+4. **Answer names** whenever you have a minute. A no removes the name for everyone, and names the others liked come to you sooner.
+5. **See your matches**, and how far you have come.
 
 ## Highlights
 
-- **All 52,000 approved names**, and what we know about them: where they come from, famous people with the name, how many babies were given it each
+- **All 52,000 approved Danish names**, and what we know about them: where they come from, famous people with the name, how many babies were given it each
   year since 1985, and how many people have it today.
-- **Filters** to skip what you wouldn't choose anyway: rare names, the most popular, long ones, or rules you make yourselves.
+- **Filters** for rare names, the most popular, long ones, or rules you make yourselves.
 - **Private.** Your answers are encrypted on your phones, and the server can't read them. No accounts, no ads and no tracking.
 - **Works offline**, and synchronises when there is a connection.
 - **Yours to keep.** Save the whole group to a file at any time, and go on with it on another server.
