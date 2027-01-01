@@ -37,8 +37,12 @@ That says the app is the source code you have. Whether the source code is good, 
 Android only installs an update if it is signed with the same key as the app you have. So it is the first installation that matters.
 `verify.sh` shows the SHA-256 fingerprint of the key, and so does `apksigner verify --print-certs navnefinder.apk`.
 
-**There is no released version yet.** Its fingerprint will be here. Test versions ("Navnefinder test") are signed with another key and
-aren't for anyone but those who test.
+Released versions are signed with the key that has this fingerprint:
+
+    9a6663492cda46c9a8eb9dd9fe7cddbf3787fdcf7028d3428255da3639b25327
+
+If yours shows another, it isn't from us. **There is no released version yet.** Test versions ("Navnefinder test") are signed with
+another key and aren't for anyone but those who test.
 
 ## How it is made the same every time
 
