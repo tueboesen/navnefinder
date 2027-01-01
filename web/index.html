@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Navnefinder</title>
+<meta name="description" content="Find et navn til barnet sammen, blandt alle godkendte danske fornavne.">
+<meta name="theme-color" content="#dfe9ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14232d" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main id="main"></main>
+<div id="message" role="status" hidden></div>
+<div id="update" role="status" hidden></div>
+<nav id="nav" hidden></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>Navnefinder kræver JavaScript.</noscript>
+<script src="/app.js" type="module"></script>
+</body>
+</html>

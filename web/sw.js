@@ -1,0 +1,18 @@
+// Copyright (C) 2026-2027 Tue Boesen. SPDX-License-Identifier: AGPL-3.0-or-later
+// The app itself is kept on the phone and opens from there, with or without a connection. A new
+// version is fetched whole in the background and used from the next time the app opens. Names,
+// answers and settings are not here but in the phone's database (store.js), and stay as they are.
+const CACHE = 'faellesnavn-__BUILD__';
+const SHELL = ['/', '/app.js', '/logic.js', '/store.js', '/style.css', '/icon.svg', '/icon-192.png', '/manifest.webmanifest'];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((path) => new Request(path, { cache: 'reload' })))).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin || !SHELL.includes(url.pathname)) return;
+  e.respondWith(caches.open(CACHE).then((c) => c.match(url.pathname)).then((kept) => kept || fetch(e.request)));
+});

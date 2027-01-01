@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" fill="#1d4257"/>
+<g transform="rotate(-8 256 256)">
+<rect x="76" y="166" width="360" height="180" rx="6" fill="#fff"/>
+<path d="M98 180v152M414 180v152" stroke="#b3232f" stroke-width="7" stroke-dasharray="16 11" fill="none"/>
+<text x="256" y="304" text-anchor="middle" font-family="Georgia,'Noto Serif',serif" font-weight="700" font-size="140" fill="#b3232f">Fn</text>
+</g>
+</svg>

@@ -1,0 +1,1544 @@
+// Copyright (C) 2026-2027 Tue Boesen. SPDX-License-Identifier: AGPL-3.0-or-later
+import { STANDARD, newGroup } from './logic.js';
+import * as store from './store.js';
+
+const { api } = store;
+const TEXT = {
+  da: {
+    app: 'Navnefinder', tagline: 'Find et navn til barnet sammen. Stryg jer igennem de godkendte danske fornavne, og se, hvilke I begge kan lide.', how: 'I svarer ja, måske eller nej hver for sig. Når alle siger ja, er I enige. Ét nej fjerner navnet for alle.',
+    nickname: 'Dit navn', gender: 'Hvad leder I efter?', boy: 'Drengenavn', girl: 'Pigenavn', both: 'Begge',
+    start: 'Start en gruppe', have_code: 'Jeg har en gruppekode', code: 'Gruppekode', find: 'Find gruppen',
+    back: 'Tilbage', who: 'Hvem er du?', i_am: 'Jeg er {name}', new_here: 'Jeg er ny i gruppen', joined_before: 'Jeg er allerede med i gruppen', which: 'Hvem af dem er du?', which_hint: 'Så fortsætter du, hvor du slap, med alle dine svar.', join: 'Deltag',
+    invited: 'Du er inviteret til at finde navn sammen med {names}.',
+    swipe: 'Navne', search: 'Søg', lists: 'Status', filters: 'Regler', settings: 'Indstillinger',
+    no: 'Nej', maybe: 'Måske', yes: 'Ja', undo: 'Fortryd', left: 'Navne tilbage: {n}',
+    unisex: 'Unisex', latest: '{n} børn i {year}', latest_low: 'under 3 børn i {year}', total: '{n} siden {year}', never: 'under 3 børn om året siden {year}', match: 'I er enige om {name}!', loading: 'Henter navne …',
+    empty: 'Ikke flere navne', empty_text: 'Løsn filtrene for at se flere navne, eller se under Status, hvad I er nået frem til.', empty_other: 'Du har svaret på alle de navne, filtrene viser. {name} kan løsne filtrene, hvis I vil se flere. Under Status kan du se, hvad I er nået frem til.',
+    edit_filters: 'Ret regler', invite_hint: 'Du er alene i gruppen. Invitér din partner, så I kan få fælles navne.',
+    matches: 'Alle siger ja', matches_none: 'Når alle i gruppen siger ja til et navn, står det her.',
+    possible: 'Ja eller måske fra alle', my_yes: 'Mine ja', my_maybe: 'Mine måske', wait_yes: 'Mine ja, venter på de andre', wait_maybe: 'Mine måske, venter på de andre', out: 'Valgt fra', out_hint: 'Ét nej er nok til at vælge et navn fra for alle.',
+    none: 'Ingen endnu.', waiting: 'Navne, andre kan lide, og som du ikke har svaret på endnu: {n}. Du kan se deres svar, når du selv har svaret.', me: 'Dig', withdrawn: 'trak svaret tilbage', close: 'Luk', change: 'Skift svar for {name}', no_answer: 'Intet svar',
+    show_all: 'Vis alle {n}',
+    order: 'Rækkefølge', random: 'Tilfældig', popular: 'Populære', smart: 'Smart', alphabet: 'Alfabetisk', order_alphabet: 'Fra A til Å. Navne, de andre kan lide, kommer, når det bliver deres tur.', alphabet_gaps: 'Der vil være huller i alfabetet: De navne, du ikke ser, har de andre fået, og du får dem, hvis de kan lide dem. I laver altså ikke dobbeltarbejde, selv om flere vælger alfabetisk.',
+    search_hint: 'Søg efter et navn', only_open: 'Kun navne uden svar', show_all_names: 'Vis alle navne', show_all_hint: 'Også dem, gruppens filtre skjuler.', found: 'Navne: {n}', nothing_found: 'Ingen navne passer til søgningen.', not_approved: '»{name}« er ikke på listen over godkendte fornavne. Det skal godkendes af Familieretshuset, før I kan bruge det.', approved_girl: '»{name}« er kun godkendt som pigenavn, og I leder efter drengenavne.', approved_boy: '»{name}« er kun godkendt som drengenavn, og I leder efter pigenavne.', hidden_name: '»{name}« findes, men er skjult af dine valg herover.', jump: 'Gå til bogstav', more: 'Vis flere',
+    order_random: 'Navnene kommer i tilfældig rækkefølge.', order_popular: 'Navnene kommer i tilfældig rækkefølge, men jo flere børn der har fået et navn i den valgte periode, jo større er chancen for, at det kommer snart. Sjældne navne dukker også op ind imellem.',
+    order_smart: 'Flest navne, der ligner dem, I har sagt ja og måske til: lyd, længde, popularitet og oprindelse. Bliver bedre, jo flere I svarer på. Nogle tilfældige navne er altid med.',
+    reveal: 'Hvornår kan I se hinandens svar?', reveal_after: 'Når man selv har svaret', reveal_after_hint: 'Så påvirker I ikke hinanden.',
+    reveal_always: 'Altid', reveal_always_hint: 'Også mens I vælger.', reveal_never: 'Aldrig', reveal_never_hint: 'Kun de navne, I er enige om.',
+    reveal_all: 'Gælder for alle i gruppen, og kun du kan ændre det.', reveal_other: 'Gælder for alle i gruppen, og {name} bestemmer det.', saved: 'Gemt', others: 'De andre kan lide',
+    info: 'Om {name}', t_origin: 'Oprindelse', t_popularity: 'Popularitet', t_answers: 'Svar',
+    no_origin: 'Vi har ingen oplysninger om navnets oprindelse.', form_of: 'Form af {name}', about_base: 'Om {name}', source_at: 'Kilde: {site}', only_english: 'Findes kun på engelsk.', retold: 'Kort gengivet på dansk.',
+    no_births: 'Færre end 3 børn om året har fået navnet siden {year}.', boys: 'Drenge', girls: 'Piger', under3: 'under 3',
+    table: 'Vis som tabel', year: 'År', drag_hint: 'Træk fingeren hen over grafen for at se hvert år.',
+    o_nordic: 'Nordisk', o_germanic: 'Germansk og engelsk', o_hebrew: 'Hebraisk', o_greek: 'Græsk', o_latin: 'Latin', o_romance: 'Fransk, italiensk, spansk', o_celtic: 'Keltisk', o_slavic: 'Slavisk', o_baltic: 'Finsk, baltisk, ungarsk', o_arabic: 'Arabisk', o_persian: 'Persisk og kurdisk', o_turkic: 'Tyrkisk', o_indian: 'Indisk', o_eastasian: 'Østasiatisk', o_african: 'Afrikansk', births_hint: 'Danmarks Statistik oplyser kun tal på 3 eller flere om året. Lavere tal tæller som 0.', show_n: 'Vis navne ({n})', show_none: 'Ingen navne passer',
+    p_year: 'I {year}', p_ten: 'Seneste 10 år', p_all: 'Siden {year}',
+    filter_title: 'Filtre', add_filter: 'Tilføj betingelse', 
+    nothing_inside: 'Tom parentes. Tilføj en betingelse.', add_group: 'Parentes', add_hint: 'En parentes samler flere betingelser til én, fx (kort og nordisk) eller (slutter på a).',
+    fit: 'Skal passe til', join_all: 'alle (og)', join_any: 'mindst ét (eller)', join_one: 'præcis ét', c_all: 'og', c_any: 'eller', c_one: 'eller, men kun én', only_one: 'præcis ét af', paren: 'Parentes',
+    wrap: 'Sæt i parentes', unwrap: 'Ophæv parentes', move: 'Flyt til …', outside: 'Yderst', formula: 'Samlet', too_many: 'Der er ikke plads til flere betingelser.',
+    own: 'Egne filtre',
+    progress: 'Hvor langt er I?', pool_all: 'Alle navne', pool_mine: 'Med filtre', p_agreed: 'Enige om', p_ruled_out: 'Valgt fra', p_partly: 'Mangler svar fra nogen', p_untouched: 'Ikke set endnu', settled: '{percent} afklaret: {done} af {total} navne', left_chart: 'Navne tilbage', forecast: 'Forventet', on_day: '{day}: {n} tilbage',
+    eta: 'I afklarer omkring {rate} navne om dagen. Med den fart er I igennem om {time}, omkring {date}.', eta_few: 'Når I har afklaret 20 navne, kan vi regne ud, hvornår I er færdige.', eta_idle: 'I har ikke afklaret navne den seneste uge, så vi kan ikke regne ud, hvornår I er færdige.', eta_done: 'I er igennem alle navnene!', eta_far: 'Med den fart tager det over 5 år. Filtre gør listen kortere.',
+    swiping: 'Du har {n} navne tilbage, cirka {time} foran skærmen med jeres fart på {pace} sekunder pr. navn.', u_minute: ['minut', 'minutter'], u_hour: ['time', 'timer'], u_day: ['dag', 'dage'], u_week: ['uge', 'uger'], u_month: ['måned', 'måneder'], u_year: ['år', 'år'],
+    must: 'Skal', must_not: 'Må ikke', not: 'IKKE', remove: 'Fjern betingelsen', alone: '{n} navne alene', not_filled: 'Ikke udfyldt', done: 'Færdig',
+    f_births: 'Antal børn', f_length: 'Længde', f_starts: 'Starter med', f_ends: 'Slutter på', f_contains: 'Indeholder', f_origin: 'Oprindelse', f_unisex: 'Unisexnavn', f_accents: 'Accenter og særlige bogstaver', f_double: 'Dobbeltnavn',
+    h_unisex: 'Godkendt til både drenge og piger.', h_accents: 'Andre bogstaver end a til å, fx é eller ü.', h_double: 'Med bindestreg eller mellemrum, fx Anne-Marie.', h_text: 'Skil flere muligheder med komma. Så er én af dem nok, fx a, el.', h_origin: 'Er flere valgt, er én af dem nok. Mange sjældne navne har ingen kendt oprindelse.',
+    span_1: 'I {year}', span_n: 'Seneste {n} år', span_all: 'Siden {year}', period: 'Periode', counted: 'Tæl børn', c_total: 'I alt', c_every: 'Hvert år', c_some: 'Mindst ét år',
+    ch_total: 'Alle årene lagt sammen.', ch_every: 'Tallet skal passe i hvert eneste af årene.', ch_some: 'Tallet skal passe i mindst ét af årene.',
+    least: 'Mindst', most: 'Højst', scale: 'Hvad er højt og lavt?', scale_intro: 'Det mest populære navn, nummer 10 og så videre, {period}:', scale_every: 'Tallet er navnets laveste år.', scale_some: 'Tallet er navnets højeste år.', scale_used: 'Kun {n} navne har et tal over 0.', nr: 'Nr. {rank}',
+    letters: 'Fra {min} til {max} bogstaver', letters_same: 'Præcis {min} bogstaver', from: 'Fra', to: 'Til',
+    s_between: '{min} til {max} børn', s_least: 'mindst {min} børn', s_most: 'højst {max} børn', s_total: 'i alt', s_every: 'hvert år', s_some: 'i mindst ét år', or: 'eller',
+    invite: 'Invitér', share: 'Del link', copied: 'Linket er kopieret', invite_text: 'Alle med koden kan være med, se gruppens navne og fortsætte som en af jer. Del den kun med dem, der skal være med.',
+    share_text: 'Vil du finde et navn sammen med mig?', members: 'I gruppen', voted: 'Vurderet: {n}', you: 'dig',
+    looking_for: 'Vi leder efter', looking_hint: 'Gælder for alle i gruppen, og alle kan ændre det.', language: 'Sprog', leave: 'Forlad gruppen',
+    leave_sure: 'Forlade gruppen? Dine svar bliver slettet både på telefonen og på serveren. Vil du beholde dem, så gem dem i en fil først.', leave_owner: 'Forlade gruppen? Dine svar bliver slettet både på telefonen og på serveren, og {name} bestemmer derefter filtrene. Vil du beholde dine svar, så gem dem i en fil først.', leave_last: 'Forlade gruppen? Du er den sidste, så hele gruppen og dine svar bliver slettet. Vil du beholde dem, så gem dem i en fil først.',
+    other_phone: 'Ny telefon? Skriv gruppekoden dér, og vælg dit navn. Så fortsætter du, hvor du slap.',
+    source: 'Navnene kommer fra Familieretshusets liste over godkendte fornavne. Dette er vores egen udgave, ikke den officielle liste.',
+    source_link: 'Se den officielle liste', source_date: 'Vores liste er sidst opdateret {date}.', source_top: 'Popularitet: Danmarks Statistik, navne til nyfødte. Oprindelse: Wikipedia og Wiktionary, forkortet', code_link: 'Kildekode (fri software, AGPL)',
+    own_new: 'Lav dit eget filter', own_edit: 'Ret filteret', edit_own: 'Ret {name}', own_none: 'Et filter samler dine egne betingelser, fx korte navne, der slutter på a.', own_name: 'Navn på filteret (kan udelades)', own_first: 'Hvad skal navnene opfylde?',
+    own_save: 'Gem filteret', delete_own: 'Slet filteret', delete_sure: 'Slette filteret?', gives: 'Filteret giver {n} navne alene.', hides: 'skjuler {n}', advanced: 'Avanceret', advanced_hint: 'Parenteser, »præcis ét af« og dine andre filtre som byggeklodser.',
+    std_rare: 'Skjul sjældne navne', std_rare_hint: 'Højst 3 børn i alt siden {first}', std_current: 'Kun navne i brug nu', std_current_hint: 'Mindst 3 børn i {latest}', std_common: 'Skjul de mest populære', std_common_hint: 'Over 100 børn i {latest}',
+    std_short: 'Kun korte navne', std_short_hint: 'Højst 5 bogstaver', std_nordic: 'Kun nordiske navne', std_nordic_hint: 'Navne med kendt nordisk oprindelse', std_double: 'Skjul dobbeltnavne', std_double_hint: 'Fx Anne-Marie',
+    std_accents: 'Skjul særlige bogstaver', std_accents_hint: 'Fx é, ü og ç', std_unisex: 'Skjul unisexnavne', std_unisex_hint: 'Godkendt til både drenge og piger',
+    g_babies: 'Antal børn', g_rank: 'Placering', g_babies_chart: 'Børn, der har fået navnet {name}, {first}-{latest}', g_rank_chart: 'Placering for navnet {name}, {first}-{latest}', g_babies_hint: 'Danmarks Statistik oplyser kun tal på 3 eller flere om året.', g_rank_hint: 'Nr. 1 er årets mest brugte navn. Drenge og piger tælles hver for sig. År med under 3 børn ligger nederst med prikker, for der kendes placeringen ikke.',
+    filters_alone: 'Filtrene bestemmer, hvilke navne der dukker op. De gælder også for dem, du inviterer, og kun du kan ændre dem. Du kan gøre det når som helst uden at miste svar.', filters_boss: 'Filtrene gælder for alle i gruppen, og kun du kan ændre dem. Du kan gøre det når som helst, uden at nogen mister svar.', filters_other: '{name} bestemmer filtrene, og de gælder for alle i gruppen. Rækkefølgen længere nede vælger du selv.', filters_start: 'Vælg, hvilke navne I vil se, eller gå bare videre uden filtre. De gælder også for dem, du inviterer. Du kan altid ændre dem her under Regler uden at miste svar.',
+    split: 'Rækkefølgen gælder kun for dig. I får først hver jeres del af navnene, så I ikke bruger tid på de samme. Undervejs får du også de navne, de andre kan lide, så I kan blive enige.', held: ' · {n} svar venter på forbindelse',
+    gone: 'Ikke længere godkendt', gone_hint: 'Navnet er taget af listen over godkendte navne. Jeres svar er gemt og tæller igen, hvis det kommer tilbage.', text_waits: 'Teksten hentes, når der er forbindelse.', news: 'Navnelisten er opdateret. Nye navne: {added}. Udgået: {removed}. Jeres svar er gemt.',
+    sync: 'Synkronisering', last_sync: 'Sidst synkroniseret', never_sync: 'aldrig', since_sync: 'Navne besvaret siden da', other_unsent: 'Filtre eller valg venter også på at blive sendt.',
+    often: 'Hvor ofte', every_0: 'Med det samme', every_1: 'Hvert minut', every_5: 'Hvert 5. minut', every_15: 'Hvert kvarter', after_names: 'Når jeg har svaret på {n} navne', every_60: 'Hver time', every_1440: 'Én gang om dagen', every_null: 'Kun når jeg trykker', only_wifi: 'Kun på wi-fi', often_hint: 'Det sker kun, mens appen er åben, eller når du åbner den. De andres svar hentes samtidig.', sync_hint: 'Alle svar gemmes først på telefonen, så de aldrig går tabt uden net.', sync_now: 'Synkronisér nu', syncing: 'Synkroniserer …', no_contact: 'Der er ingen forbindelse lige nu.', not_saved: 'Browseren kan ikke gemme på telefonen, så hold appen åben, til alt er sendt.',
+    lost: 'Serveren kender ikke længere denne telefon. Alle dine svar er stadig her. Gå ind i gruppen igen, eller start en ny, så følger de med.', lost_new: 'Start en ny gruppe med mine svar',
+    privacy: 'Privatliv', privacy_link: 'Sådan behandler vi dine oplysninger', unused: 'Når ingen har åbnet gruppen i 12 måneder, slettes den fra serveren med alle svar. Dine egne svar bliver på din telefon.', message_ok: 'OK',
+    backup: 'Sikkerhedskopi', password: 'Kodeord', password_hint: 'Det kræver et kodeord at starte en gruppe her. Har du en gruppekode, skal du ikke bruge det.',
+    new_code: 'Skift gruppekoden', new_code_hint: 'Brug det, hvis koden er havnet hos en, der ikke skal være med. I får en ny kode, og den gamle og links med den holder op med at virke. De, der allerede er med i gruppen, bliver.', next_n: 'Næste ({n} navne)', begin: 'Begynd at vælge navne', new_code_sure: 'Den gamle kode og links med den holder op med at virke. Telefoner, der allerede er med i gruppen, bliver. Fortsæt?',
+    e_need_password: 'Skriv kodeordet for at starte en gruppe.', e_wrong_password: 'Kodeordet er forkert.', e_owner_only: 'Det kan kun den, der bestemmer i gruppen.', backup_hint: 'Gem dine svar og gruppens filtre i en fil. Den kan indlæses igen her eller i en anden gruppe. Svar, du allerede har givet, går ikke tabt, og filtrene bruges kun, hvis gruppen er din og ingen har.', backup_save: 'Gem mine svar i en fil', backup_load: 'Indlæs svar fra en fil', restored: 'Svar indlæst: {n}',
+    e_bad_backup: 'Filen er ikke en kopi fra Navnefinder.', e_update: 'Der er en ny version af appen. Luk den helt, og åbn den igen. Dine svar er gemt.', e_too_many_filters: 'Der er ikke plads til flere filtre.', e_full: 'Serveren er fyldt. Dine svar er gemt på telefonen.', e_no_session: 'Serveren kender ikke længere denne telefon. Se under Indstillinger.',
+    new_version: 'Der er en ny version af appen.', update_now: 'Opdatér',
+    install: 'Læg appen på hjemmeskærmen', install_hint: 'Så åbner den som en almindelig app, også uden net.', install_now: 'Installér appen', install_ios: 'Åbn siden i Safari, tryk på Del, og vælg »Føj til hjemmeskærm«. Spørger appen efter en gruppekode, når du åbner den derfra, så skriv koden herover, og vælg dit navn.', install_menu: 'Åbn browserens menu, og vælg »Installér app« eller »Føj til startskærm«. Spørger appen efter en gruppekode, når du åbner den derfra, så skriv koden herover, og vælg dit navn.',
+    server: 'Server', server_hint: 'Her ligger jeres gruppe og svar. Alle i gruppen skal bruge den samme server.', server_other: 'Brug en anden server', server_address: 'Serverens adresse', server_move: 'Du begynder forfra på den anden server, og gruppen her bliver, som den er. Vil du have dine svar med, så gem dem i en fil først, og indlæs den dér.', server_go: 'Gå til serveren', e_bad_address: 'Det er ikke en gyldig adresse.',
+    t_people: 'Kendte', people_hint: 'De mest kendte, der har {name} som fornavn.', wikidata: 'Kilde: Wikidata', dictionary: 'Slå op i Dansk Navneleksikon', dictionary_hint: 'Fra navneforskere på Københavns Universitet. Dækker cirka 3.000 fornavne.',
+    f_theme: 'Myter og Bibelen', h_theme: 'Er flere valgt, er én af dem nok. Navnet skal være kendt fra en person eller gud derfra.', m_norse: 'Nordisk mytologi', m_classical: 'Græsk og romersk mytologi', m_bible: 'Bibelen', m_celtic: 'Keltiske sagn', m_hindu: 'Hinduisme og buddhisme',
+    e_unknown_code: 'Ingen gruppe har den kode.', e_unknown_member: 'Personen er ikke længere i gruppen.',
+    e_nickname_taken: 'Navnet er allerede brugt i gruppen. Er det dig, så gå tilbage, og vælg »Jeg er allerede med i gruppen«.',
+    e_group_full: 'Gruppen er fuld.', e_bad_nickname: 'Skriv dit navn (højst 30 tegn).', e_slow_down: 'For mange forsøg. Vent lidt, og prøv igen.',
+    e_offline: 'Ingen forbindelse. Prøv igen.', e_other: 'Noget gik galt. Prøv igen.', retry: 'Prøv igen',
+  },
+  en: {
+    app: 'Name finder', tagline: 'Find a baby name together. Swipe through the approved Danish first names and see which ones you both like.', how: 'You each answer yes, maybe or no. When everyone says yes, you agree. A single no removes the name for everyone.',
+    nickname: 'Your name', gender: 'What are you looking for?', boy: 'Boy', girl: 'Girl', both: 'Both',
+    start: 'Start a group', have_code: 'I have a group code', code: 'Group code', find: 'Find the group',
+    back: 'Back', who: 'Who are you?', i_am: 'I am {name}', new_here: 'I am new to the group', joined_before: 'I have already joined', which: 'Which one are you?', which_hint: 'You continue where you left off, with all your answers.', join: 'Join',
+    invited: 'You are invited to find a name with {names}.',
+    swipe: 'Names', search: 'Search', lists: 'Progress', filters: 'Rules', settings: 'Settings',
+    no: 'No', maybe: 'Maybe', yes: 'Yes', undo: 'Undo', left: 'Names left: {n}',
+    unisex: 'Unisex', latest: '{n} babies in {year}', latest_low: 'under 3 babies in {year}', total: '{n} since {year}', never: 'under 3 babies a year since {year}', match: 'You agree on {name}!', loading: 'Loading names …',
+    empty: 'No more names', empty_text: 'Loosen the filters to see more names, or see under Progress what you have so far.', empty_other: 'You have answered all the names the filters show. {name} can loosen the filters if you want to see more. Under Progress you can see what you have so far.',
+    edit_filters: 'Edit rules', invite_hint: 'You are alone in the group. Invite your partner to find names you share.',
+    matches: 'Everyone says yes', matches_none: 'When everyone in the group says yes to a name, it appears here.',
+    possible: 'Yes or maybe from everyone', my_yes: 'My yes', my_maybe: 'My maybe', wait_yes: 'My yes, waiting for the others', wait_maybe: 'My maybe, waiting for the others', out: 'Ruled out', out_hint: 'A single no is enough to rule a name out for everyone.',
+    none: 'None yet.', waiting: 'Names others like that you have not answered yet: {n}. You see their answers once you have given yours.', me: 'You', withdrawn: 'withdrew the answer', close: 'Close', change: 'Change answer for {name}', no_answer: 'No answer',
+    show_all: 'Show all {n}',
+    order: 'Order', random: 'Random', popular: 'Popular', smart: 'Smart', alphabet: 'Alphabetical', order_alphabet: 'From A to Å. Names the others like come when it is their turn.', alphabet_gaps: 'There will be gaps in the alphabet: the names you don’t see went to the others, and you get them if they like them. So you don’t do the same work twice, even if several of you choose alphabetical.',
+    search_hint: 'Search for a name', only_open: 'Only names without an answer', show_all_names: 'Show all names', show_all_hint: 'Also those the group’s filters hide.', found: 'Names: {n}', nothing_found: 'No names fit the search.', not_approved: '“{name}” is not on the list of approved first names. Familieretshuset has to approve it before you can use it.', approved_girl: '“{name}” is only approved as a girl’s name, and you are looking for boys’ names.', approved_boy: '“{name}” is only approved as a boy’s name, and you are looking for girls’ names.', hidden_name: '“{name}” exists, but is hidden by your choices above.', jump: 'Go to letter', more: 'Show more',
+    order_random: 'The names come in random order.', order_popular: 'The names come in random order, but the more babies were given a name in the chosen period, the likelier it is to come soon. Rare names turn up now and then too.',
+    order_smart: 'Mostly names like the ones you said yes and maybe to: sound, length, popularity and origin. It improves the more you answer. Some random names are always included.',
+    reveal: 'When can you see each other’s answers?', reveal_after: 'After answering yourself', reveal_after_hint: 'So you don’t influence each other.',
+    reveal_always: 'Always', reveal_always_hint: 'Also while you are choosing.', reveal_never: 'Never', reveal_never_hint: 'Only the names you agree on.',
+    reveal_all: 'Applies to everyone in the group, and only you can change it.', reveal_other: 'Applies to everyone in the group, and {name} decides on it.', saved: 'Saved', others: 'The others like',
+    info: 'About {name}', t_origin: 'Origin', t_popularity: 'Popularity', t_answers: 'Answers',
+    no_origin: 'We have no information about where this name comes from.', form_of: 'A form of {name}', about_base: 'About {name}', source_at: 'Source: {site}', only_english: '', retold: 'Retold briefly in Danish.',
+    no_births: 'Fewer than 3 babies a year were given this name since {year}.', boys: 'Boys', girls: 'Girls', under3: 'under 3',
+    table: 'Show as table', year: 'Year', drag_hint: 'Drag along the graph to see each year.',
+    o_nordic: 'Nordic', o_germanic: 'Germanic and English', o_hebrew: 'Hebrew', o_greek: 'Greek', o_latin: 'Latin', o_romance: 'French, Italian, Spanish', o_celtic: 'Celtic', o_slavic: 'Slavic', o_baltic: 'Finnish, Baltic, Hungarian', o_arabic: 'Arabic', o_persian: 'Persian and Kurdish', o_turkic: 'Turkish', o_indian: 'Indian', o_eastasian: 'East Asian', o_african: 'African', births_hint: 'Statistics Denmark only publishes numbers of 3 or more a year. Lower ones count as 0.', show_n: 'Show names ({n})', show_none: 'No names fit',
+    p_year: 'In {year}', p_ten: 'Last 10 years', p_all: 'Since {year}',
+    filter_title: 'Filters', add_filter: 'Add condition', 
+    nothing_inside: 'Empty parentheses. Add a condition.', add_group: 'Parentheses', add_hint: 'Parentheses combine several conditions into one, e.g. (short and Nordic) or (ends with a).',
+    fit: 'Must fit', join_all: 'all (and)', join_any: 'at least one (or)', join_one: 'exactly one', c_all: 'and', c_any: 'or', c_one: 'or, but only one', only_one: 'exactly one of', paren: 'Parentheses',
+    wrap: 'Put in parentheses', unwrap: 'Remove parentheses only', move: 'Move to …', outside: 'Outermost', formula: 'Altogether', too_many: 'There is no room for more conditions.',
+    own: 'Our own filters',
+    progress: 'How far are you?', pool_all: 'All names', pool_mine: 'With filters', p_agreed: 'Agreed on', p_ruled_out: 'Ruled out', p_partly: 'Waiting for someone', p_untouched: 'Not seen yet', settled: '{percent} settled: {done} of {total} names', left_chart: 'Names left', forecast: 'Expected', on_day: '{day}: {n} left',
+    eta: 'You settle about {rate} names a day. At that speed you are through in {time}, around {date}.', eta_few: 'Once you have settled 20 names, we can estimate when you will be done.', eta_idle: 'You have not settled any names in the past week, so we can’t estimate when you will be done.', eta_done: 'You are through all the names!', eta_far: 'At that speed it takes over 5 years. Filters make the list shorter.',
+    swiping: 'You have {n} names left, about {time} of swiping at your group’s {pace} seconds per name.', u_minute: ['minute', 'minutes'], u_hour: ['hour', 'hours'], u_day: ['day', 'days'], u_week: ['week', 'weeks'], u_month: ['month', 'months'], u_year: ['year', 'years'],
+    must: 'Must', must_not: 'Must not', not: 'NOT', remove: 'Remove the condition', alone: '{n} names on its own', not_filled: 'Not filled in', done: 'Done',
+    f_births: 'Number of babies', f_length: 'Length', f_starts: 'Starts with', f_ends: 'Ends with', f_contains: 'Contains', f_origin: 'Origin', f_unisex: 'Unisex name', f_accents: 'Accents and special letters', f_double: 'Double name',
+    h_unisex: 'Approved for both boys and girls.', h_accents: 'Letters other than a to å, such as é or ü.', h_double: 'With a hyphen or space, such as Anne-Marie.', h_text: 'Separate several options with commas. One of them is then enough, e.g. a, el.', h_origin: 'If you choose several, one of them is enough. Many rare names have no known origin.',
+    span_1: 'In {year}', span_n: 'Last {n} years', span_all: 'Since {year}', period: 'Period', counted: 'Count babies', c_total: 'In total', c_every: 'Every year', c_some: 'At least one year',
+    ch_total: 'All the years added up.', ch_every: 'The number must fit in every single one of the years.', ch_some: 'The number must fit in at least one of the years.',
+    least: 'At least', most: 'At most', scale: 'What is high and low?', scale_intro: 'The most popular name, number 10 and so on, {period}:', scale_every: 'The number is the name’s lowest year.', scale_some: 'The number is the name’s highest year.', scale_used: 'Only {n} names have a number above 0.', nr: 'No. {rank}',
+    letters: 'From {min} to {max} letters', letters_same: 'Exactly {min} letters', from: 'From', to: 'To',
+    s_between: '{min} to {max} babies', s_least: 'at least {min} babies', s_most: 'at most {max} babies', s_total: 'in total', s_every: 'every year', s_some: 'in at least one year', or: 'or',
+    invite: 'Invite', share: 'Share link', copied: 'Link copied', invite_text: 'Anyone with the code can join, see the group’s names and continue as one of you. Only share it with those who should take part.',
+    share_text: 'Want to find a name with me?', members: 'In the group', voted: 'Answered: {n}', you: 'you',
+    looking_for: 'We are looking for', looking_hint: 'Applies to everyone in the group, and anyone can change it.', language: 'Language', leave: 'Leave the group',
+    leave_sure: 'Leave the group? Your answers will be deleted both on the phone and on the server. To keep them, save them to a file first.', leave_owner: 'Leave the group? Your answers will be deleted both on the phone and on the server, and {name} will then decide on the filters. To keep your answers, save them to a file first.', leave_last: 'Leave the group? You are the last one, so the whole group and your answers will be deleted. To keep them, save them to a file first.',
+    other_phone: 'New phone? Enter the group code there and choose your name to continue where you left off.',
+    source: 'The names come from Familieretshuset’s list of approved first names. This is our own version, not the official list.',
+    source_link: 'See the official list', source_date: 'Our list was last updated {date}.', source_top: 'Popularity: Statistics Denmark, names of newborns. Origin: Wikipedia and Wiktionary, shortened', code_link: 'Source code (free software, AGPL)',
+    own_new: 'Make your own filter', own_edit: 'Edit the filter', edit_own: 'Edit {name}', own_none: 'A filter combines your own conditions, e.g. short names ending with a.', own_name: 'Name of the filter (optional)', own_first: 'What must the names fit?',
+    own_save: 'Save the filter', delete_own: 'Delete the filter', delete_sure: 'Delete the filter?', gives: 'The filter leaves {n} names on its own.', hides: 'hides {n}', advanced: 'Advanced', advanced_hint: 'Parentheses, “exactly one of” and your other filters as building blocks.',
+    std_rare: 'Hide rare names', std_rare_hint: 'At most 3 babies in total since {first}', std_current: 'Only names in use now', std_current_hint: 'At least 3 babies in {latest}', std_common: 'Hide the most popular', std_common_hint: 'Over 100 babies in {latest}',
+    std_short: 'Only short names', std_short_hint: 'At most 5 letters', std_nordic: 'Only Nordic names', std_nordic_hint: 'Names with a known Nordic origin', std_double: 'Hide double names', std_double_hint: 'E.g. Anne-Marie',
+    std_accents: 'Hide special letters', std_accents_hint: 'E.g. é, ü and ç', std_unisex: 'Hide unisex names', std_unisex_hint: 'Approved for both boys and girls',
+    g_babies: 'Number of babies', g_rank: 'Rank', g_babies_chart: 'Babies named {name}, {first}-{latest}', g_rank_chart: 'Rank of the name {name}, {first}-{latest}', g_babies_hint: 'Statistics Denmark only publishes numbers of 3 or more a year.', g_rank_hint: 'No. 1 is the most used name of the year. Boys and girls are counted separately. Years with under 3 babies are at the bottom with dots, as the rank isn’t known.',
+    filters_alone: 'The filters decide which names come up. They also apply to those you invite, and only you can change them. You can do that at any time without losing answers.', filters_boss: 'The filters apply to everyone in the group, and only you can change them. You can do that at any time without anyone losing answers.', filters_other: '{name} decides on the filters, and they apply to everyone in the group. The order further down is your own choice.', filters_start: 'Choose which names you want to see, or just go on without filters. They also apply to those you invite. You can always change them here under Rules without losing answers.',
+    split: 'The order only applies to you. Each of you first gets your own part of the names, so you don’t spend time on the same ones. Along the way you also get the names the others like, so that you can agree.', held: ' · {n} answers waiting for a connection',
+    gone: 'No longer approved', gone_hint: 'The name was taken off the list of approved names. Your answers are kept and count again if it returns.', text_waits: 'The text is fetched when there is a connection.', news: 'The list of names was updated. New names: {added}. Removed: {removed}. Your answers are kept.',
+    sync: 'Synchronisation', last_sync: 'Last synchronised', never_sync: 'never', since_sync: 'Names answered since then', other_unsent: 'Filters or choices are waiting to be sent too.',
+    often: 'How often', every_0: 'Right away', every_1: 'Every minute', every_5: 'Every 5 minutes', every_15: 'Every 15 minutes', after_names: 'After I answer {n} names', every_60: 'Every hour', every_1440: 'Once a day', every_null: 'Only when I tap', only_wifi: 'Only on Wi-Fi', often_hint: 'It only happens while the app is open, or when you open it. The others’ answers are fetched at the same time.', sync_hint: 'Every answer is saved on the phone first, so none are lost without a connection.', sync_now: 'Synchronise now', syncing: 'Synchronising …', no_contact: 'There is no connection right now.', not_saved: 'The browser can’t save on this phone, so keep the app open until everything is sent.',
+    lost: 'The server no longer knows this phone. All your answers are still here. Enter the group again or start a new one, and they come along.', lost_new: 'Start a new group with my answers',
+    privacy: 'Privacy', privacy_link: 'How we handle your data', unused: 'When nobody has opened the group for 12 months, it is deleted from the server with all answers. Your own answers stay on your phone.', message_ok: 'OK',
+    backup: 'Backup', password: 'Password', password_hint: 'Starting a group here takes a password. With a group code you don’t need it.',
+    new_code: 'Change the group code', new_code_hint: 'For when the code has reached someone who shouldn’t join. You get a new code, and the old one and links with it stop working. Those already in the group stay.', next_n: 'Next ({n} names)', begin: 'Start choosing names', new_code_sure: 'The old code and links with it stop working. Phones already in the group stay. Continue?',
+    e_need_password: 'Enter the password to start a group.', e_wrong_password: 'The password is wrong.', e_owner_only: 'Only the person in charge of the group can do that.', backup_hint: 'Save your answers and the group’s filters in a file. It can be loaded again here or in another group. Answers you have already given are not lost, and the filters are only used if the group is yours and has none.', backup_save: 'Save my answers to a file', backup_load: 'Load answers from a file', restored: 'Answers loaded: {n}',
+    e_bad_backup: 'The file is not a copy from Name finder.', e_update: 'There is a new version of the app. Close it completely and open it again. Your answers are kept.', e_too_many_filters: 'There is no room for more filters.', e_full: 'The server is full. Your answers are kept on the phone.', e_no_session: 'The server no longer knows this phone. See under Settings.',
+    new_version: 'There is a new version of the app.', update_now: 'Update',
+    install: 'Add the app to your home screen', install_hint: 'It then opens like any other app, also without a connection.', install_now: 'Install the app', install_ios: 'Open this page in Safari, tap Share and choose “Add to Home Screen”. If the app asks for a group code when you open it from there, enter the code above and choose your name.', install_menu: 'Open the browser’s menu and choose “Install app” or “Add to Home screen”. If the app asks for a group code when you open it from there, enter the code above and choose your name.',
+    server: 'Server', server_hint: 'Your group and answers are kept here. Everyone in the group must use the same server.', server_other: 'Use another server', server_address: 'The server’s address', server_move: 'You start over on the other server, and the group here stays as it is. To bring your answers, save them to a file first and load it there.', server_go: 'Go to the server', e_bad_address: 'That is not a valid address.',
+    t_people: 'Famous', people_hint: 'The best known people with the first name {name}.', wikidata: 'Source: Wikidata', dictionary: 'Look it up in Dansk Navneleksikon', dictionary_hint: 'By name researchers at the University of Copenhagen, in Danish. Covers about 3,000 first names.',
+    f_theme: 'Myths and the Bible', h_theme: 'If you choose several, one of them is enough. The name must be known from a person or god in them.', m_norse: 'Norse mythology', m_classical: 'Greek and Roman mythology', m_bible: 'The Bible', m_celtic: 'Celtic legends', m_hindu: 'Hinduism and Buddhism',
+    e_unknown_code: 'No group has that code.', e_unknown_member: 'That person is no longer in the group.',
+    e_nickname_taken: 'That name is already used in the group. If it is you, go back and choose “I have already joined”.',
+    e_group_full: 'The group is full.', e_bad_nickname: 'Enter your name (at most 30 characters).', e_slow_down: 'Too many attempts. Wait a little and try again.',
+    e_offline: 'No connection. Try again.', e_other: 'Something went wrong. Try again.', retry: 'Try again',
+  },
+};
+const ORIGINS = ['nordic', 'germanic', 'hebrew', 'greek', 'latin', 'romance', 'celtic', 'slavic', 'baltic', 'arabic', 'persian', 'turkic', 'indian', 'eastasian', 'african'];
+const THEMES = ['norse', 'classical', 'bible', 'celtic', 'hindu'];
+const BY_SA = 'https://creativecommons.org/licenses/by-sa/4.0/';
+const OFFICIAL = 'https://familieretshuset.dk/emner/navne/navnelister/godkendte-fornavne/';
+
+const kept = {
+  get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+  set(key, value) { try { localStorage.setItem(key, value); } catch { /* private window */ } },
+};
+let lang = kept.get('lang') || (/^(da|nb|nn|no|sv)/.test(navigator.language) ? 'da' : 'en');
+const t = (key, vars = {}) => TEXT[lang][key].replace(/\{(\w+)\}/g, (_, k) => vars[k]);
+const num = (n) => n.toLocaleString(lang === 'da' ? 'da-DK' : 'en-GB');
+
+const main = document.getElementById('main');
+const nav = document.getElementById('nav');
+let me = null;
+let tab = 'swipe';
+let view = 0; // raised on every page change, so late answers don't draw over a newer page
+
+// ---------- helpers ----------
+
+function h(tag, props = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k in el && k !== 'list') el[k] = v;
+    else el.setAttribute(k, v);
+  }
+  el.append(...children.flat().filter((c) => c !== null && c !== undefined && c !== false));
+  return el;
+}
+
+function show(...children) {
+  main.className = '';
+  main.replaceChildren(...children.flat(2).filter(Boolean));
+  main.scrollTop = 0;
+}
+
+let toastTimer;
+function toast(text, ms = 2600) {
+  const el = document.getElementById('toast');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+const failed = (e) => { if (!TEXT[lang][`e_${e.message}`]) console.warn(e); toast(TEXT[lang][`e_${e.message}`] || t('e_other'), 4000); };
+
+/** Runs a click's work once at a time and shows what went wrong. */
+const run = (work) => async (event) => {
+  event?.preventDefault();
+  const button = event?.submitter || event?.currentTarget;
+  if (button?.disabled) return;
+  if (button) button.disabled = true;
+  try { await work(event); } catch (e) { failed(e); } finally { if (button) button.disabled = false; }
+};
+
+function segmented(options, value, onpick) {
+  const box = h('div', { className: 'seg' });
+  for (const [key, label, disabled = false] of options) {
+    box.append(h('button', {
+      type: 'button', disabled, 'aria-pressed': String(key === value),
+      onclick: () => {
+        for (const b of box.children) b.setAttribute('aria-pressed', String(b.textContent === label));
+        onpick(key);
+      },
+    }, label));
+  }
+  return box;
+}
+/** The three levels of openness, as radio buttons. */
+function revealChoice(value, onpick) {
+  return h('fieldset', {}, h('legend', {}, t('reveal')), ['after', 'always', 'never'].map((key) => h('label', { className: 'check' },
+    h('input', { type: 'radio', name: 'reveal', value: key, checked: key === value, onchange: () => onpick(key) }),
+    h('span', {}, t(`reveal_${key}`), h('span', { className: 'soft small' }, t(`reveal_${key}_hint`))))));
+}
+const infoButton = (name) => h('button', {
+  type: 'button', className: 'info', ariaLabel: t('info', { name }), onpointerdown: (e) => e.stopPropagation(), onclick: run(() => infoDialog(name)),
+}, 'i');
+const genders = () => ['boy', 'girl', 'both'].map((g) => [g, t(g)]);
+const languages = () => segmented([['da', 'Dansk'], ['en', 'English']], lang, (l) => {
+  lang = l;
+  kept.set('lang', l);
+  document.documentElement.lang = l;
+  const at = main.scrollTop;
+  if (me) open(tab).then(() => { main.scrollTop = at; }); else welcome();
+});
+
+// ---------- welcome and joining ----------
+
+const invitation = () => new URLSearchParams(location.hash.slice(1)).get('join');
+const privacyLink = () => h('p', { className: 'small' }, h('a', { href: `/privacy#${lang}` }, t('privacy_link')));
+const logo = () => h('div', { className: 'tape logo' }, t('app'));
+
+let starting = false; // a new group is shown the rules, then the settings with the group code, then the names
+function entered(state, fresh = false) {
+  starting = fresh;
+  me = state;
+  making = null;
+  queue = [];
+  past = [];
+  remaining = null;
+  history.replaceState(null, '', '/');
+  open(fresh ? 'filters' : 'swipe');
+}
+
+function welcome() {
+  view++;
+  nav.hidden = true;
+  document.documentElement.lang = lang; document.title = t('app');
+  show(logo(), h('p', {}, t('tagline')), h('p', { className: 'soft' }, t('how')),
+    h('button', { className: 'btn main', onclick: () => startGroup() }, t('start')),
+    h('button', { className: 'btn', onclick: () => enterCode() }, t('have_code')),
+    h('div', {}, h('p', { className: 'small soft' }, t('language')), languages()), privacyLink());
+}
+
+/** Only for the one who starts the group: these choices are the group's. */
+function startGroup() {
+  view++;
+  nav.hidden = true;
+  let gender = null;
+  let reveal = 'after';
+  const nickname = h('input', { type: 'text', maxLength: 30, required: true, autocomplete: 'given-name' });
+  const start = h('button', { className: 'btn main', disabled: true }, t('start'));
+  const password = h('input', { type: 'password', autocomplete: 'off', maxLength: 200 });
+  const locked = h('label', { hidden: true }, t('password'), password, h('span', { className: 'soft small' }, t('password_hint')));
+  show(
+    logo(),
+    h('form', { onsubmit: run(async () => {
+      try { await entered(await api('create', { nickname: nickname.value, gender, reveal, password: password.value }), true); } catch (e) {
+        if (e.message === 'need_password' && locked.hidden) { // only asked for where the server wants one
+          locked.hidden = false;
+          password.required = true;
+          password.focus();
+        } else throw e;
+      }
+    }) },
+      h('fieldset', {}, h('legend', {}, t('gender')),
+        segmented(genders(), null, (g) => { gender = g; start.disabled = false; })),
+      h('label', {}, t('nickname'), nickname), revealChoice(reveal, (v) => { reveal = v; }), locked,
+      h('p', { className: 'soft small' }, t('unused')), privacyLink(), start),
+    h('button', { className: 'link', onclick: () => (me ? open('settings') : welcome()) }, t('back')),
+  );
+}
+
+function enterCode() {
+  view++;
+  const code = h('input', { type: 'text', required: true, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, maxLength: 12 });
+  show(logo(),
+    h('form', { onsubmit: run(async () => choosePerson(await api('lookup', { code: code.value }))) },
+      h('label', {}, t('code'), code), h('button', { className: 'btn main' }, t('find'))),
+    h('button', { className: 'link', onclick: () => (me ? open('settings') : welcome()) }, t('back')));
+  code.focus();
+}
+
+function choosePerson(group) {
+  view++;
+  nav.hidden = true;
+  const names = new Intl.ListFormat(lang, { type: 'conjunction' }).format(group.members.map((m) => m.nickname));
+  const back = (to) => h('button', { type: 'button', className: 'link', onclick: to }, t('back'));
+  const ask = () => show(logo(), h('p', {}, t('invited', { names })), h('p', { className: 'soft' }, t('how')),
+    h('h2', {}, t('who')),
+    h('button', { type: 'button', className: 'btn', onclick: asNew }, t('new_here')),
+    h('button', { type: 'button', className: 'btn', onclick: again }, t('joined_before')),
+    back(() => { history.replaceState(null, '', '/'); if (me) open('swipe'); else welcome(); }));
+  const asNew = () => {
+    const nickname = h('input', { type: 'text', maxLength: 30, required: true, autocomplete: 'given-name' });
+    show(logo(), h('form', { onsubmit: run(async () => entered(await api('join', { code: group.code, nickname: nickname.value }))) },
+      h('h2', {}, t('new_here')), h('label', {}, t('nickname'), nickname), h('p', { className: 'soft small' }, t('unused')), privacyLink(),
+      h('button', { className: 'btn main' }, t('join'))), back(ask));
+    nickname.focus();
+  };
+  const again = () => show(logo(), h('h2', {}, t('which')), h('p', { className: 'soft' }, t('which_hint')),
+    group.members.map((m) => h('button', {
+      type: 'button', className: 'btn', onclick: run(async () => entered(await api('join', { code: group.code, member_id: m.id }))),
+    }, t('i_am', { name: m.nickname }))), back(ask));
+  ask();
+}
+
+// ---------- swiping ----------
+
+let queue = [];
+const UNDO = 5;
+let past = []; // the latest answers, for undo
+let remaining = null;
+let filling = null;
+let generation = 0; // raised when the rules change, so older batches are thrown away
+const pending = new Set(); // names whose answer is still on its way
+
+function fill() {
+  if (filling) return filling;
+  const mine = generation;
+  const skip = [...pending, ...queue.map((c) => c.name)]; // in the order they are shown
+  filling = api('next', { skip }).then((data) => {
+    if (mine !== generation || !me) return;
+    me.members = data.members;
+    remaining = Math.max(0, data.remaining - pending.size);
+    const known = new Set([...queue.map((c) => c.name), ...pending, ...past.map((p) => p.card.name)]);
+    queue.push(...data.cards.filter((c) => !known.has(c.name)));
+  }).finally(() => { filling = null; });
+  return filling;
+}
+
+async function swipePage() {
+  const mine = ++view;
+  if (!queue.length) {
+    show(h('p', { className: 'soft' }, t('loading')));
+    try { while (!queue.length && await fillChanged()); } catch (e) {
+      if (mine !== view || !me) return;
+      failed(e);
+      show(h('p', {}, t('e_offline')), h('button', { className: 'btn main', onclick: swipePage }, t('retry')));
+      return;
+    }
+    if (mine !== view) return;
+  }
+  drawCard();
+}
+/** Fetches once; true when the batch belonged to older rules and must be fetched again. */
+async function fillChanged() {
+  const mine = generation;
+  const joined = filling !== null;
+  await fill();
+  return mine !== generation || (joined && !queue.length);
+}
+
+function factsOf(card) {
+  const [first, latest] = me.years;
+  return [card.gender === 'U' && t('unisex'), ...(card.total ? [
+    card.latest ? t('latest', { n: num(card.latest), year: latest }) : t('latest_low', { year: latest }),
+    t('total', { n: num(card.total), year: first }),
+  ] : [t('never', { year: first })])].filter(Boolean).join(' · ');
+}
+
+function drawCard() {
+  const card = queue[0];
+  if (!card) {
+    show(h('h1', {}, t('empty')), me.owner === me.id ? [h('p', {}, t('empty_text')), h('button', { className: 'btn main', onclick: () => open('filters') }, t('edit_filters'))]
+      : [h('p', {}, t('empty_other', { name: me.members.find((m) => m.id === me.owner)?.nickname })), h('button', { className: 'btn main', onclick: () => open('lists') }, t('lists'))],
+      past.length > 0 && h('button', { className: 'btn', onclick: run(undo) }, t('undo')));
+    return;
+  }
+  const facts = factsOf(card);
+  const verdict = h('div', { className: 'verdict', ariaHidden: 'true' });
+  const el = h('div', { className: 'tape card' }, verdict,
+    h('div', { className: 'name', lang: 'da' }, card.name),
+    h('div', { className: 'fact small' }, facts),
+    card.answers?.length ? h('div', { className: 'fact small' }, answersText(card.answers, me.members)) : null,
+    infoButton(card.name));
+  const button = (vote, glyph) => h('button', { className: vote, onclick: () => answer(vote, el) },
+    h('span', { className: 'glyph', ariaHidden: 'true' }, glyph), t(vote));
+  show(
+    h('div', { className: 'top' },
+      h('span', { className: 'soft small' }, remaining === null ? '' : t('left', { n: num(remaining) }), waitingText()),
+      h('button', { className: 'link', onclick: run(undo), hidden: !past.length }, t('undo'))),
+    h('div', { className: 'stage' }, el),
+    me.members.length === 1 && h('button', { className: 'link small', onclick: () => open('settings') }, t('invite_hint')),
+    h('div', { className: 'votes' }, button('no', '✕'), button('maybe', '?'), button('yes', '♥')),
+  );
+  main.className = 'swipe';
+  fit(el);
+  drag(el, verdict);
+}
+
+/** Reassurance while there is no connection: the answers are safe here. */
+function waitingText() {
+  const { waiting, error, lost } = store.getStatus();
+  return waiting > 1 && (error || lost) ? h('button', { type: 'button', className: 'held', onclick: () => open('settings', 'sync') }, t('held', { n: num(waiting) })) : '';
+}
+
+/** Shrinks a long name until it fits on the tape. */
+function fit(el) {
+  const name = el.querySelector('.name');
+  let size = 3.4;
+  while (name.scrollWidth > name.clientWidth && size > 1) el.style.setProperty('--size', `${size -= 0.2}rem`);
+}
+
+function drag(el, verdict) {
+  let from = null;
+  const read = (e) => {
+    const x = e.clientX - from.x;
+    const y = e.clientY - from.y;
+    const vote = -y > 80 && -y > Math.abs(x) ? 'maybe' : x > 80 ? 'yes' : x < -80 ? 'no' : null;
+    return { x, y, vote };
+  };
+  const release = () => {
+    from = null;
+    el.classList.add('back');
+    el.style.transform = '';
+    verdict.style.opacity = 0;
+  };
+  el.addEventListener('pointerdown', (e) => {
+    if (from || !e.isPrimary || e.button) return;
+    from = { x: e.clientX, y: e.clientY };
+    el.classList.remove('back');
+    el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!from || !e.isPrimary) return;
+    const { x, y, vote } = read(e);
+    el.style.transform = `translate(${x}px, ${Math.min(y, 20)}px) rotate(${x / 25}deg)`;
+    verdict.textContent = vote ? t(vote) : '';
+    verdict.style.opacity = vote ? 1 : 0;
+  });
+  el.addEventListener('pointerup', (e) => {
+    if (!from || !e.isPrimary) return;
+    const { vote } = read(e);
+    if (vote) { from = null; answer(vote, el); } else release();
+  });
+  el.addEventListener('pointercancel', release);
+}
+
+function answer(vote, el) {
+  const card = queue[0];
+  if (!card || el.dataset.done) return;
+  el.dataset.done = '1';
+  queue.shift();
+  if (remaining) remaining--;
+  pending.add(card.name);
+  const sent = api('vote', { name: card.name, vote }).then((data) => {
+    if (data.match) toast(t('match', { name: card.name }), 4000);
+  }).catch(failed).finally(() => pending.delete(card.name));
+  past = [...past, { card, sent }].slice(-UNDO);
+  if (queue.length < 5) fill().catch(() => { /* asked again when the queue is empty */ });
+  el.style.transform = { no: 'translate(-120%, 20px) rotate(-14deg)', yes: 'translate(120%, 20px) rotate(14deg)', maybe: 'translate(0, -110%)' }[vote];
+  el.classList.remove('back');
+  el.classList.add('fly');
+  const mine = view;
+  setTimeout(() => { if (mine === view) swipePage(); }, 170);
+}
+
+async function undo() {
+  const latest = past.at(-1);
+  if (!latest) return;
+  const { card, sent } = latest;
+  await sent;
+  await api('vote', { name: card.name, vote: null });
+  past = past.filter((p) => p !== latest);
+  queue = [card, ...queue.filter((c) => c.name !== card.name)];
+  if (remaining !== null) remaining++;
+  if (tab === 'swipe') { view++; drawCard(); }
+}
+
+document.addEventListener('keydown', (e) => {
+  if (document.querySelector('dialog[open]')) return;
+  const vote = { ArrowLeft: 'no', ArrowUp: 'maybe', ArrowRight: 'yes' }[e.key];
+  const card = main.querySelector('.card');
+  if (vote && card && tab === 'swipe') { e.preventDefault(); answer(vote, card); }
+});
+
+// ---------- search ----------
+
+const looking = { text: '', open: false, all: false }; // kept while moving between pages
+
+function searchPage() {
+  const mine = ++view;
+  const list = h('ul', { className: 'names found' });
+  const status = h('div', { ariaLive: 'polite' });
+  const letters = h('div', { className: 'letters', role: 'group', ariaLabel: t('jump') });
+  const more = h('button', { type: 'button', className: 'btn', hidden: true, onclick: run(() => load(next)) }, t('more'));
+  let asked = 0;
+  let next = 0;
+  let timer;
+
+  const row = (card) => {
+    const who = h('span', { className: 'soft small' });
+    const buttons = [['no', '✕'], ['maybe', '?'], ['yes', '♥']].map(([vote, glyph]) => h('button', {
+      type: 'button', className: vote, ariaLabel: `${card.name}: ${t(vote)}`, onclick: run(async () => {
+        const chosen = card.mine === vote ? null : vote; // the same button again withdraws the answer
+        const { match } = await api('vote', { name: card.name, vote: chosen });
+        queue = queue.filter((c) => c.name !== card.name);
+        past = past.filter((p) => p.card.name !== card.name);
+        if (match) toast(t('match', { name: card.name }), 4000);
+        card.mine = chosen;
+        // what the others said may show now
+        const fresh = (await api('search', { text: card.name })).names.find((c) => c.name === card.name);
+        if (fresh) card.answers = fresh.answers;
+        draw();
+      }),
+    }, glyph));
+    const draw = () => {
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.className === card.mine)));
+      const others = card.answers.filter((a) => a.id !== me.id);
+      who.textContent = [factsOf(card), others.length ? answersText(others, me.members) : ''].filter(Boolean).join(' · ');
+    };
+    draw();
+    return h('li', {}, h('button', { type: 'button', className: 'n', onclick: run(() => infoDialog(card.name)) }, h('span', { lang: 'da' }, card.name), who),
+      h('div', { className: 'answer' }, buttons));
+  };
+
+  async function load(start) {
+    const number = ++asked;
+    const text = looking.text.trim();
+    const data = await api('search', { text, start, open: looking.open, filtered: !looking.all });
+    if (number !== asked || mine !== view) return;
+    if (start !== next || !start) list.replaceChildren();
+    list.append(...data.names.map(row));
+    next = start + data.names.length;
+    more.hidden = next >= data.total;
+    const name = text;
+    const missing = text.length > 1 && data.exact === '' ? 'not_approved'
+      : data.exact === 'F' && me.gender === 'boy' ? 'approved_girl'
+        : data.exact === 'M' && me.gender === 'girl' ? 'approved_boy'
+          : data.hidden ? 'hidden_name' : null;
+    status.replaceChildren(h('p', { className: 'soft small' }, data.total ? t('found', { n: num(data.total) }) : t('nothing_found')),
+      missing ? h('p', {}, t(missing, { name })) : '');
+    if (data.letters) {
+      letters.replaceChildren(...Object.entries(data.letters).map(([letter, at]) => h('button', {
+        type: 'button', onclick: run(async () => { next = -1; await load(at); list.scrollIntoView(); }),
+      }, letter)));
+    }
+    letters.hidden = !data.letters;
+  }
+  const search = (wait = 200) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { next = -1; load(0).catch(failed); }, wait);
+  };
+  const check = (key, label, hint) => h('label', { className: 'check' }, h('input', {
+    type: 'checkbox', className: 'switch', role: 'switch', checked: looking[key], onchange: (e) => { looking[key] = e.target.checked; search(0); },
+  }), h('span', {}, t(label), hint && h('span', { className: 'soft small' }, t(hint))));
+  show(h('div', { className: 'search' }, h('input', {
+    type: 'search', value: looking.text, placeholder: t('search_hint'), ariaLabel: t('search_hint'), autocomplete: 'off', autocapitalize: 'words', spellcheck: false, maxLength: 40,
+    oninput: (e) => { looking.text = e.target.value; search(); },
+  })), check('open', 'only_open'), filtering() && check('all', 'show_all_names', 'show_all_hint'), letters, status, list, more);
+  // the next page loads by itself when the end comes into view
+  const ahead = new IntersectionObserver((seen) => {
+    if (mine !== view) ahead.disconnect();
+    else if (seen.some((e) => e.isIntersecting) && !more.hidden && !more.disabled) more.click();
+  }, { root: main, rootMargin: '400px' });
+  ahead.observe(more);
+  return load(0);
+}
+
+// ---------- lists ----------
+
+async function listsPage() {
+  const mine = ++view;
+  const [data, progress] = await Promise.all([api('lists'), api('progress', { zone: -new Date().getTimezoneOffset() })]);
+  if (mine !== view) return;
+  me.members = data.members;
+  const row = (card) => {
+    const mineNow = card.answers.find((a) => a.id === me.id)?.vote || '';
+    return h('li', {},
+      h('button', { className: 'n', onclick: run(() => infoDialog(card.name, 'answers')) },
+        h('span', { lang: 'da' }, card.name), h('span', { className: 'soft small' }, answersText(card.answers, data.members))),
+      infoButton(card.name),
+      h('select', {
+        ariaLabel: t('change', { name: card.name }),
+        onchange: async (e) => {
+          try {
+            await api('vote', { name: card.name, vote: e.target.value || null });
+            queue = queue.filter((c) => c.name !== card.name);
+            past = past.filter((p) => p.card.name !== card.name);
+          } catch (err) { failed(err); }
+          const at = main.scrollTop;
+          await listsPage().catch(failed);
+          main.scrollTop = at;
+        },
+      }, ['yes', 'maybe', 'no', ''].map((v) => h('option', { value: v, selected: v === mineNow }, v ? t(v) : t('no_answer')))));
+  };
+  const section = (key, cards, none, className = '') => {
+    const list = h('ul', { className: `names ${className}` }, cards.slice(0, 30).map(row));
+    const more = cards.length > 30 && h('button', {
+      className: 'link', onclick: () => { list.append(...cards.slice(30).map(row)); more.remove(); },
+    }, t('show_all', { n: num(cards.length) }));
+    return [h('h2', {}, `${t(key)} `, h('span', { className: 'count' }, num(cards.length))),
+      cards.length ? list : h('p', { className: 'soft' }, none), more];
+  };
+  const alone = data.members.length === 1;
+  show(progressPart(progress), section('matches', data.matches, t('matches_none'), 'match'),
+    data.others.length ? section('others', data.others, '') : data.waiting && me.reveal === 'after' ? h('p', { className: 'soft small' }, t('waiting', { n: num(data.waiting) })) : null,
+    data.possible.length ? section('possible', data.possible, '') : null,
+    section(alone || me.reveal === 'never' ? 'my_yes' : 'wait_yes', data.yes, t('none')),
+    section(alone || me.reveal === 'never' ? 'my_maybe' : 'wait_maybe', data.maybe, t('none')),
+    section('out', data.no, t('none')), alone ? null : h('p', { className: 'soft small' }, t('out_hint')), data.gone.length ? [section('gone', data.gone, ''), h('p', { className: 'soft small' }, t('gone_hint'))] : null);
+}
+
+const locale = () => (lang === 'da' ? 'da-DK' : 'en-GB');
+const day = (at) => new Date(at).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
+const date = (iso) => new Date(iso).toLocaleDateString(locale(), { dateStyle: 'long', timeZone: 'UTC' });
+const moment = (at) => new Date(at).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' });
+
+function answersText(answers, members) {
+  const who = new Map(members.map((m) => [m.id, m.id === me.id ? t('me') : m.nickname]));
+  return answers.map((a) => `${who.get(a.id) || '?'}: ${t(a.vote).toLowerCase()} ${day(a.at)}`).join(' · ');
+}
+
+// ---------- about a name ----------
+
+async function infoDialog(name, tabName = 'origin') {
+  const [info, { history: answers }] = await Promise.all([api('info', { name }), api('history', { name })]);
+  const tabs = { origin: originTab, popularity: popularityTab, ...(info.people?.length ? { people: peopleTab } : {}), ...(answers.length ? { answers: answersTab } : {}) };
+  const body = h('div', { role: 'tabpanel', className: 'panel' });
+  const bar = h('div', { className: 'tabs', role: 'tablist' });
+  const pick = (key) => {
+    for (const b of bar.children) b.setAttribute('aria-selected', String(b.dataset.tab === key));
+    body.replaceChildren(...tabs[key](info, answers).flat().filter(Boolean));
+  };
+  for (const key of Object.keys(tabs)) {
+    const button = h('button', { type: 'button', role: 'tab', onclick: () => pick(key) }, t(`t_${key}`));
+    button.dataset.tab = key;
+    bar.append(button);
+  }
+  const dialog = h('dialog', { ariaLabel: t('info', { name }), onclose: () => dialog.remove(), onclick: (e) => { if (e.target === dialog) dialog.close(); } },
+    h('div', { className: 'about' }, h('h2', { lang: 'da' }, name), bar, body,
+      h('button', { type: 'button', className: 'btn', onclick: () => dialog.close() }, t('close'))));
+  document.body.append(dialog);
+  pick(tabs[tabName] ? tabName : 'origin');
+  dialog.showModal();
+}
+
+function originTab(info) {
+  const tags = info.origins.length ? h('p', { className: 'tags' }, info.origins.map((o) => h('span', {}, t(`o_${o}`)))) : null;
+  const base = info.of ? h('p', {}, t('form_of', { name: info.of }), '. ', h('button', {
+    type: 'button', className: 'link inline', onclick: run(async (e) => {
+      const old = e.currentTarget.closest('dialog');
+      await infoDialog(info.of);
+      old.close();
+    }),
+  }, t('about_base', { name: info.of }))) : null;
+  if (base && !info.of_known) base.lastChild.remove();
+  const told = (all) => { // in this language, else in the other
+    const key = all[lang] ? lang : ['da', 'en'].find((x) => all[x]);
+    const [text, url, ours] = all[key] || [];
+    return text && [h('p', { lang: key }, text), h('p', { className: 'soft small' },
+      h('a', { href: url, rel: 'noopener', target: '_blank' }, t('source_at', { site: new URL(url).hostname })), ' (', h('a', { href: BY_SA, rel: 'noopener', target: '_blank' }, 'CC BY-SA 4.0'), '). ',
+      ours ? t('retold') : key === 'en' && lang === 'da' ? t('only_english') : '')];
+  };
+  const about = told(info.text);
+  const figures = (info.figures || []).map((f) => [h('h3', {}, t(`m_${f.theme}`)), told(f)]).flat(2);
+  const common = Object.values(info.births).flat().reduce((a, b) => a + (b || 0), 0) >= 100; // the dictionary has most of these, and few others
+  return [tags, base, about, figures,
+    !about && !figures.length && (info.waiting ? h('p', { className: 'soft' }, t('text_waits')) : !tags && !base && h('p', { className: 'soft' }, t(info.gone ? 'gone_hint' : 'no_origin'))),
+    common && h('p', { className: 'small' }, h('a', { href: `https://ordnet.dk/dnl/ordbog/${encodeURIComponent(info.name.toLowerCase())}`, rel: 'noopener', target: '_blank' }, t('dictionary')), h('br'), h('span', { className: 'soft' }, t('dictionary_hint')))].flat();
+}
+
+function peopleTab(info) {
+  return [h('p', { className: 'soft small' }, t('people_hint', { name: info.name })),
+    h('ul', { className: 'names people' }, info.people.map(([who, da, en, url]) => h('li', {}, h('p', {},
+      h('a', { href: url, rel: 'noopener', target: '_blank' }, who), h('br'), h('span', { className: 'soft small' }, (lang === 'da' ? da || en : en || da)))))),
+    h('p', { className: 'soft small' }, t('wikidata'))];
+}
+
+function answersTab(info, answers) {
+  return [h('ul', { className: 'names' }, answers.map((e) => h('li', {},
+    h('span', { className: 'grow' }, `${e.id === me.id ? t('me') : e.nickname}: ${e.vote ? t(e.vote).toLowerCase() : t('withdrawn')}`),
+    h('span', { className: 'soft small' }, moment(e.at)))))];
+}
+
+function svg(tag, props = {}, ...children) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(props)) el.setAttribute(k, v);
+  el.append(...children);
+  return el;
+}
+
+/** A line chart with one readout for all lines. A series is {css, name, values}, where null is no
+ *  point. ticks are [index, text]; read(i) gives the readout's contents. With ranked, 1 is at the
+ *  top and each step down is ten times as far, so the first places aren't squeezed together; null is then a level of its own at the bottom. */
+function lineChart({ label, series, ticks, read, start, ceilingAt, ranked = false, onselect }) {
+  const W = 340; const H = 200; const left = 44; const right = 8; const top = 10; const bottom = 24;
+  const count = Math.max(1, series[0].values.length - 1);
+  const highest = ceilingAt || Math.max(1, ...series.flatMap((s) => s.values));
+  const unknown = ranked && series.some((s) => s.values.includes(null));
+  const lowest = H - bottom - (unknown ? 24 : 0); // where the ranks end
+  const step = [1, 2, 5, 10, 20, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000].find((n) => highest / n <= 4) || 50000;
+  const ceiling = unknown ? 1000 : ranked ? [10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find((n) => n >= highest) || 10000 : Math.ceil(highest / step) * step;
+  const x = (i) => left + (i / count) * (W - left - right);
+  const y = ranked ? (v) => (v === null ? H - bottom : top + (Math.log(v) / Math.log(ceiling)) * (lowest - top)) : (v) => H - bottom - (v / ceiling) * (H - top - bottom);
+  const chart = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img', tabindex: 0, 'aria-label': label });
+  const lines = [];
+  if (ranked) lines.push(...[1, 10, 100, 1000].filter((v) => v < ceiling / 1.9), ceiling);
+  else for (let v = 0; v <= ceiling; v += step) lines.push(v);
+  if (unknown) lines.push(null);
+  for (const v of lines) {
+    chart.append(svg('line', { x1: left, x2: W - right, y1: y(v), y2: y(v), class: v === (unknown ? null : ranked ? ceiling : 0) ? 'axis' : 'grid' }),
+      svg('text', { x: left - 6, y: y(v) + 4, 'text-anchor': 'end' }, v === null ? '< 3' : num(v)));
+  }
+  for (const [i, text] of ticks) {
+    chart.append(svg('text', { x: x(i), y: H - 6, 'text-anchor': i === 0 ? 'start' : i === count ? 'end' : 'middle' }, text));
+  }
+  for (const s of series) {
+    let run = [];
+    let dotted = false;
+    const finish = () => {
+      if (run.length > 1) chart.append(svg('polyline', { points: run.join(' '), class: `line ${s.css}${dotted ? ' unsure' : ''}` }));
+    };
+    s.values.forEach((v, i) => {
+      if (v === null && !ranked) return;
+      const point = `${x(i)},${y(v)}`;
+      const unsure = run.length > 0 && (v === null || s.values[i - 1] === null); // to or from the unknown
+      if (run.length > 1 && unsure !== dotted) { finish(); run = [run.at(-1)]; }
+      dotted = unsure;
+      run.push(point);
+    });
+    finish();
+  }
+  const cross = svg('line', { y1: top, y2: H - bottom, class: 'cross' });
+  const dots = series.map((s) => svg('circle', { r: 4.5, class: `dot ${s.css}` }));
+  chart.append(cross, ...dots);
+  const readout = h('p', { className: 'readout', ariaLive: 'polite' });
+  let at = start;
+  const select = (i) => {
+    at = Math.max(0, Math.min(series[0].values.length - 1, i));
+    cross.setAttribute('x1', x(at));
+    cross.setAttribute('x2', x(at));
+    series.forEach((s, k) => {
+      const v = s.values[at];
+      dots[k].setAttribute('cx', x(at));
+      dots[k].setAttribute('cy', y(ranked ? v : v ?? 0));
+      dots[k].setAttribute('visibility', v === null && !ranked ? 'hidden' : 'visible');
+    });
+    readout.replaceChildren(...read(at));
+    onselect?.(at);
+  };
+  const follow = (e) => {
+    const box = chart.getBoundingClientRect();
+    select(Math.round((((e.clientX - box.left) / box.width) * W - left) / (W - left - right) * count));
+  };
+  chart.addEventListener('pointerdown', follow);
+  chart.addEventListener('pointermove', follow);
+  chart.addEventListener('keydown', (e) => {
+    const move = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (move) { e.preventDefault(); select(at + move); }
+  });
+  select(start);
+  return [readout, chart];
+}
+
+/** Babies and rank each year, one line per sex. 0 babies means fewer than 3, the smallest number that
+ *  is published. */
+function popularityTab(info) {
+  const [first, latest] = info.years;
+  const sexes = [['M', 'boys'], ['F', 'girls']].filter(([sex]) => info.births[sex]);
+  if (!sexes.length) return [h('p', { className: 'soft' }, t('no_births', { year: first }))];
+  const ticks = [];
+  for (let year = first; year <= latest; year += 10) ticks.push([year - first, String(year)]);
+  const nr = (rank) => (rank ? t('nr', { rank: num(rank) }) : t('under3'));
+  const babies = (n) => (n ? num(n) : t('under3'));
+  const box = h('div', {});
+  let at = latest - first; // the year stays when switching graph
+  const draw = (kind) => {
+    const [from, word] = kind === 'rank' ? [info.ranks, nr] : [info.births, babies];
+    const series = sexes.map(([css, key]) => ({ css, name: t(key), values: from[css] }));
+    box.replaceChildren(...lineChart({
+      label: t(`g_${kind}_chart`, { name: info.name, first, latest }), series, ticks, start: at, ranked: kind === 'rank', onselect: (i) => { at = i; },
+      read: (i) => [h('strong', {}, String(first + i)), ...series.map((s) => h('span', {}, h('span', { className: `key ${s.css}` }), `${s.name}: ${word(s.values[i])}`))],
+    }), h('p', { className: 'soft small' }, t('drag_hint'), ' ', t(`g_${kind}_hint`)));
+  };
+  draw('babies');
+  return [segmented([['babies', t('g_babies')], ['rank', t('g_rank')]], 'babies', draw), box,
+    h('details', {}, h('summary', {}, t('table')), h('table', {},
+      h('thead', {}, h('tr', {}, h('th', {}, t('year')), sexes.map(([, key]) => [h('th', {}, t(key)), h('th', {}, t('g_rank'))]).flat())),
+      h('tbody', {}, info.births[sexes[0][0]].map((_, i) => h('tr', {}, h('td', {}, String(first + i)),
+        sexes.map(([sex]) => [h('td', {}, babies(info.births[sex][i])), h('td', {}, info.ranks[sex][i] ? num(info.ranks[sex][i]) : '–')]).flat())).reverse())))];
+}
+
+// ---------- progress ----------
+
+const amount = (n, unit) => `${num(n)} ${TEXT[lang][`u_${unit}`][n === 1 ? 0 : 1]}`;
+function duration(seconds) {
+  const steps = [['minute', 60, 60], ['hour', 3600, 36], ['day', 86400, 14], ['week', 604800, 9], ['month', 2629800, 18], ['year', 31557600, Infinity]];
+  const [unit, length] = steps.find(([, len, most]) => seconds / len < most);
+  return amount(Math.max(1, Math.round(seconds / length)), unit);
+}
+const dateOf = (day, options) => new Date(day * 86400000).toLocaleDateString(locale(), { timeZone: 'UTC', ...options });
+
+let progressOf = 'mine'; // names the filters let through, or all; kept while moving between pages
+
+function progressPart(data) {
+  const body = h('div', {});
+  const draw = (pool) => {
+    const p = data[pool];
+    const done = p.agreed + p.ruled_out;
+    const left = p.total - done;
+    const percent = p.total ? (done / p.total).toLocaleString(locale(), { style: 'percent', maximumFractionDigits: done / p.total < 0.1 ? 1 : 0 }) : '–';
+    const parts = ['agreed', 'ruled_out', 'partly', 'untouched'];
+    const bar = h('div', { className: 'bar', role: 'img', ariaLabel: t('settled', { percent, done: num(done), total: num(p.total) }) },
+      parts.filter((k) => p[k]).map((k) => { const el = h('span', { className: k }); el.style.flexGrow = p[k]; return el; }));
+    const legend = h('ul', { className: 'legend-list small' }, parts.map((k) => h('li', {}, h('span', { className: `swatch ${k}` }), `${t(`p_${k}`)}: ${num(p[k])}`)));
+    const daysLeft = p.per_day ? left / p.per_day : null;
+    const note = !left ? 'eta_done' : p.per_day === null ? 'eta_few' : !p.per_day ? 'eta_idle' : daysLeft > 5 * 365 ? 'eta_far' : 'eta';
+    body.replaceChildren(...[
+      h('p', {}, h('strong', {}, t('settled', { percent, done: num(done), total: num(p.total) }))), bar, legend,
+      h('p', {}, t(note, note === 'eta' ? { rate: num(Math.max(1, Math.round(p.per_day))), time: duration(daysLeft * 86400), date: dateOf(p.today + Math.ceil(daysLeft), { day: 'numeric', month: 'long', year: 'numeric' }) } : {})),
+      p.my_left > 0 && data.pace && h('p', { className: 'soft' }, t('swiping', { n: num(p.my_left), time: p.my_left * data.pace < 3600 ? duration(p.my_left * data.pace) : amount(Math.round(p.my_left * data.pace / 3600), 'hour'), pace: data.pace.toLocaleString(locale(), { maximumFractionDigits: 1 }) })),
+      ...(p.days.length ? leftChart(p, daysLeft) : []),
+    ].filter(Boolean));
+  };
+  const pick = (pool) => { progressOf = pool; draw(pool); };
+  if (!filtering()) progressOf = 'mine'; // the same as all, so there is nothing to choose
+  draw(progressOf);
+  return [h('h2', {}, t('progress')), filtering() && segmented([['mine', t('pool_mine')], ['all', t('pool_all')]], progressOf, pick), body];
+}
+
+/** Names left at the end of each day, and a dashed line on to when the group is through. */
+function leftChart(p, daysLeft) {
+  const first = p.days[0][0] - 1; // the day before the first answer: everything was left
+  const past = p.today - first;
+  const ahead = daysLeft === null || daysLeft > 5 * 365 ? 0 : Math.ceil(daysLeft);
+  const perDay = new Map(p.days);
+  const actual = []; const expected = [];
+  let left = p.total;
+  for (let i = 0; i <= past + ahead; i++) {
+    left -= perDay.get(first + i) || 0;
+    actual.push(i <= past ? left : null);
+    expected.push(ahead && i >= past ? Math.max(0, Math.round(left - (i - past) * p.per_day)) : null);
+  }
+  const end = past + ahead;
+  const label = (i) => dateOf(first + i, end > 300 ? { month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
+  const ticks = [[0, label(0)], ...(end > 3 ? [[Math.round(end / 2), label(Math.round(end / 2))]] : []), [end, label(end)]];
+  const series = [{ css: 'left', name: t('left_chart'), values: actual }, ...(ahead ? [{ css: 'left forecast', name: t('forecast'), values: expected }] : [])];
+  return [h('div', { className: 'left-chart' }, lineChart({
+    label: t('left_chart'), series, ticks, start: past, ceilingAt: p.total,
+    read: (i) => [h('span', {}, h('span', { className: `key left${i > past ? ' forecast' : ''}` }), i > past ? `${t('forecast')} ` : '',
+      t('on_day', { day: dateOf(first + i, { day: 'numeric', month: 'short', year: 'numeric' }), n: num(actual[i] ?? expected[i]) }))],
+  }))];
+}
+
+// ---------- filters: conditions combined with and, or, not and parentheses ----------
+
+const TYPES = {
+  births: () => ({ span: 1, count: 'total', min: 3, max: null }), length: () => ({ min: 0, max: me.longest }),
+  starts: () => ({ text: '' }), ends: () => ({ text: '' }), contains: () => ({ text: '' }), origin: () => ({ origins: [] }), theme: () => ({ themes: [] }),
+  unisex: () => ({}), accents: () => ({}), double: () => ({}),
+};
+const spanText = (span) => (span === 1 ? t('span_1', { year: me.years[1] }) : span === 1000 ? t('span_all', { year: me.years[0] }) : t('span_n', { n: span }));
+const small = (text) => text[0].toLowerCase() + text.slice(1);
+
+/** One line saying what a condition does, or null while it isn't filled in. */
+function summary(rule) {
+  const { min, max } = rule;
+  if (rule.type === 'births') {
+    if (min === null && max === null) return null;
+    const amount = t(min === null ? 's_most' : max === null ? 's_least' : 's_between', { min: num(min ?? 0), max: num(max ?? 0) });
+    return `${amount} ${rule.span === 1 ? '' : `${t(`s_${rule.count}`)}, `}${small(spanText(rule.span))}`;
+  }
+  if (rule.type === 'length') return small(t(min === max ? 'letters_same' : 'letters', { min, max }));
+  if (rule.type === 'origin') return rule.origins.map((o) => t(`o_${o}`)).join(` ${t('or')} `) || null;
+  if (rule.type === 'theme') return rule.themes.map((x) => t(`m_${x}`)).join(` ${t('or')} `) || null;
+  if ('text' in rule) return rule.text.split(/[\s,]+/).filter(Boolean).join(` ${t('or')} `) || null;
+  return '';
+}
+
+/** Two handles on one track, for the shortest and longest name. */
+function range(rule, highest, changed) {
+  const label = h('p', { className: 'range-label' });
+  const track = h('div', { className: 'track' });
+  const handle = (key, name) => h('input', {
+    type: 'range', min: 0, max: highest, step: 1, value: rule[key], ariaLabel: t(name),
+    oninput: (e) => {
+      const value = Number(e.target.value);
+      rule[key] = key === 'min' ? Math.min(value, rule.max) : Math.max(value, rule.min);
+      e.target.value = rule[key];
+      draw();
+      changed();
+    },
+  });
+  const [low, high] = [handle('min', 'from'), handle('max', 'to')];
+  function draw() {
+    label.textContent = t(rule.min === rule.max ? 'letters_same' : 'letters', rule);
+    track.style.setProperty('--from', rule.min / highest);
+    track.style.setProperty('--to', rule.max / highest);
+    low.classList.toggle('front', rule.min > highest / 2); // else both could get stuck at the end
+  }
+  draw();
+  return [label, h('div', { className: 'range' }, track, low, high), h('div', { className: 'ends soft small' }, h('span', {}, '0'), h('span', {}, String(highest)))];
+}
+
+/** The numbers of the most popular name, number 10, ... so a limit can be put in proportion. */
+function scale(rule) {
+  const box = h('div', { className: 'scale' });
+  let asked = 0;
+  const update = async () => {
+    const mine = ++asked;
+    try {
+      const { used, ranks } = await api('scale', { span: rule.span, count: rule.count });
+      if (mine !== asked) return;
+      box.replaceChildren(h('strong', {}, t('scale')), h('p', { className: 'small soft' }, t('scale_intro', { period: small(spanText(rule.span)) }),
+        rule.span > 1 && rule.count !== 'total' ? ` ${t(`scale_${rule.count}`)}` : ''),
+      h('table', {}, h('tbody', {}, ranks.map((x) => h('tr', {}, h('td', {}, t('nr', { rank: num(x.rank) })),
+        h('td', { lang: 'da' }, x.name), h('td', {}, num(x.births)))))),
+      h('p', { className: 'small soft' }, t('scale_used', { n: num(used) }), ' ', t('births_hint')));
+    } catch { /* only a help text */ }
+  };
+  update();
+  return { box, update };
+}
+
+function editor(rule, changed) {
+  const mustOrNot = segmented([['must', t('must')], ['not', t('must_not')]], rule.not ? 'not' : 'must', (v) => { rule.not = v === 'not'; changed(); });
+  if (rule.type === 'births') {
+    const help = scale(rule);
+    const explain = h('p', { className: 'soft small' });
+    const counted = h('div', {}, h('p', { className: 'legend' }, t('counted')),
+      segmented(['total', 'every', 'some'].map((c) => [c, t(`c_${c}`)]), rule.count, (c) => { rule.count = c; update(); }), explain);
+    const update = (first) => {
+      counted.hidden = rule.span === 1;
+      explain.textContent = t(`ch_${rule.count}`);
+      if (first !== true) { help.update(); changed(); }
+    };
+    const number = (key, name) => h('label', {}, t(name), h('input', {
+      type: 'number', inputMode: 'numeric', min: 0, max: 10000000, value: rule[key] ?? '',
+      oninput: (e) => { const n = parseInt(e.target.value, 10); rule[key] = n >= 0 ? n : null; changed(); },
+    }));
+    update(true);
+    return [mustOrNot, h('label', {}, t('period'), h('select', { onchange: (e) => { rule.span = Number(e.target.value); update(); } },
+      [1, 5, 10, 20, 1000].map((n) => h('option', { value: n, selected: n === rule.span }, spanText(n))))),
+    counted, h('div', { className: 'pair gap' }, number('min', 'least'), number('max', 'most')), help.box];
+  }
+  if (rule.type === 'length') return [mustOrNot, ...range(rule, me.longest, changed)];
+  if (rule.type === 'origin' || rule.type === 'theme') {
+    const [field, all, label] = rule.type === 'origin' ? ['origins', ORIGINS, 'o_'] : ['themes', THEMES, 'm_'];
+    return [mustOrNot, h('div', { className: 'chips' }, all.map((o) => h('button', {
+      type: 'button', 'aria-pressed': String(rule[field].includes(o)),
+      onclick: (e) => {
+        rule[field] = rule[field].includes(o) ? rule[field].filter((x) => x !== o) : [...rule[field], o];
+        e.currentTarget.setAttribute('aria-pressed', String(rule[field].includes(o)));
+        changed();
+      },
+    }, t(label + o)))), h('p', { className: 'soft small' }, t(`h_${rule.type}`))];
+  }
+  if ('text' in rule) {
+    return [mustOrNot, h('label', {}, t(`f_${rule.type}`), h('input', {
+      type: 'text', value: rule.text, autocapitalize: 'none', autocomplete: 'off', spellcheck: false, maxLength: 200,
+      oninput: (e) => { rule.text = e.target.value; changed(); },
+    })), h('p', { className: 'soft small' }, t('h_text'))];
+  }
+  return [mustOrNot, h('p', { className: 'soft small' }, t(`h_${rule.type}`))];
+}
+
+const LIMIT = 60; // as on the server
+const DEPTH = 7;
+const sizeOf = (node) => 1 + (node.rules || []).reduce((sum, r) => sum + sizeOf(r), 0);
+const depthOf = (node) => (node.rules ? 1 + Math.max(0, ...node.rules.map(depthOf)) : 0);
+
+/** The whole expression in words, with parentheses; null when nothing takes part. */
+function formula(node, outermost = true) {
+  let text;
+  if (node.type !== 'group') {
+    const what = summary(node);
+    if (what === null) return null;
+    text = `${t(`f_${node.type}`)}${what ? `: ${what}` : ''}`;
+  } else {
+    const parts = node.rules.filter((r) => r.on).map((r) => formula(r, false)).filter((p) => p !== null);
+    if (!parts.length) return null;
+    if (parts.length === 1) [text] = parts;
+    else if (node.join === 'one') text = `${t('only_one')} (${parts.join(', ')})`;
+    else text = parts.join(` ${t(`c_${node.join}`).toUpperCase()} `);
+    if (parts.length > 1 && node.join !== 'one' && !(outermost && !node.not)) text = `(${text})`;
+    else if (parts.length === 1 && node.not) text = `(${text})`;
+  }
+  return node.not ? `${t('not')} ${text}` : text;
+}
+
+const filtering = () => me.filters.standard.length > 0 || me.filters.own.some((f) => f.on);
+const titleOf = (own) => own.name || formula(own) || t('not_filled');
+
+/** Saves the filters and throws away the cards that were picked by the old ones. */
+async function saveFilters(filters) {
+  const data = await api('filters', filters);
+  me.filters = data.filters;
+  generation++;
+  filling = null;
+  queue = [];
+  past = [];
+  remaining = data.remaining;
+  if (tab === 'swipe') swipePage(); // the page was changed before the answer came
+}
+
+let making = null; // the filter being made: {filter, at: its place among my own, or null, advanced}
+
+/** Which names to show: switches only. Making a filter has its own page. */
+function filtersPage() {
+  const boss = me.owner === me.id; // the filters are the group's; one person decides on them
+  if (making && boss) return makerPage();
+  making = null;
+  const mine = ++view;
+  const f = structuredClone(me.filters);
+  const submit = h('button', { type: 'button', className: 'btn main', onclick: run(async () => { await saving; if (tab === 'filters') open(starting ? 'settings' : 'swipe'); }) }, '…');
+  const tell = (left) => {
+    submit.textContent = left ? t(starting ? 'next_n' : 'show_n', { n: num(left) }) : t('show_none');
+    submit.disabled = !left;
+  };
+
+  let saving = Promise.resolve();
+  let waiting = false;
+  function save() { // one at a time; clicks while one is on its way are saved together
+    if (waiting) return;
+    waiting = true;
+    saving = saving.then(async () => {
+      waiting = false;
+      if (!me) return;
+      try {
+        await saveFilters(f);
+        if (mine === view && !waiting) tell(remaining);
+      } catch (e) {
+        failed(e);
+        if (mine === view) open('filters'); // back to what is saved
+      }
+    });
+  }
+
+  const counters = new Map(); // key or place -> writes how many names it hides
+  const row = (id, title, hint, on, onchange, edit) => {
+    const count = h('span', {});
+    counters.set(id, (n) => { count.textContent = `${hint ? ' · ' : ''}${t('hides', { n: num(n) })}`; });
+    return h('li', { className: 'pick' }, h('label', {},
+      h('input', { type: 'checkbox', className: 'switch', role: 'switch', checked: on, disabled: !boss, onchange: (e) => { onchange(e.target.checked); save(); } }),
+      h('span', {}, title, h('span', { className: 'soft small' }, hint, count))), edit);
+  };
+  const [first, latest] = me.years;
+  const standard = Object.keys(STANDARD).map((key) => row(key, t(`std_${key}`), t(`std_${key}_hint`, { first, latest }), f.standard.includes(key), (on) => {
+    f.standard = on ? [...f.standard, key] : f.standard.filter((k) => k !== key);
+  }));
+  const make = (at) => {
+    const filter = at === null ? newGroup() : structuredClone(f.own[at]);
+    making = { filter, at, advanced: filter.join === 'one' || filter.rules.some((r) => r.type === 'group') };
+    makerPage();
+  };
+  const own = f.own.map((filter, i) => row(i, titleOf(filter), filter.name ? formula(filter) || '' : '', filter.on, (on) => { filter.on = on; },
+    boss && h('button', { type: 'button', className: 'edit', ariaLabel: t('edit_own', { name: titleOf(filter) }), onclick: run(async () => { await saving; make(i); }) }, '✎')));
+
+  const explain = h('p', { className: 'soft small' });
+  const period = h('div', {}, segmented([['year', t('p_year', { year: latest })], ['ten', t('p_ten')], ['all', t('p_all', { year: first })]], f.period, (p) => { f.period = p; save(); }));
+  const gaps = h('p', { className: 'soft small' }, t('alphabet_gaps'));
+  const ordered = (order) => { f.order = order; explain.textContent = t(`order_${order}`); period.hidden = order !== 'popular'; gaps.hidden = order !== 'alphabet' || me.members.length === 1; };
+  ordered(f.order);
+  const orders = segmented(['random', 'popular', 'alphabet', 'smart'].map((o) => [o, t(o)]), f.order, (o) => { ordered(o); save(); });
+  orders.classList.add('four');
+
+  show(h('h1', {}, t('filters')), h('p', { className: 'soft' }, boss ? t(starting ? 'filters_start' : me.members.length > 1 ? 'filters_boss' : 'filters_alone') : t('filters_other', { name: me.members.find((m) => m.id === me.owner)?.nickname })),
+    h('h2', {}, t('filter_title')), h('ul', { className: 'picks' }, standard),
+    h('h2', {}, t('own')), own.length ? h('ul', { className: 'picks' }, own) : h('p', { className: 'soft small' }, t(boss ? 'own_none' : 'none')),
+    boss && h('button', { type: 'button', className: 'btn add', onclick: run(async () => { await saving; make(null); }) }, `＋ ${t('own_new')}`),
+    h('h2', {}, t('order')), orders, explain, gaps, period, me.members.length > 1 && h('p', { className: 'soft small' }, t('split')),
+    h('div', { className: 'stick' }, submit));
+  api('count', {}).then((data) => {
+    if (mine !== view) return;
+    if (submit.textContent === '…') tell(data.remaining);
+    for (const [id, write] of counters) write(typeof id === 'number' ? data.own[id] : data.standard[id]);
+  }).catch((e) => { if (mine === view) { submit.textContent = t(starting ? 'settings' : 'swipe'); failed(e); } });
+}
+
+/** Making or changing one filter. Nothing is saved or used before the button is pressed. */
+function makerPage() {
+  const mine = ++view;
+  const { filter: root, at } = making;
+  const area = h('div', {});
+  const whole = h('p', { className: 'formula', ariaLive: 'polite' });
+  const gives = h('p', { className: 'soft', ariaLive: 'polite' });
+  const shown = new Map(); // node -> how many names it leaves on its own
+  const counters = new Map(); // node -> writes that number
+  const closed = new Set(); // groups folded to one line
+  let editing = null; // the condition being edited
+  let adding = root.rules.length ? null : root; // the group a condition is being added to
+  let asked = 0;
+  let timer;
+
+  const leave = () => { making = null; open('filters'); };
+  const name = h('input', { type: 'text', value: root.name, maxLength: 40, autocomplete: 'off', oninput: (e) => { root.name = e.target.value.trim(); } });
+  const submit = h('button', { type: 'button', className: 'btn main', onclick: run(async () => {
+    const own = structuredClone(me.filters.own);
+    if (at === null) own.push(root); else own[at] = root;
+    await saveFilters({ ...me.filters, own });
+    leave();
+    main.querySelectorAll('.edit')[at ?? own.length - 1]?.scrollIntoView({ block: 'center' });
+  }) }, t('own_save'));
+
+  const nodes = (node) => [node, ...(node.rules || []).flatMap(nodes)];
+  const recount = (wait = 150) => { // the numbers always follow what is on the page
+    const text = formula(root);
+    whole.replaceChildren(...(text && nodes(root).length > 2 ? [h('strong', {}, `${t('formula')}: `), text] : []));
+    submit.disabled = !text;
+    name.placeholder = (text || '').slice(0, 60);
+    clearTimeout(timer);
+    const number = ++asked;
+    timer = setTimeout(async () => {
+      const order = nodes(root);
+      try {
+        const { each } = await api('draft', { filter: root });
+        if (number !== asked || mine !== view) return;
+        gives.textContent = each[0] === null ? '' : t('gives', { n: num(each[0]) });
+        order.forEach((node, i) => { shown.set(node, each[i]); counters.get(node)?.(each[i]); });
+      } catch (e) { if (number === asked && mine === view) failed(e); }
+    }, wait);
+  };
+  const changed = () => { draw(); recount(0); };
+
+  /** Does a change to the tree, unless it would grow beyond what the server keeps. */
+  function edit(change) {
+    const before = structuredClone(root.rules);
+    change();
+    if (sizeOf(root) - 1 > LIMIT || depthOf(root) - 1 > DEPTH) {
+      root.rules = before;
+      editing = null;
+      toast(t('too_many'));
+    }
+    changed();
+  }
+
+  const groupName = (group) => (group === root ? t('outside') : group.name || formula(group)?.slice(0, 40) || t('paren'));
+
+  /** Wrap in parentheses, or move into other ones. */
+  function tools(node, parent) {
+    const inside = new Set(nodes(node));
+    const targets = nodes(root).filter((g) => g.type === 'group' && g !== parent && !inside.has(g));
+    return h('div', { className: 'tools' },
+      h('button', { type: 'button', className: 'link small', onclick: () => edit(() => { parent.rules[parent.rules.indexOf(node)] = newGroup([node]); }) }, t('wrap')),
+      node.type === 'group' && h('button', { type: 'button', className: 'link small', onclick: () => edit(() => { parent.rules.splice(parent.rules.indexOf(node), 1, ...node.rules); }) }, t('unwrap')),
+      targets.length > 0 && h('select', { ariaLabel: t('move'), onchange: (e) => edit(() => {
+        parent.rules.splice(parent.rules.indexOf(node), 1);
+        targets[Number(e.target.value)].rules.push(node);
+      }) }, h('option', { value: '' }, t('move')), targets.map((g, i) => h('option', { value: i }, groupName(g)))));
+  }
+
+  /** One line of text with its own count, and remove. */
+  function head(node, parent, isOpen, toggle) {
+    const text = h('span', { className: 'what' });
+    const count = h('span', { className: 'soft small' });
+    const setCount = (n) => { count.textContent = n === undefined ? '…' : n === null ? t('not_filled') : t('alone', { n: num(n) }); };
+    counters.set(node, setCount);
+    setCount(shown.get(node));
+    const describe = () => {
+      const group = node.type === 'group';
+      const what = group ? !isOpen && formula({ ...node, not: false }) : summary(node);
+      text.replaceChildren(...[node.not && h('b', { className: 'not' }, `${t('not')} `), h('b', {}, group ? node.name || t('paren') : t(`f_${node.type}`)), what ? `: ${what}` : ''].filter(Boolean));
+    };
+    describe();
+    const el = h('div', { className: 'rule-head' },
+      h('button', { type: 'button', className: 'rule-text', 'aria-expanded': String(isOpen), onclick: toggle }, text, count),
+      h('button', { type: 'button', className: 'remove', ariaLabel: t('remove'),
+        onclick: () => edit(() => { parent.rules.splice(parent.rules.indexOf(node), 1); }) }, '✕'));
+    return { el, describe };
+  }
+
+  function ruleBlock(rule, parent) {
+    const isOpen = editing === rule;
+    const { el, describe } = head(rule, parent, isOpen, () => { editing = isOpen ? null : rule; draw(); });
+    return h('li', { className: 'rule' }, el, isOpen && h('div', { className: 'editor' },
+      editor(rule, () => { describe(); recount(); }), making.advanced && tools(rule, parent),
+      h('button', { type: 'button', className: 'btn', onclick: () => { editing = null; draw(); } }, t('done'))));
+  }
+
+  function groupBlock(group, parent) {
+    const isOpen = !closed.has(group);
+    const { el } = head(group, parent, isOpen, () => { if (!closed.delete(group)) closed.add(group); draw(); });
+    return h('li', { className: 'rule group' }, el, isOpen && h('div', { className: 'inside' },
+      segmented([['must', t('must')], ['not', t('must_not')]], group.not ? 'not' : 'must', (v) => { group.not = v === 'not'; changed(); }),
+      contents(group), making.advanced && tools(group, parent)));
+  }
+
+  /** What is inside a pair of parentheses, or outermost. */
+  function contents(group) {
+    const { advanced } = making;
+    const blocks = group.rules.flatMap((node, i) => [
+      i > 0 && h('li', { className: 'join small' }, t(`c_${group.join}`)),
+      node.type === 'group' ? groupBlock(node, group) : ruleBlock(node, group)]).filter(Boolean);
+    const add = (node) => edit(() => {
+      if (node.type === 'group') { adding = node.rules.length ? null : node; if (node.rules.length) closed.add(node); } else { editing = node; adding = null; }
+      group.rules.push(node);
+    });
+    return [
+      group.rules.length > 1 && h('label', { className: 'join-choice' }, t('fit'), h('select', { onchange: (e) => { group.join = e.target.value; changed(); } },
+        ['all', 'any', ...(advanced || group.join === 'one' ? ['one'] : [])].map((j) => h('option', { value: j, selected: j === group.join }, t(`join_${j}`))))),
+      blocks.length ? h('ul', { className: 'rules' }, blocks) : h('p', group === root ? { className: 'legend' } : { className: 'soft' }, t(group === root ? 'own_first' : 'nothing_inside')),
+      blocks.length || group !== root ? h('button', { type: 'button', className: 'btn add', 'aria-expanded': String(adding === group), onclick: () => { adding = adding === group ? null : group; draw(); } }, `＋ ${t('add_filter')}`) : null,
+      (adding === group || (group === root && !blocks.length)) && h('div', {}, h('div', { className: 'chips' },
+        Object.keys(TYPES).map((type) => h('button', { type: 'button', onclick: () => add({ type, on: true, not: false, ...TYPES[type]() }) }, t(`f_${type}`))),
+        advanced && [h('button', { type: 'button', className: 'special', onclick: () => add(newGroup()) }, `( ) ${t('add_group')}`),
+          ...me.filters.own.filter((_, i) => i !== at).map((own) => h('button', { type: 'button', className: 'special', onclick: () => add({ ...structuredClone(own), on: true }) }, `★ ${titleOf(own)}`))]),
+      advanced && h('p', { className: 'soft small' }, t('add_hint'))),
+    ].filter(Boolean);
+  }
+
+  function draw() {
+    counters.clear();
+    area.replaceChildren(...contents(root));
+  }
+  draw();
+  show(h('button', { type: 'button', className: 'link', onclick: leave }, `‹ ${t('back')}`),
+    h('h1', {}, t(at === null ? 'own_new' : 'own_edit')), area, whole, gives,
+    h('label', { className: 'check' }, h('input', { type: 'checkbox', className: 'switch', role: 'switch', checked: making.advanced, onchange: (e) => { making.advanced = e.target.checked; draw(); recount(0); } }),
+      h('span', {}, t('advanced'), h('span', { className: 'soft small' }, t('advanced_hint')))),
+    h('label', {}, t('own_name'), name),
+    at !== null && h('button', { type: 'button', className: 'link', onclick: run(async () => {
+      if (!confirm(t('delete_sure'))) return;
+      await saveFilters({ ...me.filters, own: me.filters.own.filter((_, i) => i !== at) });
+      leave();
+    }) }, t('delete_own')),
+    h('div', { className: 'stick' }, submit));
+  recount(0);
+}
+
+// ---------- group ----------
+
+async function settingsPage(at) {
+  const mine = ++view;
+  const [state, data] = await Promise.all([api('me'), api('lists')]);
+  if (mine !== view) return;
+  me = state;
+  const link = `${location.origin}/#join=${me.code}`;
+  show(h('h1', {}, t('settings')), lostPart(mine),
+    h('h2', {}, t('invite')), h('div', { className: 'code' }, me.code),
+    h('p', { className: 'soft small' }, t('invite_text')),
+    h('button', {
+      className: 'btn main', onclick: run(async () => {
+        if (navigator.share) {
+          try { await navigator.share({ title: t('app'), text: t('share_text'), url: link }); return; } catch (e) {
+            if (e.name === 'AbortError') return;
+          }
+        }
+        try { await navigator.clipboard.writeText(link); toast(t('copied')); } catch { prompt(t('share'), link); }
+      }),
+    }, t('share')),
+    installPart(),
+    h('h2', {}, t('members')),
+    h('ul', { className: 'names' }, me.members.map((m) => h('li', {},
+      h('span', { className: 'n' }, m.nickname + (m.id === me.id ? ` (${t('you')})` : '')),
+      h('span', { className: 'soft small' }, t('voted', { n: num(data.voted[m.id] || 0) }))))),
+    h('p', { className: 'soft small' }, t('other_phone')),
+    h('h2', {}, t('looking_for')),
+    segmented(genders(), me.gender, async (gender) => {
+      try {
+        me = await api('group', { gender });
+        generation++;
+        filling = null;
+        queue = [];
+        past = [];
+        remaining = null;
+      } catch (e) { failed(e); open('settings'); }
+    }),
+    h('p', { className: 'soft small' }, t('looking_hint')),
+    me.owner === me.id ? [revealChoice(me.reveal, async (reveal) => {
+      try {
+        me = await api('group', { reveal });
+        generation++;
+        filling = null;
+        queue = []; // the cards show answers, or no longer do
+        toast(t('saved'));
+      } catch (e) { failed(e); open('settings'); }
+    }),
+      h('p', { className: 'soft small' }, t('reveal_all'))]
+      : [h('h2', {}, t('reveal')), h('p', {}, t(`reveal_${me.reveal}`), h('br'), h('span', { className: 'soft small' }, t(`reveal_${me.reveal}_hint`))),
+        h('p', { className: 'soft small' }, t('reveal_other', { name: me.members.find((m) => m.id === me.owner)?.nickname }))],
+    syncPart(), backupPart(), serverPart(), h('h2', {}, t('language')), languages(),
+    me.owner === me.id && [h('h2', {}, t('new_code')), h('p', { className: 'soft small' }, t('new_code_hint')),
+      h('button', { className: 'btn', onclick: run(async () => {
+        if (!confirm(t('new_code_sure'))) return;
+        me = await api('code');
+        open('settings');
+        toast(t('saved'));
+      }) }, t('new_code'))],
+    h('h2', {}, t('privacy')), h('p', { className: 'soft small' }, t('unused')), privacyLink(),
+    h('h2', {}, t('app')),
+    h('p', { className: 'soft small' }, t('source'), ' ',
+      h('a', { href: OFFICIAL, rel: 'noopener', target: '_blank' }, t('source_link')), '. ',
+      me.updated && `${t('source_date', { date: date(me.updated) })} `, t('source_top'), ' (', h('a', { href: BY_SA, rel: 'noopener', target: '_blank' }, 'CC BY-SA 4.0'), ').'),
+    h('p', { className: 'small' }, h('a', { href: '/source', rel: 'noopener', target: '_blank' }, t('code_link'))),
+    h('button', {
+      className: 'btn', onclick: run(async () => {
+        if (!confirm(me.members.length === 1 ? t('leave_last') : me.owner === me.id ? t('leave_owner', { name: me.members.find((m) => m.id !== me.id).nickname }) : t('leave_sure'))) return;
+        await api('leave', {});
+        me = null;
+        welcome();
+      }),
+    }, t('leave')),
+    starting && h('div', { className: 'stick' }, h('button', { className: 'btn main', onclick: () => open('swipe') }, t('begin'))));
+  if (at) document.getElementById(at).scrollIntoView();
+}
+
+/** How to get the app onto the home screen; nothing when it was opened from there. */
+function installPart() {
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return null;
+  const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  const how = h('p', { className: 'small' }, t(apple ? 'install_ios' : 'install_menu'));
+  const button = h('button', { type: 'button', className: 'btn', onclick: run(async () => {
+    const offer = installer;
+    installer = null; // can only be used once
+    offer.prompt();
+    if ((await offer.userChoice).outcome === 'accepted') part.hidden = true; else offered();
+  }) }, t('install_now'));
+  const part = h('div', {}, h('h2', {}, t('install')), h('p', { className: 'soft small' }, t('install_hint')), button, how);
+  offered = () => { button.hidden = !installer; how.hidden = Boolean(installer); };
+  offered();
+  return part;
+}
+
+/** Each server hands out the app itself, so using another one is going to its address. */
+function serverPart() {
+  const address = h('input', { type: 'text', inputMode: 'url', autocapitalize: 'none', autocomplete: 'off', spellcheck: false, required: true, placeholder: 'https://' });
+  const form = h('form', { hidden: true, onsubmit: run(async (e) => {
+    e.preventDefault();
+    const typed = address.value.trim();
+    let url;
+    try { url = new URL(/^[a-z]+:\/\//i.test(typed) ? typed : `https://${typed}`); } catch { throw new Error('bad_address'); }
+    if (!/^https?:$/.test(url.protocol) || url.username || /[\s%]/.test(url.host)) throw new Error('bad_address');
+    if (url.origin !== location.origin) location.href = `${url.origin}/`; else form.hidden = true;
+  }) }, h('p', { className: 'small' }, t('server_move')), h('label', {}, t('server_address'), address), h('button', { className: 'btn' }, t('server_go')));
+  return [h('h2', {}, t('server')), h('p', {}, location.host, h('br'), h('span', { className: 'soft small' }, t('server_hint'))),
+    h('button', { type: 'button', className: 'link', onclick: () => { form.hidden = !form.hidden; if (!form.hidden) address.focus(); } }, t('server_other')), form];
+}
+
+/** Shown when the server no longer knows this phone. */
+function lostPart(mine) {
+  const lost = h('div', {}, h('p', {}, t('lost')), h('button', { type: 'button', className: 'btn main', onclick: () => enterCode() }, t('have_code')),
+    h('button', { type: 'button', className: 'btn', onclick: () => startGroup() }, t('lost_new')));
+  drawing = [() => { lost.hidden = !store.getStatus().lost; }];
+  redraw = () => { if (mine === view) for (const draw of drawing) draw(); };
+  redraw();
+  return lost;
+}
+
+/** "2 hours ago" */
+function ago(at) {
+  const seconds = Math.min(0, (at - Date.now()) / 1000);
+  const [unit, size] = [['day', 86400], ['hour', 3600], ['minute', 60]].find(([, x]) => -seconds >= x) || ['second', 1];
+  return new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(unit === 'second' ? 0 : Math.ceil(seconds / size), unit);
+}
+
+/** How far behind this phone is, and how often it catches up. */
+function syncPart() {
+  const when = h('dd'); const answered = h('dd');
+  const note = h('p', { className: 'small', ariaLive: 'polite' });
+  const button = h('button', { type: 'button', className: 'btn main', onclick: run(async () => {
+    await store.sync(true);
+    const { error } = store.getStatus();
+    if (error) throw new Error(error);
+  }) });
+  const draw = () => {
+    const s = store.getStatus();
+    when.textContent = s.synced ? ago(s.synced) : t('never_sync');
+    when.title = s.synced ? moment(s.synced) : '';
+    answered.textContent = num(s.answered);
+    button.hidden = s.lost;
+    button.textContent = t(s.busy ? 'syncing' : 'sync_now');
+    note.textContent = [!s.saved && t('not_saved'), s.waiting > 0 && !s.answered && t('other_unsent'),
+      !s.busy && s.error && !s.lost && t(s.error === 'update' ? 'e_update' : 'no_contact')].filter(Boolean).join(' ');
+  };
+  drawing.push(draw);
+  draw();
+  const now = store.getStatus();
+  const often = h('select', { onchange: () => {
+    const [kind, value] = often.value.split(' ');
+    store.setOptions(kind === 'names' ? { every: 0, names: Number(value) } : { every: JSON.parse(value), names: 0 });
+  } }, [['every', 0], ...[1, 5, 15, 60, 1440].map((n) => ['every', n]), ...[5, 10, 50].map((n) => ['names', n]), ['every', null]].map(([kind, n]) =>
+    h('option', { value: `${kind} ${n}`, selected: now.names ? kind === 'names' && n === now.names : kind === 'every' && n === now.every },
+      kind === 'names' ? t('after_names', { n }) : t(`every_${n}`))));
+  return [h('h2', { id: 'sync' }, t('sync')), h('p', { className: 'soft small' }, t('sync_hint')),
+    h('dl', { className: 'state' }, h('div', {}, h('dt', {}, t('last_sync')), when), h('div', {}, h('dt', {}, t('since_sync')), answered)),
+    button, note, h('label', {}, t('often'), often), h('p', { className: 'soft small' }, t('often_hint')),
+    store.canTellWifi() ? h('label', { className: 'check' }, h('input', { type: 'checkbox', className: 'switch', role: 'switch', checked: now.wifi, onchange: (e) => store.setOptions({ wifi: e.target.checked }) }), t('only_wifi')) : null];
+}
+
+function backupPart() {
+  const picker = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: run(async () => {
+    const [chosen] = picker.files;
+    if (chosen) toast(t('restored', { n: num(await store.restore(await chosen.text())) }), 4000);
+    picker.value = '';
+  }) });
+  return [h('h2', {}, t('backup')), h('p', { className: 'soft small' }, t('backup_hint')),
+    h('button', { type: 'button', className: 'btn', onclick: () => {
+      const url = URL.createObjectURL(new Blob([store.backup()], { type: 'application/json' }));
+      const a = h('a', { href: url, download: `navnefinder-${new Date().toISOString().slice(0, 10)}.json` });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } }, t('backup_save')),
+    h('button', { type: 'button', className: 'btn', onclick: () => picker.click() }, t('backup_load')), picker];
+}
+
+// ---------- what comes from the others ----------
+
+// The browser's own offer to install the app, where there is one.
+let installer = null;
+let offered = () => {};
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installer = e; offered(); });
+
+/** What the administrator has written to everyone, until it is tapped away on this phone. */
+function announce() {
+  const bar = document.getElementById('message');
+  const message = store.message();
+  bar.hidden = !message || nav.hidden || kept.get('message') === message.id;
+  if (bar.hidden) return;
+  const own = message[lang] ? lang : lang === 'da' ? 'en' : 'da';
+  bar.replaceChildren(h('p', { lang: own }, message[own]), h('button', { type: 'button', onclick: () => { kept.set('message', message.id); bar.hidden = true; } }, t('message_ok')));
+}
+store.on('message', announce);
+
+let redraw = () => {};
+let drawing = [];
+setInterval(() => { if (!document.hidden) redraw(); }, 15000); // "2 minutes ago" must not stand still
+store.on('status', () => redraw());
+store.on('change', ({ answers, settings, news }) => {
+  const now = me && store.me();
+  if (!now) return;
+  const rules = (m) => JSON.stringify([m.filters, m.gender, m.reveal, m.members.map((x) => x.id), m.years, m.longest]);
+  const different = news || rules(now) !== rules(me);
+  me = now;
+  if (news) toast(t('news', news), 6000);
+  else for (const { name, member } of answers) if (member !== me.id && store.matched(name)) toast(t('match', { name }), 4000);
+  const no = new Set(answers.filter((a) => a.vote === 'no').map((a) => a.name));
+  if (different) {
+    generation++;
+    filling = null;
+    queue = [];
+    remaining = null;
+    if (tab === 'swipe' && !nav.hidden) swipePage();
+  } else queue = queue.filter((c, i) => i === 0 || !no.has(c.name)); // the card on screen stays
+  if (document.querySelector('dialog[open]') || nav.hidden || document.activeElement?.tagName === 'SELECT') return;
+  if (tab === 'lists' && answers.length) { const at = main.scrollTop; listsPage().then(() => { main.scrollTop = at; }).catch(failed); }
+  if (tab === 'filters' && settings && different && me.owner !== me.id) filtersPage();
+  if (tab === 'settings' && settings && different) { const at = main.scrollTop; settingsPage().then(() => { main.scrollTop = at; }).catch(failed); }
+});
+
+// ---------- navigation ----------
+
+const PAGES = { swipe: swipePage, search: searchPage, lists: listsPage, filters: filtersPage, settings: settingsPage };
+
+function open(name, at) {
+  tab = name;
+  if (name !== 'filters' && name !== 'settings') starting = false;
+  redraw = () => {};
+  nav.hidden = false;
+  document.documentElement.lang = lang; document.title = t('app');
+  nav.replaceChildren(...Object.keys(PAGES).map((key) => {
+    const button = h('button', { onclick: () => open(key) }, t(key));
+    if (key === name) button.setAttribute('aria-current', 'page');
+    return button;
+  }));
+  announce();
+  return Promise.resolve(PAGES[name](at)).catch((e) => {
+    failed(e);
+    if (me) show(h('button', { className: 'btn main', onclick: () => open(name) }, t('retry')));
+  });
+}
+
+async function begin() {
+  const code = invitation();
+  try {
+    me = await store.load() || await store.resume() ? await api('me') : null;
+    if (store.has() && !me) { // it was closed halfway through joining
+      await store.sync(true);
+      me = await api('me');
+      if (!me) throw new Error('offline');
+    }
+  } catch (e) {
+    if (e.message !== 'offline') failed(e);
+    show(logo(), h('p', {}, t('e_offline')), h('button', { className: 'btn main', onclick: begin }, t('retry')));
+    return;
+  }
+  if (me && (!code || code === me.code)) {
+    history.replaceState(null, '', '/');
+    open('swipe');
+    store.sync();
+    return;
+  }
+  if (code) {
+    try { choosePerson(await api('lookup', { code })); return; } catch (e) { failed(e); }
+  }
+  if (me) open('swipe'); else welcome();
+}
+
+// Coming back to the app: the lists show times and dates.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && me && tab === 'lists' && !nav.hidden) open('lists'); });
+window.addEventListener('hashchange', () => { if (invitation()) begin(); });
+
+document.documentElement.lang = lang; document.title = t('app');
+begin();
+if ('serviceWorker' in navigator) {
+  // The new version is on the phone and in charge by the time this fires; the page itself is still
+  // the old one. The very first time there was no old one.
+  let before = navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (before) {
+      document.getElementById('update').replaceChildren(t('new_version'), h('button', { type: 'button', onclick: () => location.reload() }, t('update_now')));
+      document.getElementById('update').hidden = false;
+    }
+    before = true;
+  });
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}

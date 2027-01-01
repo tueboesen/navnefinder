@@ -1,0 +1,480 @@
+// Copyright (C) 2026-2027 Tue Boesen. SPDX-License-Identifier: AGPL-3.0-or-later
+// What the app knows and works out by itself: names, filters, orders, lists and progress. Nothing
+// here touches the page, the network or the database, so it can be tested on its own.
+//
+// Most functions take the group as `g`:
+//   names     from parseNames
+//   me        my member id; members: [{id, nickname, order, period}], oldest first
+//   gender, reveal, filters
+//   votes     Map: member id -> Map: name -> {vote, at in ms}, the answers that count now
+//   log       Map: name -> [{id, member, name, vote, at}], every answer
+// Answers are kept by name. An answer to a name that is no longer approved stays there, and counts
+// again if the name comes back.
+
+export const GENDERS = { boy: 'MU', girl: 'FU', both: 'MFU' };
+export const BATCH = 12;
+const PAGE = 50; // names per page in the search
+export const PERIODS = { year: 1, ten: 10, all: 1000 };
+const RARE = 0.1; // babies a year a name counts as when the numbers are too small to be published
+
+// Names someone else already said yes or maybe to: only those can become a match. The chance that
+// the next card is one of them starts at CHANCE and rises by CHANCE_STEP for every other name shown
+// since the last one.
+const CHANCE = 0.05; const CHANCE_STEP = 0.015; const CHANCE_MAX = 0.6;
+const LIKED = { yes: 3, maybe: 1 }; // a yes is this much likelier to be picked than a maybe
+
+// The smart order: this share of the cards comes from the names that score best, the rest are
+// random. The share grows with the number of names liked: half of SMART_MAX at SMART_HALF names.
+const SMART_MAX = 0.8; const SMART_HALF = 8; const SMART_POOL = 100;
+
+// ---------- names ----------
+
+const PLAIN = /^[a-zæøå\- ]*$/;
+const VOWELS = /[aeiouyæøåäöüáéíóúýàèìòùâêîôûëïãõė]+/g;
+
+/** Text without accents, so that andre finds André; æ, ø and å stay letters of their own. */
+export function fold(text) {
+  return text.toLowerCase().replace(/[åäöðþ]/g, (c) => ({ å: '\u0001', ä: 'æ', ö: 'ø', ð: 'd', þ: 'th' })[c])
+    .normalize('NFD').replace(/\p{M}/gu, '').replace(/\u0001/g, 'å');
+}
+
+/** FNV-1a: the same number on every phone, so all of them split the names alike. */
+function hash(text) {
+  let x = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) x = Math.imul(x ^ text.charCodeAt(i), 0x01000193);
+  return x >>> 0;
+}
+function scramble(x) {
+  x = Math.imul(x ^ (x >>> 16), 0x85ebca6b);
+  x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35);
+  return (x ^ (x >>> 16)) >>> 0;
+}
+
+/** The file from the server: a line of JSON, then name, gender, origins, base,
+ *  births and the myths it is known from. */
+export function parseNames(text) {
+  const [head, ...lines] = text.split('\n');
+  const { version, first, latest, updated } = JSON.parse(head);
+  const counts = (csv) => (csv ? csv.split(',').map(Number) : null);
+  const list = lines.map((line, i) => {
+    const [name, gender, origins, of, M, F, themes] = line.split('\t');
+    return { i, name, gender, low: name.toLowerCase(), folded: fold(name), hash: hash(name),
+      origins: origins ? origins.split(',') : [], themes: themes ? themes.split(',') : [], of, M: counts(M), F: counts(F) };
+  });
+  return { version, first, latest, updated, list, cache: new Map(), index: new Map(list.map((n) => [n.name, n])),
+    longest: list.reduce((most, n) => Math.max(most, n.name.length), 0) };
+}
+
+/** Babies in each of the latest years, for the sexes the group looks for. */
+function birthsOf(n, gender, span) {
+  const boys = gender !== 'girl' && n.M ? n.M.slice(-span) : null;
+  const girls = gender !== 'boy' && n.F ? n.F.slice(-span) : null;
+  return boys && girls ? boys.map((b, i) => b + girls[i]) : boys || girls || [0];
+}
+const sum = (numbers) => numbers.reduce((a, b) => a + b, 0);
+const total = (n, gender, span) => sum(birthsOf(n, gender, span));
+
+/** Keeps the result of slow work on the names for as long as they stay the same. */
+function kept(names, key, work) {
+  if (!names.cache.has(key)) {
+    if (names.cache.size > 400) names.cache.clear();
+    names.cache.set(key, work());
+  }
+  return names.cache.get(key);
+}
+
+// ---------- filters ----------
+//
+// {"standard": [ready-made filters in use], "own": [groups]}: a name must fit all that are on.
+// A group is a pair of parentheses: {type: 'group', join, rules: [groups and rules], on, not,
+// name}. Joins: all is AND, any is OR, one is exactly one; not is the complement. A rule that is
+// off, not filled in, or of a kind this version doesn't know, takes no part.
+// The latest year is the latest in the names, so filters move along when new numbers come.
+
+const rule = (type, values = {}) => ({ type, on: true, not: false, ...values });
+export const STANDARD = {
+  rare: rule('births', { span: 1000, count: 'total', min: 4, max: null }),
+  current: rule('births', { span: 1, count: 'total', min: 3, max: null }),
+  common: rule('births', { span: 1, count: 'total', min: null, max: 100 }),
+  short: rule('length', { min: null, max: 5 }),
+  nordic: rule('origin', { origins: ['nordic'] }),
+  double: rule('double', { not: true }),
+  accents: rule('accents', { not: true }),
+  unisex: rule('unisex', { not: true }),
+};
+export const newGroup = (rules = []) => ({ type: 'group', on: true, not: false, name: '', join: 'all', rules });
+const inUse = (filters) => newGroup([...filters.standard.map((k) => STANDARD[k]).filter(Boolean), ...filters.own]);
+export const parts = (text) => text.toLowerCase().split(/[\s,]+/).filter(Boolean);
+
+/** A function telling whether a name fits the rule, or null while it isn't filled in. */
+function test(r, gender) {
+  if (r.type === 'births' || r.type === 'length') {
+    if (r.min === null && r.max === null) return null;
+    const low = r.min ?? 0;
+    const high = r.max ?? Infinity;
+    const within = (x) => low <= x && x <= high;
+    if (r.type === 'length') return (n) => within(n.name.length);
+    if (r.count === 'every') return (n) => birthsOf(n, gender, r.span).every(within);
+    if (r.count === 'some') return (n) => birthsOf(n, gender, r.span).some(within);
+    return (n) => within(total(n, gender, r.span));
+  }
+  if (['starts', 'ends', 'contains'].includes(r.type)) {
+    const wanted = parts(r.text);
+    const method = { starts: 'startsWith', ends: 'endsWith', contains: 'includes' }[r.type];
+    return wanted.length ? (n) => wanted.some((p) => n.low[method](p)) : null;
+  }
+  if (r.type === 'origin') return r.origins.length ? (n) => n.origins.some((o) => r.origins.includes(o)) : null;
+  if (r.type === 'theme') return r.themes.length ? (n) => n.themes.some((x) => r.themes.includes(x)) : null;
+  if (r.type === 'unisex') return (n) => n.gender === 'U';
+  if (r.type === 'accents') return (n) => !PLAIN.test(n.low);
+  if (r.type === 'double') return (n) => /[- ]/.test(n.name);
+  return null;
+}
+
+/** Which names fit a rule or group, as one 0 or 1 per name, or null while it isn't filled in.
+ *  seen collects the result of every node, in the order they are written. */
+export function fits(names, node, gender, seen = null) {
+  const at = seen?.push(null) - 1;
+  let bits;
+  if (node.type === 'group') {
+    const inside = node.rules.map((r) => [r, fits(names, r, gender, seen)]).filter(([r, b]) => r.on && b).map(([, b]) => b);
+    if (!inside.length) bits = null;
+    else if (inside.length === 1) [bits] = inside;
+    else {
+      const need = { all: (h) => h === inside.length, any: (h) => h > 0, one: (h) => h === 1 }[node.join];
+      bits = Uint8Array.from(names.list, (_, i) => need(inside.reduce((h, b) => h + b[i], 0)));
+    }
+  } else {
+    const { on, not, ...what } = node;
+    bits = kept(names, `fits ${gender} ${JSON.stringify(what)}`, () => {
+      const f = test(node, gender);
+      return f && Uint8Array.from(names.list, (n) => f(n));
+    });
+  }
+  if (bits && node.not) bits = bits.map((b) => 1 - b);
+  if (seen) seen[at] = bits;
+  return bits;
+}
+
+const NONE = { standard: [], own: [] };
+function filtered(g, filters = g.filters) {
+  const ofGender = kept(g.names, `gender ${g.gender}`, () => Uint8Array.from(g.names.list, (n) => GENDERS[g.gender].includes(n.gender)));
+  const bits = fits(g.names, inUse(filters), g.gender);
+  return bits ? ofGender.map((b, i) => b & bits[i]) : ofGender;
+}
+/** The names I can still be shown: not answered by me, and not turned down by anyone. */
+function open(g, filters = g.filters) {
+  const bits = filtered(g, filters).slice();
+  for (const [member, votes] of g.votes) {
+    for (const [name, { vote }] of votes) {
+      if (member === g.me || vote === 'no') { const n = g.names.index.get(name); if (n) bits[n.i] = 0; }
+    }
+  }
+  return bits;
+}
+const listOf = (g, bits) => g.names.list.filter((n) => bits[n.i]);
+const both = (a, b) => a.reduce((count, x, i) => count + (x & b[i]), 0);
+
+/** Of the unanswered names: how many the filters leave, and how many each filter hides. */
+export function count(g) {
+  const unanswered = open(g, NONE);
+  const hides = (node) => { const b = fits(g.names, node, g.gender); return b ? both(unanswered, b.map((x) => 1 - x)) : 0; };
+  return { remaining: sum(open(g)), standard: Object.fromEntries(Object.entries(STANDARD).map(([k, r]) => [k, hides(r)])), own: g.filters.own.map(hides) };
+}
+/** How many names a filter being made leaves, and each rule and group in it on its own. */
+export function draft(g, { filter }) {
+  const seen = [];
+  const unanswered = open(g, NONE);
+  fits(g.names, filter, g.gender, seen);
+  return { each: seen.map((b) => b && both(b, unanswered)) };
+}
+
+/** What is a high and a low number? The births of some ranks, and how many names have any. */
+export function scale(g, { span, count: how }) {
+  return kept(g.names, `scale ${g.gender} ${span} ${how}`, () => {
+    const measure = { total: sum, every: (b) => Math.min(...b), some: (b) => Math.max(...b) }[how];
+    const ranked = g.names.list.filter((n) => n.M || n.F).map((n) => ({ births: measure(birthsOf(n, g.gender, span)), name: n.name }))
+      .filter((x) => x.births).sort((a, b) => b.births - a.births);
+    return { used: ranked.length, ranks: [1, 10, 50, 100, 250, 500, 1000, 2000].filter((r) => r <= ranked.length).map((rank) => ({ rank, ...ranked[rank - 1] })) };
+  });
+}
+
+// ---------- which name comes next ----------
+//
+// Every name has a first reader in the group, worked out from the name and the member ids alone, so
+// all phones agree without talking to each other. Each member goes through their own part first, in
+// the order they like. Two phones that are offline therefore never show the same names until one is
+// through its part, and by then what is left is mostly to confirm what the others liked. After
+// that come the names the others haven't got to, from the far end of their order.
+// When someone joins, they take over a part from each of the others, and the rest stays as it was.
+
+export function firstReader(n, members) {
+  let best = members[0];
+  let most = -1;
+  for (const m of members) {
+    const score = scramble(n.hash ^ Math.imul(m.id, 0x9e3779b1));
+    if (score > most) { most = score; best = m; }
+  }
+  return best.id;
+}
+
+/** The names in the order this member goes through them, as far as that can be known. */
+function inOrder(list, g, member) {
+  const salt = Math.imul(member.id + 1, 0x5bd1e995);
+  const chance = new Map(list.map((n) => [n, scramble(n.hash ^ salt)]));
+  if (member.order === 'alphabet') return list.slice().sort((a, b) => a.i - b.i);
+  if (member.order === 'popular') {
+    const span = PERIODS[member.period] || 1;
+    // A draw where a name given to twice as many babies is twice as likely to come next. The draw is
+    // fixed for each member and name, so the other phones know it too.
+    const years = Math.min(span, g.names.latest - g.names.first + 1);
+    const turn = new Map(list.map((n) => [n, -Math.log((chance.get(n) + 0.5) / 2 ** 32)
+      / ((n.M || n.F ? total(n, g.gender, span) : 0) + RARE * years)]));
+    return list.slice().sort((a, b) => turn.get(a) - turn.get(b));
+  }
+  return list.slice().sort((a, b) => chance.get(a) - chance.get(b));
+}
+
+function features(n) {
+  n.features ??= (() => {
+    const { low } = n;
+    const groups = low.match(VOWELS) || [];
+    const births = sum(n.M || []) + sum(n.F || []);
+    return [`start ${low[0]}`, `start ${low.slice(0, 2)}`, `end ${low.slice(-1)}`, `end ${low.slice(-2)}`, `end ${low.slice(-3)}`,
+      `length ${Math.min(low.length, 10)}`, `syllables ${Math.min(groups.length, 5)}`, `vowels ${groups.slice(-2).map((v) => v[0]).join(' ')}`,
+      `popularity ${Math.floor(Math.log10(births + 1) * 2)}`, n.gender === 'U' && 'unisex', /[- ]/.test(low) && 'double', !PLAIN.test(low) && 'accent',
+      ...n.origins.map((o) => `origin ${o}`)].filter(Boolean);
+  })();
+  return n.features;
+}
+
+/** Feature weights from the answers of the whole group, and how much was liked. A weight is how much
+ *  likelier than usual a yes is with that feature; caution holds back on few answers. */
+export function learn(g, caution = 5) {
+  const good = new Map(); const bad = new Map();
+  let liked = 0; let disliked = 0;
+  for (const votes of g.votes.values()) {
+    for (const [name, { vote }] of votes) {
+      const n = g.names.index.get(name);
+      if (!n) continue;
+      const value = { yes: 1, maybe: 0.5, no: 1 }[vote];
+      if (vote === 'no') disliked++; else liked += value;
+      const into = vote === 'no' ? bad : good;
+      for (const f of features(n)) into.set(f, (into.get(f) || 0) + value);
+    }
+  }
+  const usual = (liked + 1) / (liked + disliked + 2);
+  const base = Math.log(usual / (1 - usual));
+  const weights = new Map([...new Set([...good.keys(), ...bad.keys()])].map((f) => [f,
+    Math.log(((good.get(f) || 0) + caution * usual) / ((bad.get(f) || 0) + caution * (1 - usual))) - base]));
+  return { weights, liked };
+}
+
+function sample(list, size, random) {
+  const pool = list.slice();
+  const out = [];
+  while (out.length < size && pool.length) {
+    const at = Math.floor(random() * pool.length);
+    out.push(pool[at]);
+    pool[at] = pool.at(-1);
+    pool.pop();
+  }
+  return out;
+}
+
+/** Mostly names like the ones the group liked, and some at random. */
+export function smart(list, { weights, liked }, size, random) {
+  const share = SMART_MAX * liked / (liked + SMART_HALF);
+  const scored = list.map((n) => [features(n).reduce((s, f) => s + (weights.get(f) || 0), 0), n]).sort((a, b) => b[0] - a[0]);
+  const wanted = Array.from({ length: size }, random).filter((x) => x < share).length;
+  const chosen = new Set(sample(scored.slice(0, SMART_POOL).map(([, n]) => n), wanted, random));
+  const more = (pool, size) => sample(pool.filter((n) => !chosen.has(n)), size, random).forEach((n) => chosen.add(n));
+  more(list.filter((n) => n.M || n.F), Math.floor((size - chosen.size) / 2)); // half of the rest are names in real use
+  more(list, size - chosen.size);
+  return sample([...chosen], size, random);
+}
+
+/** Puts names others like between my own. liked is [[name, weight]], since is how many cards ago the
+ *  last one was. The names left over for others come when both have run out. */
+export function mix(own, liked, rest, since, size, random) {
+  own = own.slice(); liked = liked.slice(); rest = rest.slice();
+  const cards = [];
+  while (cards.length < size && (own.length || liked.length || rest.length)) {
+    const chance = own.length ? Math.min(CHANCE_MAX, CHANCE + CHANCE_STEP * since) : 1;
+    if (liked.length && random() < chance) {
+      let at = random() * liked.reduce((s, [, w]) => s + w, 0);
+      const i = Math.max(0, liked.findIndex(([, w]) => (at -= w) < 0));
+      cards.push(liked.splice(i, 1)[0][0]);
+      since = 0;
+    } else {
+      cards.push(own.length ? own.shift() : rest.shift());
+      since++;
+    }
+  }
+  return cards;
+}
+
+/** The next cards. skip holds the names the page already has, in the order they are shown. */
+export function next(g, { skip = [] } = {}, random = Math.random, size = BATCH) {
+  const candidates = listOf(g, open(g));
+  const liking = new Map();
+  for (const [member, votes] of g.votes) {
+    if (member !== g.me) for (const [name, { vote }] of votes) if (LIKED[vote]) liking.set(name, (liking.get(name) || 0) + LIKED[vote]);
+  }
+  const mine = [...(g.votes.get(g.me) || [])].sort((a, b) => b[1].at - a[1].at).map(([name]) => name);
+  const shown = [...skip.slice().reverse(), ...mine];
+  const last = shown.findIndex((name) => liking.has(name));
+  const taken = new Set(skip);
+  const fresh = candidates.filter((n) => !taken.has(n.name));
+  const liked = fresh.filter((n) => liking.has(n.name));
+  const byReader = new Map(g.members.map((m) => [m.id, []]));
+  for (const n of fresh) if (!liking.has(n.name)) byReader.get(firstReader(n, g.members)).push(n);
+
+  const my = g.members.find((m) => m.id === g.me);
+  const mineFirst = byReader.get(g.me);
+  const others = g.members.filter((m) => m.id !== g.me);
+  let cards;
+  const rest = () => { // the others' parts from the end, taking turns between them
+    const lists = others.map((m) => inOrder(byReader.get(m.id), g, m).reverse());
+    return Array.from({ length: size }, (_, i) => lists.map((l) => l[i])).flat().filter(Boolean);
+  };
+  const spare = mineFirst.length < size ? rest() : [];
+  if (my.order === 'alphabet') { // strictly: names others like come in their turn
+    cards = [...inOrder([...mineFirst, ...liked], g, my), ...spare].slice(0, size);
+  } else {
+    const own = my.order === 'smart' ? smart(mineFirst, learn(g), size, random) : inOrder(mineFirst, g, my).slice(0, size);
+    cards = mix(own, liked.map((n) => [n, liking.get(n.name)]), spare, last < 0 ? shown.length : last, size, random);
+  }
+  return { remaining: candidates.length, cards: cards.map((n) => ({ ...cardOf(g, n), ...(g.reveal === 'always' ? { answers: answersTo(g, n.name) } : {}) })) };
+}
+
+const cardOf = (g, n) => ({ name: n.name, gender: n.gender, latest: total(n, g.gender, 1), total: total(n, g.gender, 1000) });
+
+// ---------- answers ----------
+
+const answersTo = (g, name) => g.members.filter((m) => g.votes.get(m.id)?.has(name)).map((m) => ({ id: m.id, ...g.votes.get(m.id).get(name) }));
+
+export const isMatch = (g, name) => g.members.length > 1 && g.members.every((m) => g.votes.get(m.id)?.get(name)?.vote === 'yes');
+
+/** Whether the group's setting lets me see all answers to a name. */
+function visible(g, name) {
+  if (g.reveal !== 'after') return g.reveal === 'always';
+  return g.votes.get(g.me)?.has(name) || answersTo(g, name).some((a) => a.vote === 'no');
+}
+const shownTo = (g, name) => answersTo(g, name).filter((a) => a.id === g.me || visible(g, name));
+
+/** Every answer given to one name, as far as the group's setting lets me see. */
+export function history(g, { name }) {
+  const who = new Map(g.members.map((m) => [m.id, m.nickname]));
+  return { history: (g.log.get(name) || []).filter((e) => who.has(e.member) && (e.member === g.me || visible(g, name)))
+    .sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1)).map((e) => ({ id: e.member, nickname: who.get(e.member), vote: e.vote, at: e.at })) };
+}
+
+/** Names in alphabetical order, or those with some text in them: the exact name first, then names
+ *  starting with it, then the rest. */
+export function search(g, { text = '', filtered: withFilters = false, open: unanswered = false, start = 0 }) {
+  const filters = withFilters ? g.filters : NONE;
+  let found = listOf(g, unanswered ? open(g, filters) : filtered(g, filters));
+  const wanted = fold(text.split(/\s+/).filter(Boolean).join(' ').slice(0, 40));
+  const out = {};
+  if (wanted) {
+    const rank = (n) => (n.folded === wanted ? 0 : n.folded.startsWith(wanted) ? 1 : 2);
+    found = found.filter((n) => n.folded.includes(wanted)).sort((a, b) => rank(a) - rank(b) || a.i - b.i);
+    out.hidden = !found.some((n) => n.folded === wanted) && filtered(g, NONE).some((fits, i) => fits && g.names.list[i].folded === wanted);
+    out.exact = [...new Set(g.names.list.filter((n) => n.folded === wanted).map((n) => n.gender))].sort().join('');
+  } else {
+    out.letters = {};
+    found.forEach((n, i) => { out.letters[n.folded[0].toUpperCase()] ??= i; });
+  }
+  return { ...out, total: found.length, names: found.slice(start, start + PAGE).map((n) => ({ ...cardOf(g, n),
+    mine: g.votes.get(g.me)?.get(n.name)?.vote || null, answers: shownTo(g, n.name) })) };
+}
+
+/** Names by outcome, newest first. gone: liked, but no longer on the list of approved names. */
+export function lists(g) {
+  const out = { matches: [], possible: [], yes: [], maybe: [], no: [], others: [], gone: [] };
+  let waiting = 0;
+  const everything = [...new Set(g.members.flatMap((m) => [...(g.votes.get(m.id)?.keys() || [])]))]
+    .map((name) => ({ name, answers: answersTo(g, name) }))
+    .map((x) => ({ ...x, at: Math.max(...x.answers.map((a) => a.at)) })).sort((a, b) => b.at - a.at || (a.name < b.name ? -1 : 1));
+  for (const { name, answers } of everything) {
+    const n = g.names.index.get(name);
+    const mine = g.votes.get(g.me)?.get(name)?.vote;
+    const given = new Set(answers.map((a) => a.vote));
+    const shown = g.reveal === 'never' ? answers.filter((a) => a.id === g.me) : answers;
+    if (g.reveal === 'never' && !mine) continue;
+    if (!n) {
+      if (!given.has('no') && (mine || g.reveal === 'always')) out.gone.push({ name, answers: shown });
+      continue;
+    }
+    if (!GENDERS[g.gender].includes(n.gender)) continue;
+    const card = { ...cardOf(g, n), answers: shown };
+    if (given.has('no')) out.no.push(card);
+    else if (!mine) { waiting++; if (g.reveal === 'always') out.others.push(card); }
+    else if (g.members.length > 1 && answers.length === g.members.length) out[given.size === 1 && mine === 'yes' ? 'matches' : 'possible'].push(card);
+    else out[mine].push(card);
+  }
+  return { ...out, waiting, voted: Object.fromEntries(g.members.map((m) => [m.id, g.votes.get(m.id)?.size || 0])) };
+}
+
+/** How far the group is through all names, and through those the filters leave. A name is settled
+ *  when someone said no or everyone has answered. zone is minutes to add to UTC. */
+export function progress(g, { zone = 0 } = {}, now = Date.now()) {
+  const gaps = []; // seconds per name while swiping: breaks of over a minute are not swiping
+  for (const votes of g.votes.values()) {
+    const times = [...votes.values()].map((v) => v.at / 1000).sort((a, b) => a - b);
+    for (let i = 1; i < times.length; i++) if (times[i] - times[i - 1] <= 60) gaps.push(times[i] - times[i - 1]);
+  }
+  const dayOf = (at) => Math.floor((at + zone * 60000) / 86400000);
+  const answered = new Set(g.members.flatMap((m) => [...(g.votes.get(m.id)?.keys() || [])]));
+  const through = (pool) => {
+    const settled = [];
+    let partly = 0; let agreed = 0; let waiting = 0;
+    for (const name of answered) {
+      const n = g.names.index.get(name);
+      if (!n || !pool[n.i]) continue;
+      const given = answersTo(g, name);
+      const noes = given.filter((a) => a.vote === 'no').map((a) => a.at);
+      if (noes.length) settled.push(Math.min(...noes));
+      else if (given.length === g.members.length) { settled.push(Math.max(...given.map((a) => a.at))); agreed++; } else {
+        partly++;
+        if (g.votes.get(g.me)?.has(name)) waiting++;
+      }
+    }
+    const all = sum(pool);
+    const first = settled.reduce((a, b) => Math.min(a, b), now);
+    const days = Math.min(7, Math.max(1, (now - first) / 86400000));
+    const perDay = new Map();
+    for (const at of settled) perDay.set(dayOf(at), (perDay.get(dayOf(at)) || 0) + 1);
+    return { total: all, agreed, ruled_out: settled.length - agreed, partly, untouched: all - settled.length - partly, my_left: all - settled.length - waiting,
+      per_day: settled.length >= 20 ? settled.filter((at) => at > now - 7 * 86400000).length / days : null, today: dayOf(now), days: [...perDay].sort((a, b) => a[0] - b[0]) };
+  };
+  return { pace: gaps.length >= 20 ? Math.max(sum(gaps) / gaps.length, 0.5) : null, all: through(filtered(g, NONE)), mine: through(filtered(g)) };
+}
+
+/** Everything about one name but the text. The rank is the place among the boys' or girls' names of
+ *  the year; names with equally many share it, and it is null with fewer than 3. */
+export function info(g, { name }) {
+  const { names } = g;
+  const n = names.index.get(name);
+  if (!n) return { name, origins: [], of: '', births: {}, ranks: {}, years: [names.first, names.latest], gone: true };
+  const byYear = (sex) => kept(names, `years ${sex}`, () => Array.from({ length: names.latest - names.first + 1 },
+    (_, y) => Float64Array.from(names.list.filter((x) => x[sex]), (x) => x[sex][y]).sort()));
+  const above = (sorted, value) => { // how many are higher, by halving
+    let low = 0; let high = sorted.length;
+    while (low < high) { const mid = (low + high) >> 1; if (sorted[mid] > value) high = mid; else low = mid + 1; }
+    return sorted.length - low;
+  };
+  const sexes = ['M', 'F'].filter((sex) => n[sex]);
+  return { name, origins: n.origins, of: n.of, of_known: names.index.has(n.of), years: [names.first, names.latest], births: Object.fromEntries(sexes.map((s) => [s, n[s]])),
+    ranks: Object.fromEntries(sexes.map((s) => [s, n[s].map((b, y) => (b ? above(byYear(s)[y], b) + 1 : null))])) };
+}
+
+/** What a new list of names means for the group: names to answer, and liked names that are gone. */
+export function changes(g, names) {
+  const wanted = (n) => GENDERS[g.gender].includes(n.gender);
+  const liked = new Set(g.members.flatMap((m) => [...(g.votes.get(m.id) || [])].filter(([, v]) => v.vote !== 'no').map(([name]) => name)));
+  return { added: names.list.filter((n) => wanted(n) && !(g.names.index.has(n.name) && wanted(g.names.index.get(n.name)))).length,
+    removed: g.names.list.filter((n) => wanted(n) && !names.index.has(n.name)).length,
+    lost: [...liked].filter((name) => g.names.index.has(name) && !names.index.has(name)).length };
+}
