@@ -22,7 +22,7 @@ with sync_playwright() as p:
     s=phone(b,locale='da-DK');s.add_init_script("Object.defineProperty(navigator,'standalone',{value:true})");start(s,srv.url);settings(s);check(s.locator('text=Læg appen på').count()==0,'nothing to install when opened from the home screen')
     t=a.inner_text('main');import datetime;d=datetime.date.fromisoformat((P/'data/updated.txt').read_text().strip());check(f'Vores liste er sidst opdateret {d.day}. ' in t and str(d.year) in t.split('sidst opdateret')[1][:30],'tells how old the list is')
     r=a.request.get(srv.url+'source',max_redirects=0);check(a.locator('a[href$="/source"]').count()==1 and r.status==302 and r.headers['location']==server.SOURCE,'and where the code is');a.locator('a[href$="/source"]').scroll_into_view_if_needed();a.screenshot(path='about.png')
-    check(a.locator(f"text={srv.url.split('/')[2]}").count()==1,'shows the server');a.click('text=Brug en anden server');box=a.get_by_label('Serverens adresse')
+    a.click('.server summary');check(a.locator(f"text={srv.url.split('/')[2]}").is_visible(),'shows the server');box=a.get_by_label('Serverens adresse')
     for bad in ('javascript:alert(1)','ftp://x.dk','http://a:b@x.dk','a b'):
         box.fill(bad);a.click('text=Gå til serveren');until(lambda:'gyldig adresse' in a.inner_text('#toast'),f'refuses {bad}',a);a.evaluate("document.getElementById('toast').textContent=''")
     check(a.url==srv.url,'and stays');a.locator('text=Gå til serveren').scroll_into_view_if_needed();a.screenshot(path='server.png');box.fill(other.url+'some/page');a.click('text=Gå til serveren');a.wait_for_url(other.url);a.wait_for_selector('.logo');check(True,'goes to the other server')

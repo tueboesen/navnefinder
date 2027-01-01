@@ -16,7 +16,19 @@ const TOKEN = 'faellesnavn-token';
 export const server = () => (inApp ? kept.get(SERVER) || app.server() : location.origin);
 export const setServer = (origin) => kept.set(SERVER, origin);
 export const host = () => server().replace(/^https?:\/\//, '');
-export const setToken = (token) => kept.set(TOKEN, token);
+/** Whether it is another server than the app suggests. */
+export const ownServer = () => inApp && server() !== app.server();
+/** Whoever has a login stays at its server, also when a later version of the app suggests another one. */
+function stay() {
+  if (!inApp) return;
+  if (kept.get(TOKEN)) setServer(server());
+  else if (!ownServer()) setServer(null);
+}
+export function setToken(token) {
+  kept.set(TOKEN, token);
+  stay();
+}
+stay();
 
 /** Whether the server may know this phone although nothing is kept here. */
 export const mayBeKnown = () => !inApp || Boolean(server() && kept.get(TOKEN));

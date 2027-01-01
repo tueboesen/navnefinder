@@ -18,14 +18,14 @@ toast=lambda g:g.inner_text('#toast');me=lambda g:api(g,'me');back=lambda g:g.ev
 with sync_playwright() as p:
     b=p.chromium.launch(channel=os.environ.get('CHANNEL','chrome'),args=['--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'])
     a=app(b);a.on('request',lambda r:cookies.append((r.url,r.headers.get('cookie'),'authorization' in r.headers)) if r.url.startswith(S) else None)
-    a.goto(HOME);a.wait_for_selector('.logo');check(S[7:] in a.inner_text('#main'),'says which server');a.screenshot(path='1.png')
+    a.goto(HOME);a.wait_for_selector('.logo');check(S[7:] not in a.inner_text('#main') and 'https://' not in a.inner_text('#main') and not a.locator('input').is_visible(),'nothing about servers to understand');check('rigtige server' not in a.inner_text('#main'),'nor here');a.screenshot(path='1.png')
     check(not back(a),'nothing to go back from: Android closes it');a.click('text=Jeg har en invitation');check(back(a) and a.locator('text=Start en gruppe').count()==1,'back to the start')
     start(a,HOME);check(a.locator('.card').count()==1,'a group from the app');check(not [u for u,*_ in cookies if '/data/' in u] and 'data/names' in served,'the names come with the app')
     check(all(not c for _,c,_ in cookies) and [x for u,_,x in cookies if u.endswith('/api/sync')][-1] and not a.context.cookies(),'logged in by token, no cookie')
     check(not a.evaluate("navigator.serviceWorker.getRegistrations().then(r=>r.length)"),'no service worker')
     a.click('.card button[aria-label^="Om"]');a.wait_for_selector('.about');back(a);until(lambda:not a.locator('dialog').count(),'back closes what is open',a)
     a.keyboard.press('ArrowRight');a.wait_for_timeout(200);sync(a);a.reload();a.wait_for_selector('.card');check(len(a.evaluate("import('/store.js').then(s=>JSON.parse(s.backup()).members[0].answers)"))==1,'kept after starting again')
-    a.click('nav >> text=Indstillinger');a.wait_for_selector('.people-list');check('forlad gruppen først' in a.inner_text('#main') and not a.locator('text=Brug en anden server').count(),'the server stays while there is a group')
+    a.click('nav >> text=Indstillinger');a.wait_for_selector('.people-list');check(S[7:] not in a.inner_text('#main'),'nor in the settings');a.click('.server summary');check(S[7:] in a.inner_text('#main') and 'forlad gruppen først' in a.inner_text('#main') and not a.locator('text=Brug en anden server').count(),'the server stays while there is a group')
     hrefs=a.evaluate("[...document.querySelectorAll('a')].map(x=>x.href)");check(S+'/source' in hrefs and not [x for x in hrefs if x.startswith(HOME)],'links go to the server, not into the app');check(not a.locator('text=Læg appen').count(),'nothing about installing')
     a.click('text=Gem gruppen i en fil');kind,name,text=a.evaluate('asked.pop()');check(kind=='save' and name.startswith('navnefinder-') and json.loads(text)['app']=='faellesnavn','Android saves the file')
     # somebody on the web joins, by a link from the app, and a second phone with the app
@@ -40,7 +40,7 @@ with sync_playwright() as p:
     # choosing a server
     n=app(b,'');n.goto(HOME);n.wait_for_selector('.logo');n.screenshot(path='3.png');check(n.locator('input[placeholder="https://"]').is_visible(),'without a server one is asked for')
     def choose(x): n.fill('input[placeholder="https://"]',x);n.click('text=Brug serveren')
-    choose('ikke en adresse');until(lambda:'gyldig adresse' in toast(n),'not an address',n);choose('http://127.0.0.1:9');until(lambda:'ingen Navnefinder' in toast(n),'nobody there',n);choose(S);until(lambda:S[7:] in n.inner_text('#main') and not n.locator('input[placeholder="https://"]').is_visible(),'a server is chosen',n)
+    choose('ikke en adresse');until(lambda:'gyldig adresse' in toast(n),'not an address',n);choose('http://127.0.0.1:9');until(lambda:'ingen Navnefinder' in toast(n),'nobody there',n);choose(S);until(lambda:not n.locator('input[placeholder="https://"]').is_visible(),'a server is chosen',n);n.click('text=Brug en anden server');check(S[7:] in n.inner_text('#main') and n.locator('input[placeholder="https://"]').is_visible(),'and can be changed')
     n.click('text=Jeg har en invitation');n.fill('input[type=text]',far.replace(far.split('=')[1],'A'*26));n.click('button:text-is("Fortsæt")');n.wait_for_timeout(500);check(n.evaluate("import('/place.js').then(p=>p.server())")==S,'a bad link for another server changes nothing')
     n.fill('input[type=text]',far);n.click('button:text-is("Fortsæt")');n.wait_for_selector('text=Eva');n.locator('main button.btn.main').click();n.wait_for_selector('.card');check(len(me(n)['people'])==2,'a good one does');sync(o)
     a.goto('about:blank');a.goto(HOME);a.wait_for_selector('.card');a.click('nav >> text=Indstillinger');a.wait_for_selector('.people-list')
@@ -50,6 +50,16 @@ with sync_playwright() as p:
     # a start link for another server, pasted where invitations are
     paid=serve(names,start_codes=True,places=1,admin_password='x');code=paid.app.admin({'password':'x','start':''},'t')['new_start']['code'];q=app(b);q.goto(HOME);q.click('text=Jeg har en invitation');q.fill('input[type=text]',paid.url+'#start='+code);q.click('button:text-is("Fortsæt")')
     q.click('button:text-is("Drengenavn")');check(q.get_by_label('Startkode').input_value()==code,'a start link brings its code');q.fill('input[type=text]','Quinn');q.click('button:text-is("Start en gruppe")');through(q);check(q.evaluate("import('/place.js').then(p=>p.server())")==paid.url.rstrip('/') and paid.app.one('SELECT count(*) FROM groups')[0]==1,'and its server')
+    # a later version of the app suggests another server: whoever has a group stays, whoever has none goes along
+    O=other.url.rstrip('/')
+    for stays in (True,False):
+        g=app(b);g.goto(HOME);g.wait_for_selector('.logo')
+        if stays: start(g,HOME,'Gry')
+        g.add_init_script("NavnefinderAndroid.server=()=>%s"%json.dumps(O));g.goto('about:blank');g.goto(HOME);g.wait_for_selector('.card' if stays else '.logo')
+        check(g.evaluate("import('/place.js').then(p=>p.server())")==(S if stays else O),'stays at its server' if stays else 'goes along to the new one')
+        if stays:
+            check(me(g)['people'][0]['nickname']=='Gry','and in its group');g.click('nav >> text=Indstillinger');g.click('button:text-is("Forlad gruppen")');g.click('dialog >> button:text-is("Forlad gruppen")');g.wait_for_selector('text=Start en gruppe')
+            check(g.evaluate("import('/place.js').then(p=>p.server())")==S,'also when it has left');g.screenshot(path='4.png')
     # the connection is lost after the group was made, before the phone heard of it
     l=phone(b,locale='da-DK');l.goto(paid.url);l.click('text=Start en gruppe');l.click('button:text-is("Drengenavn")');l.fill('input[type=text]','Lis');l.click('text=Få en gratis startkode');l.wait_for_selector('text=Koden er din')
     def lose(r): r.fetch();r.abort()

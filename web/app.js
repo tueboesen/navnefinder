@@ -311,7 +311,7 @@ function welcome() {
     h('button', { className: 'btn main', onclick: () => startGroup() }, t('start')),
     h('button', { className: 'btn', onclick: () => enterInvitation() }, t('have_invitation')),
     h('button', { type: 'button', className: 'btn', onclick: () => pickFile((saved) => fromSaved(saved)) }, t('load_group')),
-    h('div', {}, h('p', { className: 'small soft' }, t('language')), languages()), ...(place.inApp ? serverPart() : []), privacyLink());
+    h('div', {}, h('p', { className: 'small soft' }, t('language')), languages()), privacyLink(), place.inApp && serverPart());
 }
 
 const startLink = () => new URLSearchParams(location.hash.slice(1)).get('start');
@@ -378,7 +378,7 @@ function enterInvitation() {
   const box = h('input', { type: 'text', required: true, autocomplete: 'off', autocapitalize: 'none', spellcheck: false });
   show(logo(),
     h('form', { onsubmit: run(async () => (/#start=/.test(box.value) ? fromStartLink(box.value) : showInvitation(box.value))) },
-      h('label', {}, t('invitation'), box, h('span', { className: 'soft small' }, t('invitation_hint')), place.inApp && h('span', { className: 'soft small' }, ` ${t('invitation_server')}`)), h('button', { className: 'btn main' }, t('go_on'))), backLink());
+      h('label', {}, t('invitation'), box, h('span', { className: 'soft small' }, t('invitation_hint')), (place.ownServer() || !place.server()) && h('span', { className: 'soft small' }, ` ${t('invitation_server')}`)), h('button', { className: 'btn main' }, t('go_on'))), backLink());
   box.focus();
 }
 
@@ -1574,13 +1574,14 @@ async function settingsPage(at) {
       h('p', { className: 'soft small' }, t('reveal_all'))]
       : [h('h2', {}, t('reveal')), h('p', {}, t(`reveal_${me.reveal}`), h('br'), h('span', { className: 'soft small' }, t(`reveal_${me.reveal}_hint`))),
         h('p', { className: 'soft small' }, t('reveal_other', { name: me.members.find((m) => m.id === me.owner)?.nickname }))],
-    syncPart(), backupPart(), serverPart(), h('h2', {}, t('language')), languages(),
+    syncPart(), backupPart(), h('h2', {}, t('language')), languages(),
     h('h2', {}, t('privacy')), me.code && h('p', { className: 'soft small' }, t('group_number', { code: me.code })), h('p', { className: 'soft small' }, t('unused')), privacyLink(),
     h('h2', {}, t('app')),
     h('p', { className: 'soft small' }, t('source'), ' ',
       h('a', { href: OFFICIAL, rel: 'noopener', target: '_blank' }, t('source_link')), '. ',
       me.updated && `${t('source_date', { date: date(me.updated) })} `, t('source_top'), ' (', h('a', { href: BY_SA, rel: 'noopener', target: '_blank' }, 'CC BY-SA 4.0'), ').'),
     h('p', { className: 'small' }, h('a', { href: `${place.server()}/source`, rel: 'noopener', target: '_blank' }, t('code_link'))),
+    serverPart(),
     h('button', {
       className: 'btn', onclick: run(async () => {
         const others = me.people.filter((m) => m.id !== me.id && m.joined !== null);
@@ -1706,14 +1707,14 @@ function installPart() {
 }
 
 /** On the web each server hands out the pages itself, so using another one is going to its address. In the app it is a
- *  choice, made before there is a group. */
+ *  choice, made before there is a group. Most people never need to know, so it is folded away unless one has to be chosen. */
 function serverPart() {
   const address = h('input', { type: 'text', inputMode: 'url', autocapitalize: 'none', autocomplete: 'off', spellcheck: false, required: true, placeholder: 'https://' });
-  const form = h('form', { hidden: true, onsubmit: run(async (e) => {
+  const form = h('form', { onsubmit: run(async (e) => {
     e.preventDefault();
     const at = place.origin(address.value);
     if (!at) throw new Error('bad_address');
-    if (at === place.server()) form.hidden = true;
+    if (at === place.server()) part.open = false;
     else if (!place.inApp) location.href = `${at}/`;
     else {
       if (!await place.answers(at)) throw new Error('no_server');
@@ -1721,10 +1722,10 @@ function serverPart() {
       welcome();
     }
   }) }, me && h('p', { className: 'small' }, t('server_move')), h('label', {}, t('server_address'), address), h('button', { className: 'btn' }, t(place.inApp ? 'server_use' : 'server_go')));
-  if (!place.server()) form.hidden = false;
-  return [h('h2', {}, t('server')), h('p', {}, place.host(), place.server() && h('br'), h('span', { className: 'soft small' }, t('server_hint'))),
-    place.inApp && me ? h('p', { className: 'soft small' }, t('server_leave'))
-      : place.server() && h('button', { type: 'button', className: 'link', onclick: () => { form.hidden = !form.hidden; if (!form.hidden) address.focus(); } }, t('server_other')), form];
+  const part = h('details', { className: 'server', open: !place.server() }, h('summary', {}, t(me ? 'server' : 'server_other')),
+    h('p', {}, place.host(), place.server() && h('br'), h('span', { className: 'soft small' }, t('server_hint'))),
+    place.inApp && me ? h('p', { className: 'soft small' }, t('server_leave')) : form);
+  return part;
 }
 
 /** Shown when the server no longer knows this phone. */
