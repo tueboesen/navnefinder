@@ -7,11 +7,14 @@ services:
     environment:
       # How many reverse proxies stand in front, each adding to X-Forwarded-For. 0: none.
       TRUST_PROXY: "0"
-      # Set one to decide who can start groups. Joining a group only takes its code.
-      CREATE_PASSWORD: ""
+      # Turns on the page /admin. Choose a long one.
+      ADMIN_PASSWORD: ""
+      # "1": starting a group takes a code, made on /admin. Otherwise anyone can start one. Joining takes an invitation.
+      START_CODES: ""
       # Who runs this server and how to reach them, shown on /privacy.
       PRIVACY_CONTACT: ""
       # If you have changed the code: where your users can get your version of it (the licence asks for that).
+      # All settings are in docs/hosting.md.
       SOURCE_URL: ""
     volumes:
       - state:/state

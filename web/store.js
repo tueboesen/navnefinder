@@ -289,7 +289,7 @@ function device() {
 }
 const sealName = (key, name) => crypt.seal(key, 'nickname', name, 128);
 const sealSetting = (key, member, name, value) => crypt.seal(key, GROUPS.includes(name) ? `group ${name}` : `member ${member} ${name}`, value, name === 'filters' ? 1024 : 64);
-const sealAnswer = (key, member, a) => crypt.seal(key, `answer ${member} ${a.id}`, [a.name, a.vote, a.at], 96);
+const sealAnswer = (key, member, a) => crypt.seal(key, `answer ${member} ${a.id}`, [a.name, a.vote, a.at], 48); // the longest name takes 43
 
 /** Logs this phone in, by starting a group or with an invitation. Answers already here come along. */
 async function enter(path, body, key, moving = {}) {

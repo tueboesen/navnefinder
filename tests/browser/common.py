@@ -7,7 +7,7 @@ errs=[]
 
 class Name:
     def __init__(self,line):
-        self.name,self.gender,o,self.of,m,f,_=line.split('\t');self.low=self.name.lower();self.origins=[x for x in o.split(',') if x]
+        self.name,self.gender,o,self.of,m,f,_,*_=line.split('\t');self.low=self.name.lower();self.origins=[x for x in o.split(',') if x]
         self.series={k:[int(x) for x in v.split(',')] for k,v in (('M',m),('F',f)) if v}
 
 def read(names):
@@ -61,4 +61,4 @@ def sync(g): return g.evaluate("()=>import('/store.js').then(async s=>{await s.s
 def sealed(g,rows):
     """[member, id, name, vote, at] as the phones would seal it, for putting into the database."""
     return g.evaluate("""async rows=>{const c=await import('/crypto.js');const k=await c.readKey(localStorage.getItem('faellesnavn-key'));
-        return Promise.all(rows.map(async([m,i,n,v,at])=>[m,i,await c.seal(k,`answer ${m} ${i}`,[n,v,at],96)]))}""",rows)
+        return Promise.all(rows.map(async([m,i,n,v,at])=>[m,i,await c.seal(k,`answer ${m} ${i}`,[n,v,at],48)]))}""",rows)

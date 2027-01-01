@@ -86,14 +86,15 @@ const TEXT = {
     e_bad_invitation: 'Linket eller koden virker ikke. Det kan være brugt, udskiftet eller for gammelt. Bed om et nyt.', e_insecure: 'Det kræver en sikker forbindelse (https) at bruge appen.', e_old_link: 'Gruppekoder bruges ikke længere. Bed om et link, der kun er til dig.', e_not_sealed_yet: 'Venter på, at den, der bestemmer i gruppen, åbner den nye version af appen. Dine svar er gemt her.', e_not_everything: 'Gruppen kunne ikke krypteres endnu. Prøver igen.',
     privacy: 'Privatliv', privacy_link: 'Sådan behandler vi dine oplysninger', unused: 'Når ingen har åbnet gruppen i 12 måneder, slettes den fra serveren med alle svar. Dine egne svar bliver på din telefon.', message_ok: 'OK',
     start_code: 'Startkode', start_hint: 'Det kræver en kode at starte en gruppe her. Den kan bruges én gang. Er du inviteret, skal du ikke bruge nogen.',
-    get_place: 'Få en gratis startkode', beta: 'Navnefinder er i beta: Det er gratis, men noget kan ændre sig eller fejle. Ledige pladser: {n}.', place_yours: 'Koden er din i 7 dage: {code}', places_full: 'Alle gratis pladser i betaen er taget lige nu.',
+    get_place: 'Få en gratis startkode', beta: 'Navnefinder er i beta: Det er gratis, men noget kan ændre sig eller fejle. Der er ledige pladser.', place_yours: 'Koden er din i 7 dage: {code}', places_full: 'Alle gratis pladser i betaen er taget lige nu.',
     next_n: 'Næste ({n} navne)', begin: 'Begynd at vælge navne', 
     e_need_start: 'Skriv en startkode for at starte en gruppe.', e_wrong_start: 'Startkoden virker ikke. Den kan være brugt eller for gammel.', e_no_places: 'Den sidste plads er lige blevet taget.', e_enough_codes: 'Du har fået flere koder i dag. Brug en af dem, eller prøv igen i morgen.', e_start_in_group: 'Du er allerede i en gruppe. Forlad den først, hvis du vil starte en ny.', e_owner_only: 'Det kan kun den, der bestemmer i gruppen.', 
-    e_bad_backup: 'Filen er ikke en kopi fra Navnefinder.', e_update: 'Der er en ny version af appen. Luk den helt, og åbn den igen. Dine svar er gemt.', e_too_many_filters: 'Der er ikke plads til flere filtre.', e_full: 'Serveren er fyldt. Dine svar er gemt på telefonen.', e_no_session: 'Serveren kender ikke længere denne telefon. Se under Indstillinger.',
+    e_bad_backup: 'Filen er ikke en kopi fra Navnefinder.', e_update: 'Der er en ny version af appen. Luk den helt, og åbn den igen. Dine svar er gemt.', e_too_many_filters: 'Der er ikke plads til flere filtre.', e_answers_full: 'Gruppen har givet så mange svar, som serveren vil gemme. Nye svar er gemt på telefonen.', e_full: 'Serveren er fyldt. Dine svar er gemt på telefonen.', e_no_session: 'Serveren kender ikke længere denne telefon. Se under Indstillinger.',
     new_version: 'Der er en ny version af appen.', update_now: 'Opdatér',
     install: 'Læg appen på hjemmeskærmen', install_hint: 'Så åbner den som en almindelig app, også uden net.', install_now: 'Installér appen', install_ios: 'Åbn siden i Safari, tryk på Del, og vælg »Føj til hjemmeskærm«. Er du ikke logget ind, når du åbner den derfra, så lav et link her under “Tilføj en enhed”.', install_menu: 'Åbn browserens menu, og vælg »Installér app« eller »Føj til startskærm«.',
     server: 'Server', server_hint: 'Her ligger jeres gruppe, krypteret. Alle i gruppen skal bruge den samme server.', server_other: 'Brug en anden server', server_address: 'Serverens adresse', server_move: 'Du begynder forfra på den anden server, og gruppen her bliver, som den er. Vil du have dine svar med, så gem dem i en fil først, og indlæs den dér.', server_use: 'Brug serveren', server_leave: 'Vil du bruge en anden server, så forlad gruppen først. Gem den i en fil, hvis du vil have den med.', e_no_server: 'Der er ingen Navnefinder på den adresse, eller også er den for gammel til appen.', e_need_server: 'Vælg først, hvilken server I bruger.', e_other_server: 'Invitationen er til en anden server. Forlad gruppen her først.', invitation_server: 'Har du kun en kode, skal appen først være sat til den rigtige server.', server_go: 'Gå til serveren', e_bad_address: 'Det er ikke en gyldig adresse.',
-    t_people: 'Kendte', people_hint: 'De mest kendte, der har {name} som fornavn.', wikidata: 'Kilde: Wikidata', dictionary: 'Slå op i Dansk Navneleksikon', dictionary_hint: 'Fra navneforskere på Københavns Universitet. Dækker cirka 3.000 fornavne.',
+    t_people: 'Kendte', people_hint: 'Kendte med fornavnet {name}. Dem, flest læser om på dansk Wikipedia, står først.', wikidata: 'Kilder: Wikipedia og Wikidata', dictionary: 'Slå op i Dansk Navneleksikon', dictionary_hint: 'Fra navneforskere på Københavns Universitet. Dækker cirka 3.000 fornavne. Tallene dér er alle i Danmark med navnet, ikke babyer pr. år.',
+    living: 'Så mange hedder det nu', living_M: '{n} mænd og drenge', living_F: '{n} kvinder og piger', living_few_M: '1-2 mænd eller drenge', living_few_F: '1-2 kvinder eller piger', living_and: ' og ', living_none: 'Ingen i Danmark har {name} som fornavn.', living_hint: 'Alle, der boede i Danmark 1. januar {year}, i alle aldre. Kilde: Danmarks Statistik.', living_births: 'Babyer født her {first}-{latest}: mindst {n}.',
     f_theme: 'Myter og Bibelen', h_theme: 'Er flere valgt, er én af dem nok. Navnet skal være kendt fra en person eller gud derfra.', m_norse: 'Nordisk mytologi', m_classical: 'Græsk og romersk mytologi', m_bible: 'Bibelen', m_celtic: 'Keltiske sagn', m_hindu: 'Hinduisme og buddhisme',
     e_unknown_member: 'Personen er ikke længere i gruppen.',
     e_nickname_taken: 'Der er allerede en med det navn i gruppen.',
@@ -179,14 +180,15 @@ const TEXT = {
     e_bad_invitation: 'The link or code doesn’t work. It may have been used, replaced or too old. Ask for a new one.', e_insecure: 'The app needs a secure connection (https).', e_old_link: 'Group codes are no longer used. Ask for a link that is only for you.', e_not_sealed_yet: 'Waiting for whoever is in charge of the group to open the new version of the app. Your answers are kept here.', e_not_everything: 'The group couldn’t be encrypted yet. Trying again.',
     privacy: 'Privacy', privacy_link: 'How we handle your data', unused: 'When nobody has opened the group for 12 months, it is deleted from the server with all answers. Your own answers stay on your phone.', message_ok: 'OK',
     start_code: 'Start code', start_hint: 'Starting a group here takes a code. It works once. If you are invited you don’t need one.',
-    get_place: 'Get a free start code', beta: 'Name finder is in beta: it is free, but things may change or fail. Places left: {n}.', place_yours: 'The code is yours for 7 days: {code}', places_full: 'All free places in the beta are taken right now.',
+    get_place: 'Get a free start code', beta: 'Name finder is in beta: it is free, but things may change or fail. There are free places.', place_yours: 'The code is yours for 7 days: {code}', places_full: 'All free places in the beta are taken right now.',
     next_n: 'Next ({n} names)', begin: 'Start choosing names', 
     e_need_start: 'Enter a start code to start a group.', e_wrong_start: 'The start code doesn’t work. It may have been used or be too old.', e_no_places: 'The last place has just been taken.', e_enough_codes: 'You have been given several codes today. Use one of them, or try again tomorrow.', e_start_in_group: 'You are already in a group. Leave it first if you want to start a new one.', e_owner_only: 'Only the person in charge of the group can do that.', 
-    e_bad_backup: 'The file is not a copy from Name finder.', e_update: 'There is a new version of the app. Close it completely and open it again. Your answers are kept.', e_too_many_filters: 'There is no room for more filters.', e_full: 'The server is full. Your answers are kept on the phone.', e_no_session: 'The server no longer knows this phone. See under Settings.',
+    e_bad_backup: 'The file is not a copy from Name finder.', e_update: 'There is a new version of the app. Close it completely and open it again. Your answers are kept.', e_too_many_filters: 'There is no room for more filters.', e_answers_full: 'The group has given as many answers as the server keeps. New ones are kept on the phone.', e_full: 'The server is full. Your answers are kept on the phone.', e_no_session: 'The server no longer knows this phone. See under Settings.',
     new_version: 'There is a new version of the app.', update_now: 'Update',
     install: 'Add the app to your home screen', install_hint: 'It then opens like any other app, also without a connection.', install_now: 'Install the app', install_ios: 'Open this page in Safari, tap Share and choose “Add to Home Screen”. If you are not logged in when you open it from there, make a link here under “Add a device”.', install_menu: 'Open the browser’s menu and choose “Install app” or “Add to Home screen”.',
     server: 'Server', server_hint: 'Your group is kept here, encrypted. Everyone in the group must use the same server.', server_other: 'Use another server', server_address: 'The server’s address', server_move: 'You start over on the other server, and the group here stays as it is. To bring your answers, save them to a file first and load it there.', server_use: 'Use the server', server_leave: 'To use another server, leave the group first. Save it to a file if you want to bring it along.', e_no_server: 'There is no Name finder at that address, or it is too old for the app.', e_need_server: 'First choose which server you use.', e_other_server: 'The invitation is for another server. Leave the group here first.', invitation_server: 'If you only have a code, the app must be set to the right server first.', server_go: 'Go to the server', e_bad_address: 'That is not a valid address.',
-    t_people: 'Famous', people_hint: 'The best known people with the first name {name}.', wikidata: 'Source: Wikidata', dictionary: 'Look it up in Dansk Navneleksikon', dictionary_hint: 'By name researchers at the University of Copenhagen, in Danish. Covers about 3,000 first names.',
+    t_people: 'Famous', people_hint: 'Well-known people with the first name {name}. Those most read about on Danish Wikipedia come first.', wikidata: 'Sources: Wikipedia and Wikidata', dictionary: 'Look it up in Dansk Navneleksikon', dictionary_hint: 'By name researchers at the University of Copenhagen, in Danish. Covers about 3,000 first names. Its numbers are everyone in Denmark with the name, not babies per year.',
+    living: 'How many have it now', living_M: '{n} men and boys', living_F: '{n} women and girls', living_few_M: '1-2 men or boys', living_few_F: '1-2 women or girls', living_and: ' and ', living_none: 'Nobody in Denmark has {name} as a first name.', living_hint: 'Everyone living in Denmark on 1 January {year}, of all ages. Source: Statistics Denmark.', living_births: 'Babies born here {first}-{latest}: at least {n}.',
     f_theme: 'Myths and the Bible', h_theme: 'If you choose several, one of them is enough. The name must be known from a person or god in them.', m_norse: 'Norse mythology', m_classical: 'Greek and Roman mythology', m_bible: 'The Bible', m_celtic: 'Celtic legends', m_hindu: 'Hinduism and Buddhism',
     e_unknown_member: 'That person is no longer in the group.',
     e_nickname_taken: 'Somebody in the group already has that name.',
@@ -319,10 +321,10 @@ function startCode(given = '') {
   const offer = h('div', {});
   const need = (wanted) => { el.hidden = !wanted; box.required = wanted; };
   const el = h('div', { hidden: !given }, h('label', {}, t('start_code'), box, h('span', { className: 'soft small' }, t('start_hint'))), offer);
-  const ask = () => api('places').then(({ needed, left }) => {
+  const ask = () => api('places').then(({ needed, free }) => {
     need(needed);
     if (box.value) return;
-    offer.replaceChildren(h('p', { className: 'soft small' }, t(left ? 'beta' : 'places_full', { n: num(left) })), left ? h('button', { type: 'button', className: 'btn', onclick: run(async () => {
+    offer.replaceChildren(h('p', { className: 'soft small' }, t(free ? 'beta' : 'places_full')), free ? h('button', { type: 'button', className: 'btn', onclick: run(async () => {
       try {
         const { code } = await api('signup');
         box.value = code;
@@ -907,10 +909,22 @@ function lineChart({ label, series, ticks, read, start, ceilingAt, ranked = fals
 
 /** Babies and rank each year, one line per sex. 0 babies means fewer than 3, the smallest number that
  *  is published. */
+/** How many have the name now, and were given it, as two numbers that are easy to mix up. */
+function livingPart({ name, living, births, years: [first, latest] }, sexes) {
+  if (!living) return null;
+  const line = (sex, n) => h('b', {}, n === 1 ? t(`living_few_${sex}`) : t(`living_${sex}`, { n: num(n) }));
+  const some = ['M', 'F'].filter((sex) => living[sex]);
+  const given = sexes.reduce((sum, [sex]) => sum + births[sex].reduce((a, b) => a + b, 0), 0);
+  return h('div', { className: 'living' }, h('h3', {}, t('living')),
+    h('p', {}, some.length ? some.map((sex, i) => [i ? t('living_and') : '', line(sex, living[sex])]).flat() : t('living_none', { name })),
+    h('p', { className: 'soft small' }, t('living_hint', { year: living.year }), given ? ` ${t('living_births', { first, latest, n: num(given) })}` : ''));
+}
+
 function popularityTab(info) {
   const [first, latest] = info.years;
   const sexes = [['M', 'boys'], ['F', 'girls']].filter(([sex]) => info.births[sex]);
-  if (!sexes.length) return [h('p', { className: 'soft' }, t('no_births', { year: first }))];
+  const alive = livingPart(info, sexes);
+  if (!sexes.length) return [alive, h('p', { className: 'soft' }, t('no_births', { year: first }))];
   const ticks = [];
   for (let year = first; year <= latest; year += 10) ticks.push([year - first, String(year)]);
   const nr = (rank) => (rank ? t('nr', { rank: num(rank) }) : t('under3'));
@@ -926,7 +940,7 @@ function popularityTab(info) {
     }), h('p', { className: 'soft small' }, t('drag_hint'), ' ', t(`g_${kind}_hint`)));
   };
   draw('babies');
-  return [segmented([['babies', t('g_babies')], ['rank', t('g_rank')]], 'babies', draw), box,
+  return [segmented([['babies', t('g_babies')], ['rank', t('g_rank')]], 'babies', draw), box, alive,
     h('details', {}, h('summary', {}, t('table')), h('table', {},
       h('thead', {}, h('tr', {}, h('th', {}, t('year')), sexes.map(([, key]) => [h('th', {}, t(key)), h('th', {}, t('g_rank'))]).flat())),
       h('tbody', {}, info.births[sexes[0][0]].map((_, i) => h('tr', {}, h('td', {}, String(first + i)),

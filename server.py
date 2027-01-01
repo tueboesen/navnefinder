@@ -56,8 +56,8 @@ MAX_FILTERS = 160 * 1024  # characters of sealed filters in a group
 MAX_SEALED = 500  # characters in anything else that is sealed
 MAX_ANSWERS = 500  # in one request
 MAX_CHANGES = 2000  # in one reply
-MAX_LOG = 200_000  # answers per member
-MAX_DB = 2 * 1024 ** 3  # no new groups when the database is this large
+MAX_LOG = 60_000  # answers in a group, more than there are names. That is 13 MB
+MAX_DB = int(os.environ.get("MAX_DATABASE_MB") or 500) * 1024 ** 2  # no new groups when the database is this large
 UNUSED = 366 * 86400  # a group nobody opens for 12 months is deleted. web/app.js and privacy.html say so
 START = 30 * 86400  # how long a start code from the administrator can be used
 SIGNUP = 7 * 86400  # and one that somebody took a free place with
@@ -139,6 +139,11 @@ class Names:
         info = {entry["name"]: entry for entry in map(json.loads, rows("origins.jsonl"))}
         bearers = {entry["name"]: entry for entry in map(json.loads, rows("bearers.jsonl"))} \
             if (folder / "bearers.jsonl").exists() else {}
+        living, living_years = {}, []
+        if (folder / "living.tsv").exists():
+            header_living, *living_rows = rows("living.tsv")
+            living_years = [int(y) for y in re.findall(r"\d{4}", header_living)]
+            living = {name: numbers for name, *numbers in (row.split("\t") for row in living_rows)}
         self.genders = dict(row.split("\t") for row in rows("names.tsv"))
         # the day names.tsv was last the same as the official list
         updated = (folder / "updated.txt").read_text().strip() \
@@ -150,14 +155,14 @@ class Names:
             lines.append("\t".join((name, self.genders[name], ",".join(about.get("origins", ())),
                                     about.get("of", ""), births.get((name, "M"), ""),
                                     births.get((name, "F"), ""),
-                                    ",".join(f["theme"] for f in figures))))
+                                    ",".join(f["theme"] for f in figures), *living.get(name, ("", "")))))
             if about.get("text") or figures or people:
                 more = [{"figures": figures, "people": people}] if figures or people else []
                 texts.append(json.dumps([name, about.get("text", {}), *more], ensure_ascii=False))
-        digest = hashlib.sha256("\n".join([header, updated or "", *lines, *texts]).encode()).hexdigest()
+        digest = hashlib.sha256("\n".join([header, updated or "", str(living_years), *lines, *texts]).encode()).hexdigest()
         self.version = digest[:12]
         head = json.dumps({"format": 1, "version": self.version, "first": first, "latest": latest,
-                           "updated": updated})
+                           "updated": updated, "living": living_years})
         self.files = {"/data/names": _packed([head, *lines]),
                       "/data/texts": _packed([head, *texts])}
 
@@ -522,7 +527,7 @@ class App:
 
     def start_info(self):
         return {"needed": self.start_codes,
-                "left": self.places()["left"] if self.start_codes and self._size() <= MAX_DB else 0}
+                "free": self.start_codes and self._size() <= MAX_DB and self.places()["left"] > 0}
 
     def _new_start(self, free, lasts, note=""):
         code = "-".join("".join(secrets.choice(CODE_ALPHABET) for _ in range(4)) for _ in range(3))
@@ -534,7 +539,7 @@ class App:
     def signup(self, client):
         """Takes one of the free places. Should places ever cost something, this is where it is paid."""
         with self.lock, self.db:
-            if not self.start_info()["left"]:
+            if not self.start_info()["free"]:
                 raise ApiError(409, "no_places")
             try:
                 self.throttle(f"signup {client}", MAX_SIGNUPS, 86400)
@@ -1038,9 +1043,9 @@ class App:
             added += self.db.execute(
                 "INSERT OR IGNORE INTO log(group_code, member_id, id, data) VALUES(?, ?, ?, ?)",
                 (me["code"], me["id"], *item)).rowcount
-        if added and self.one("SELECT count(*) FROM log WHERE member_id = ?",
-                              me["id"])[0] > MAX_LOG:
-            raise ApiError(507, "full")  # and nothing of this request is kept
+        if added and self.one("SELECT count(*) FROM log WHERE group_code = ?",
+                              me["code"])[0] > MAX_LOG:
+            raise ApiError(507, "answers_full")  # and nothing of this request is kept
         return ids
 
     def _set(self, me, wanted, now):
@@ -1128,6 +1133,7 @@ def _new_code():
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    disable_nagle_algorithm = True  # or the contents wait 40 ms for the phone to confirm the headers
     timeout = 120  # longer than a proxy keeps idle connections, so it never picks a dying one
     app = None
     trust_proxy = 0

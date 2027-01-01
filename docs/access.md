@@ -149,7 +149,7 @@ bound to a member number: a dishonest server could swap two.
 | A removed person | Has seen what they saw, but gets nothing new. They still know the group key, so it would take them **and** a copy of the server's data to read later answers |
 | Somebody who may invite | Can let strangers in, who can then read the group. Everybody sees who invited whom, and the owner can remove them |
 | A thief with an unlocked phone | Is that person, until the device is logged out from another one, with the recovery code or by the owner. The owner's own phone is the worst to lose: a second device or a recovery code is what gets control back |
-| **The server hands out a changed app** | **This is the limit of a web app:** the server delivers the code that encrypts, so a dishonest or hacked one could deliver code that leaks the key. The code is public so others can check it, and an app from F-Droid removes the problem, as it is built from that code |
+| **The server hands out changed pages** | **This is the limit in a browser:** the server delivers the code that encrypts, so a dishonest or hacked one could deliver code that leaks the key, and nobody would see it. The Android app removes the problem: it brings its code along, and [anyone can check](verify.md) that it is built from this source |
 
 ## The Android app
 
@@ -173,7 +173,7 @@ pages are ever shown inside it; links open in the browser.
 | Request | Who | |
 |---|---|---|
 | `POST /api/create` | anyone, with a start code if the server wants one | group, owner, device; also with members who have not joined yet, for continuing a group |
-| `POST /api/places` | anyone | whether a start code is needed, and how many free places are left |
+| `POST /api/places` | anyone | whether a start code is needed, and whether there are free places (not how many) |
 | `POST /api/signup` | anyone, 3 a day for one address | a free start code |
 | `POST /api/bring` | owner | answers of members who have not joined yet, for the same |
 | `POST /api/invite` | new people: owner, and members who may. Somebody who has joined: owner. Themselves (device, recovery): everybody | replaces the earlier invitation of the same kind for that person |

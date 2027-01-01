@@ -12,8 +12,8 @@ android {
         applicationId = "io.github.tueboesen.navnefinder"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2"
+        versionCode = 4
+        versionName = "0.4"
         buildConfigField("String", "DEFAULT_SERVER", "\"$defaultServer\"")
     }
     buildFeatures { buildConfig = true; resValues = true }
@@ -26,7 +26,10 @@ android {
         }
     }
     buildTypes {
-        release { isMinifyEnabled = false }
+        release {
+            isMinifyEnabled = false
+            vcsInfo { include = false } // the git version would make builds differ: docs/verify.md
+        }
         create("tryout") { // installs beside the real one
             initWith(getByName("release"))
             applicationIdSuffix = ".tryout"

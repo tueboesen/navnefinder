@@ -7,6 +7,7 @@ import http.client
 import json
 import os
 import pathlib
+import re
 import sqlite3
 import subprocess
 import sys
@@ -14,6 +15,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -250,6 +252,24 @@ class SyncTest(ServerTest):
         self.assertEqual(a.call("/api/sync", request), (426, {"error": "update"}))
         for path in ("sync", "create", "lookup", "join"):
             self.assertEqual(a.call(f"/api/{path}", {"v": 1})[0], 426, path)
+
+
+class LimitTest(ServerTest):
+    def test_answers_in_a_group(self):
+        ann, ben = self.pair()
+        with mock.patch.object(server, "MAX_LOG", 3):
+            ann.vote("Bo", "yes")
+            ann.vote("Kim", "no")
+            ben.vote("Bo", "yes")
+            status, data = ben.call("/api/sync", {"since": 0, "answers": [["one-too-many", seal(["Kim", "no", 9])]]})
+            self.assertEqual((status, data["error"]), (507, "answers_full"))  # counted for the group, not for each
+            self.assertEqual(len(ann.ok("/api/sync", {"since": 0})["changes"]), 3)  # and the rest is there
+
+    def test_database(self):
+        ann, _ = self.pair()
+        with mock.patch.object(server, "MAX_DB", 1):
+            self.assertEqual(Client(self.port).call("/api/create", ANN)[0], 507)
+            ann.vote("Bo", "yes")  # those who are there go on
 
 
 class GroupTest(ServerTest):
@@ -614,7 +634,7 @@ class StartTest(ServerTest):
     def test_a_code_starts_one_group(self):
         a = Client(self.port)
         self.assertEqual(a.call("/api/create", ANN), (403, {"error": "need_start"}))
-        self.assertEqual(a.ok("/api/places", {}), {"needed": True, "left": 2})
+        self.assertEqual(a.ok("/api/places", {}), {"needed": True, "free": True})
         for wrong in ("AAAA-BBBB-CCCC", "x" * 500, "' OR 1", "æøå"):
             self.assertEqual(a.call("/api/create", {**ANN, "start": wrong})[0], 403)
         for wrong in (["a"], 1, None, " - "):
@@ -675,7 +695,7 @@ class StartTest(ServerTest):
             self.app.db.execute("DELETE FROM groups")
         self.assertEqual(self.admin(places=10)["places"]["left"], 9)
         self.assertEqual(self.admin(places=0)["places"]["left"], 0)
-        self.assertEqual(a.ok("/api/places", {}), {"needed": True, "left": 0})
+        self.assertEqual(a.ok("/api/places", {}), {"needed": True, "free": False})
         self.assertEqual(a.call("/api/signup", {})[0], 409)
         for wrong in (-1, 1.5, "7", None, True, 100_001):
             self.assertEqual(Client(self.port).call("/admin/api", {"password": "secret", "places": wrong})[0], 400)
@@ -727,7 +747,7 @@ class StartTest(ServerTest):
 class OpenTest(ServerTest):
     def test_without_start_codes_anyone_can_start(self):
         a = Client(self.port)
-        self.assertEqual(a.ok("/api/places", {}), {"needed": False, "left": 0})
+        self.assertEqual(a.ok("/api/places", {}), {"needed": False, "free": False})
         self.assertEqual(a.call("/api/signup", {})[0], 409)
         a.ok("/api/create", ANN)
 
@@ -871,9 +891,9 @@ class NamesTest(unittest.TestCase):
         self.assertEqual((head["format"], head["first"]), (1, 1985))
         self.assertGreaterEqual(head["latest"], 2025)
         self.assertGreater(len(lines), 50000)
-        rows, myths = {}, {}
+        rows, myths, alive = {}, {}, {}
         for line in lines:
-            name, gender, origins, _, *births, themes = line.split("\t")
+            name, gender, origins, _, *births, themes, men, women = line.split("\t")
             self.assertLessEqual(set(filter(None, themes.split(","))), set(server.THEMES))
             if themes:
                 myths[name] = themes
@@ -881,20 +901,26 @@ class NamesTest(unittest.TestCase):
             self.assertLessEqual(set(filter(None, origins.split(","))), set(server.ORIGINS))
             self.assertLessEqual({b.count(",") for b in births if b}, {head["latest"] - 1985})
             rows[name] = [gender, origins, *births]
+            alive[name] = [int(x.split(",")[-1] or 0) for x in (men, women)]
         self.assertGreater(sum(bool(r[2] or r[3]) for r in rows.values()), 3000)
         self.assertGreater(int(rows["Oscar"][2].split(",")[-1]), 300)
         self.assertIn("nordic", rows["Signe"][1])
+        self.assertGreater(alive["Svend"][0], sum(map(int, rows["Svend"][2].split(","))))  # most are old
         texts = [json.loads(line) for line in
                  names.files["/data/texts"][0].decode().split("\n")[1:]]
         self.assertGreater(len(texts), 3000)
         self.assertEqual([myths.get(n) for n in ("Thor", "Sif", "Balder", "Noah", "Athena", "Kim")],
                          ["norse", "norse", "norse", "bible", "classical", None])
+        undescribed = 0
         for name, _, *more in texts:
             for figure in more[0]["figures"] if more else ():
                 self.assertTrue(set(figure) & {"da", "en"}, name)
             for who, danish, english, url in more[0]["people"] if more else ():
-                self.assertTrue(who.startswith(name) and (danish or english), who)
+                # Svend Auken, Prins Svend or S.V. Auken; a few have no description
+                self.assertTrue(re.match(rf"(\w+ )?{name}(?![\w-])|{name[0]}\.", who), (name, who))
+                undescribed += not (danish or english)
                 self.assertRegex(url, r"^https://(da|en)\.wikipedia\.org/wiki/.")
+        self.assertLess(undescribed, 500)
         for _, text, *_ in texts:
             for words, *_ in text.values():
                 self.assertNotRegex(words, r"^\W*(For alternative betydninger|Se også|Ikke at forv"

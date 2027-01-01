@@ -5,23 +5,29 @@
 One JSON object per line, only for names with somebody:
   name     the name
   figures  [{"theme": a key of THEMES, "da" or "en": [text, link to the source]}]
-  people   [[who, description in Danish, in English, link]], the best known first
+  people   [[who, description in Danish, in English, link]], those Danes read most about first
 
-Who they are comes from Wikidata (CC0), the texts about figures from Wikipedia (CC BY-SA 4.0).
-Needs data/names.tsv and data/origins.jsonl. Takes about ten minutes; answers are kept in
-tools/cache/ until deleted.
+Who they are comes from Wikidata and Wikipedia's reader statistics (both CC0), the texts about figures from Wikipedia (CC BY-SA 4.0).
+Needs data/names.tsv and data/origins.jsonl. Takes about a quarter of an hour; answers are kept in
+tools/cache/ until deleted. With --people the figures stay as they are, which saves asking Wikipedia for their texts.
 """
 import hashlib
 import http.client
 import json
 import re
+import sys
 import time
 
 from build_origins import CACHE, ROOT, link, pages, shorten
 from fetch import HttpError, fetch
+from readers import readers
 
-PEOPLE = 5
-DANES = 4  # a Dane counts as this many times better known than others
+PEOPLE = 8
+WORLD = 2  # of them are kept for those most Wikipedias write about, or history would lose to television
+# China in its different ages, Taiwan, Korea and Vietnam
+FAMILY_FIRST = {"Q148", "Q29520", "Q865", "Q884", "Q423", "Q881", "Q8733", "Q9903", "Q28179", "Q13426199", "Q8646",
+                "Q14773"}
+TITLES = {"Prins", "Prinsesse", "Kronprins", "Kronprinsesse", "Dronning", "Kong", "Pave", "Grev", "Grevinde", "Sankt"}
 # How many Wikipedias write about somebody: ranges small enough for one question each
 KNOWN = ((100, 999), (70, 99), (55, 69), (45, 54), (38, 44), (33, 37), (29, 32), (26, 28), (24, 25),
          (22, 23), (20, 21))
@@ -102,39 +108,100 @@ def value(entity, kind, *languages):
     return next((entity[kind][x] for x in languages if x in entity[kind]), "")
 
 
+def called(title, names):
+    """The approved name an article's title starts with: Svend for "Svend Auken" and for "Prins Svend"."""
+    words = re.sub(r"\s*\(.*", "", title).split(" ")
+    while len(words) > 1 and words[0] in TITLES:
+        words = words[1:]
+    return words[0] if words[0] in names else None
+
+
+def spelled_out(initials, rows, names, found):
+    """Puts H.C. Andersen into found as Hans: the one given name he has with that first letter."""
+    rows = [row for row in rows if row["p"] in initials]
+    labels = {item["id"]: {value(item, "labels", x) for x in ("mul", "en", "da")} & names
+              for item in entities({row["i"] for row in rows if re.fullmatch(r"Q\d+", row["i"])}, links=False)}
+    for p, title in initials.items():
+        fitting = {name for row in rows if row["p"] == p for name in labels.get(row["i"], ()) if name[0] == title[0]}
+        if len(fitting) == 1:
+            found[p] = (fitting.pop(), title)
+
+
 def people(names):
-    """{name: [[who, danish, english, link]]}. Only those who are called it: their own article
-    must start with the name."""
-    called = {}  # the item of a name -> {person: how well known}
+    """{name: [[who, danish, english, link]]}, those most read about first.
+
+    Everybody Danish Wikipedia has an article on, by the name it calls them: Wikidata's own given names have
+    Svend Tveskæg as Sveinn. That list only tells when the first word is a family name, as in Mao Zedong.
+    Names with room left get people from the English one, those most Wikipedias write about first."""
+    found, given, family, initials, known = {}, {}, {}, {}, {}
+    for row in ask("""SELECT ?p ?t ?s WHERE { ?w schema:isPartOf <https://da.wikipedia.org/>;
+            schema:about ?p; schema:name ?t. ?p wdt:P31 wd:Q5; wikibase:sitelinks ?s }"""):
+        name, known[row["p"]] = called(row["t"], names), int(row["s"])
+        if name:
+            found[row["p"]] = (name, row["t"])
+        elif re.match(r"\w\.", row["t"]):
+            initials[row["p"]] = row["t"]
+    for prop, into in (("P735", given), ("P734", family)):
+        rows = [row for row in ask(f"""SELECT ?p ?i WHERE {{ hint:Query hint:optimizer "None".
+                ?w schema:isPartOf <https://da.wikipedia.org/>. ?w schema:about ?p. ?p wdt:{prop} ?i }}""")]
+        if prop == "P735":
+            spelled_out(initials, rows, names, found)
+        rows = [row for row in rows if row["p"] in found and row["p"] not in initials]
+        labels = {item["id"]: {value(item, "labels", x) for x in ("mul", "en", "da")}
+                  for item in entities({row["i"] for row in rows if re.fullmatch(r"Q\d+", row["i"])}, links=False)}
+        for row in rows:
+            into.setdefault(row["p"], set()).update(labels.get(row["i"], ()))
+    # Whoever's given name we don't know, and comes from where the family name is first
+    unknown, eastern = sorted(p for p, (name, _) in found.items() if name not in given.get(p, ())), set()
+    for at in range(0, len(unknown), 1000):
+        eastern |= {row["p"] for row in ask(f"""SELECT ?p ?c WHERE {{ hint:Query hint:optimizer "None".
+                VALUES ?p {{{" ".join(f"wd:{p}" for p in unknown[at:at + 1000])}}} ?p wdt:P27 ?c }}""")
+                    if row["c"] in FAMILY_FIRST}
+    found = {p: (name, title) for p, (name, title) in found.items()
+             if p in initials or name in given.get(p, ()) or not (name in family.get(p, ()) or p in eastern)}
+    read = readers("da.wikipedia", {title for _, title in found.values()}, CACHE)
+    best = {}
+    for p, (name, title) in found.items():
+        best.setdefault(name, []).append((-read[title], p))
+    for name, who in best.items():
+        first = [p for _, p in sorted(who)]
+        if len(first) > PEOPLE:
+            world = sorted(first, key=lambda p: -known[p])[:WORLD]
+            first = [p for p in first if p not in world][:PEOPLE - WORLD] + world
+            first.sort(key=lambda p: -read[found[p][1]])
+        best[name] = first
+
+    # the rest of the world, where there is room
+    elsewhere = {}  # the item of a name -> {person: how well known}
     for low, high in KNOWN:
         counts = " ".join(map(str, range(low, high + 1)))
         for row in ask(f"""SELECT ?p ?n ?s WHERE {{ hint:Query hint:optimizer 'None'.
                 VALUES ?s {{{counts}}} ?p wikibase:sitelinks ?s. ?p wdt:P735 ?n.
                 ?p wdt:P31 wd:Q5. }}"""):
-            called.setdefault(row["n"], {})[row["p"]] = int(row["s"])
-    for row in ask("""SELECT ?p ?n ?s WHERE { VALUES ?c {wd:Q35 wd:Q756617} ?p wdt:P27 ?c;
-            wdt:P735 ?n; wdt:P31 wd:Q5; wikibase:sitelinks ?s. FILTER(?s >= 3)
-            ?w schema:about ?p; schema:isPartOf <https://da.wikipedia.org/>. }"""):
-        called.setdefault(row["n"], {})[row["p"]] = int(row["s"]) * DANES
-    by_name = {}
-    for item in entities(called, links=False):
+            if row["p"] not in found:
+                elsewhere.setdefault(row["n"], {})[row["p"]] = int(row["s"])
+    others = {}
+    for item in entities(elsewhere, links=False):
         for name in {value(item, "labels", x) for x in ("mul", "en", "da")} & names:
-            by_name.setdefault(name, {}).update(called[item["id"]])
-    best = {name: sorted(who, key=lambda p: (-who[p], p))[:PEOPLE * 3]
-            for name, who in by_name.items()}
-    known = {p["id"]: p for p in entities(p for ps in best.values() for p in ps)}
+            others.setdefault(name, {}).update(elsewhere[item["id"]])
+    for name, who in others.items():
+        room = PEOPLE - len(best.get(name, ()))
+        if room > 0:
+            best.setdefault(name, []).extend(sorted(who, key=lambda p: (-who[p], p))[:room * 3])
+
+    about = {p["id"]: p for p in entities(p for ps in best.values() for p in ps)}
     out = {}
     for name, who in best.items():
-        for person in (known[p] for p in who if p in known):
-            label = next((x for x in (value(person, "labels", "da"),
-                                      value(person, "labels", "en", "mul"))
-                          if re.match(re.escape(name) + r"(?![\w-])", x)), "")
+        for person in (about[p] for p in who if p in about):
             links = person["links"]
-            site = "da" if "da" in links else "en"
-            about = [value(person, "descriptions", x) for x in ("da", "en")]
-            if label and links and any(about) and len(out.get(name, ())) < PEOPLE:
-                out.setdefault(name, []).append(
-                    [label, *about, link(f"{site}.wikipedia.org", links[site])])
+            title = found[person["id"]][1] if person["id"] in found else None
+            label = re.sub(r"\s*\(.*", "", title) if title else next((
+                x for x in (value(person, "labels", "da"), value(person, "labels", "en", "mul"))
+                if re.match(re.escape(name) + r"(?![\w-])", x)), "")
+            what = [value(person, "descriptions", x) for x in ("da", "en")]
+            if label and (title or links.get("en")) and (title or any(what)) and len(out.get(name, ())) < PEOPLE:
+                out.setdefault(name, []).append([label, *what, link(
+                    "da.wikipedia.org" if title else "en.wikipedia.org", title or links["en"])])
     return out
 
 
@@ -185,7 +252,12 @@ def main():
              (ROOT / "data" / "names.tsv").read_text(encoding="utf-8").splitlines()}
     origins = {row["name"]: row.get("origins", []) for row in map(json.loads, (
         ROOT / "data" / "origins.jsonl").read_text(encoding="utf-8").splitlines())}
-    legends, real = figures(names, origins), people(names)
+    if "--people" in sys.argv[1:]:  # leaves the figures as they are
+        legends = {row["name"]: row["figures"] for row in map(json.loads, (
+            ROOT / "data" / "bearers.jsonl").read_text(encoding="utf-8").splitlines()) if "figures" in row}
+    else:
+        legends = figures(names, origins)
+    real = people(names)
     rows = [{"name": name, "figures": legends.get(name), "people": real.get(name)}
             for name in sorted(legends.keys() | real.keys())]
     (ROOT / "data" / "bearers.jsonl").write_text("".join(
