@@ -2,6 +2,7 @@
 """The parts of tools/ that decide something, without asking anyone on the internet."""
 import bz2
 import io
+import json
 import pathlib
 import random
 import struct
@@ -15,6 +16,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "android")]
 import build_bearers
 import build_names
+import build_origins
 import compare
 import readers
 
@@ -28,6 +30,23 @@ class ToolsTest(unittest.TestCase):
                             "Prins Christian (født 2005)": "Christian", "Sankt Nikolaj": "Nikolaj",
                             "H.C. Andersen": None, "Prins": None, "Hansen Hans": None}.items():
             self.assertEqual(build_bearers.called(title, names), name, title)
+
+    def test_tidy(self):
+        for text, tidied in {
+                "Clippings + -y": "A short form with the ending -y.", "Diminutives + ie.": "A pet form with the ending -ie.",
+                "Chloe (; Greek: Χλόη) is a name.": "Chloe (Greek: Χλόη) is a name.", "Ira ( or or ) is a name.": "Ira is a name.",
+                "Olaf (, , or British ; Old Norse: Áleifr) is a name.": "Olaf (Old Norse: Áleifr) is a name.",
+                "It means one rose, and.": "It means one rose.", "A form of Anton. Below is a list of.": "A form of Anton.",
+                "A form of Adrian. Adrianus.": "A form of Adrian.", "A form of Ole. Steen Bille (d.": "A form of Ole.",
+                "It means blessed [1].": "It means blessed.",
+                "From Alexander + ine. It means “defender” (of men).": "From Alexander + ine. It means “defender” (of men)."}.items():
+            self.assertEqual(build_origins.tidy(text), tidied)
+
+    def test_the_origins_are_tidy(self):
+        for line in (ROOT / "data" / "origins.jsonl").read_text(encoding="utf-8").splitlines():
+            for text, *_ in json.loads(line).get("text", {}).values():
+                self.assertEqual(build_origins.tidy(text), text)
+                self.assertNotRegex(text, r"\(\s*[,;)]|^(Diminutive|Clipping)s? \+|,\.|, ,| and\.$")
 
     def test_spelled_out(self):
         names = {"Hans", "Christian", "Carl", "Nikolaj"}

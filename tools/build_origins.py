@@ -321,6 +321,34 @@ def meaning(text):
     return " ".join(kept) if any(EXPLAINS.search(x) for x in kept) else ""
 
 
+# Wiktionary's shorthand, which doesn't say of what: "Clippings + -y"
+SHORTHAND = re.compile(r"(Diminutive|Clipping)s? \+ -?(\w+)\.?")
+# What is left in a bracket when the pronunciation is taken out: "(; Greek: Χλόη)", "(, , or US: )"
+NO_SOUND = re.compile(r"(?<=\()\s*(?:(?:or|US:?|UK:?|British|English:)(?=\s*(?:[,;)]|or\b|US\b|British\b))|[,;](?=[\s)])|\s)+")
+# The start of a list that isn't there, or a sentence without its end
+UNFINISHED = re.compile(r"^(?:\w+|Among the|A list of|The nationality of|The following are|Popular family history groups(?: and)?)\.$"
+                        r"|\b(?:is|are) a list of\.$|^The following (?:are|is)\b.*\b(?:are|of)\.$|^Following is\b"
+                        r"|\bthe following people\b|\bin English is\s?\.$|\brefer to List of\b")
+
+
+def tidy(text):
+    """Takes out what is left of things that are not text. Doing it again changes nothing."""
+    short = SHORTHAND.fullmatch(text)
+    if short:
+        return f"A {'pet' if short[1] == 'Diminutive' else 'short'} form with the ending -{short[2]}."
+    text = re.sub(r"\s*\[(?:\d+|citation needed)\]|'{2,}|\s*\(“[mf]”\)", "", text)
+    text = re.sub(r"\s*\(\s*\)", "", NO_SOUND.sub("", text))
+    text = re.sub(r", in English pronounced or ,", ",", re.sub(r" The name is pronounced as ,[ ,]*or ?\.", "", text))
+    text = re.sub(r"\s+([,;](?=\s)|[.)](?=\s|$))", r"\1", text)
+    text = re.sub(r",?(?: and)?,?\.$", ".", text) if re.search(r"(?:,| and)\.$", text) else text
+    text = re.sub(r",\.(?=\s)", ".", text)
+    sentences = ENDS.split(text)
+    while len(sentences) > 1 and (UNFINISHED.search(sentences[-1])
+                                  or sentences[-1].count("(") > sentences[-1].count(")")):
+        sentences.pop()
+    return " ".join(sentences)
+
+
 def link(site, title):
     return f"https://{site}/wiki/{urllib.parse.quote(title.replace(' ', '_'))}"
 
@@ -360,6 +388,7 @@ def write(rows):
         name, text = row["name"], dict(row.get("text", {}))
         if name in OTHER_WORD:
             text = {}
+        text = {lang: [tidy(found[0]), *found[1:]] for lang, found in text.items()}
         if len(text.get("da", ())) == 3:
             del text["da"]
         if name in ours and "en" in text and "da" not in text:
