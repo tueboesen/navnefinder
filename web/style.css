@@ -119,6 +119,13 @@ button.op { border-color: var(--line); min-width: 40px; text-align: center; }
 .board.still { position: static; max-height: none; }
 .problem { color: var(--thread); font-weight: 600; }
 .problem:empty { display: none; }
+.typed .problem, .typed .problem:empty { display: block; min-height: 1.45em; margin: 6px 0; }
+.problem.soft { color: var(--soft); }
+.typed .chips { gap: 6px; margin: 10px 0 0; }
+.typed .chips button { padding: 6px 12px; min-width: 44px; }
+/* always as high, so that what is below stays in place while typing */
+.choice { height: 136px; align-content: flex-start; overflow-y: auto; }
+.chips .first { border-color: var(--action); border-width: 2.5px; font-weight: 600; }
 @media (prefers-color-scheme: dark) { .problem { color: #ff8f93; } }
 .typed textarea:focus-visible { outline-color: var(--action); }
 .typed textarea[aria-invalid=true] { border-color: var(--thread); outline-color: var(--thread); }

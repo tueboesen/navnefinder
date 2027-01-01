@@ -1,5 +1,5 @@
 // Copyright (C) 2026-2027 Tue Boesen. SPDX-License-Identifier: AGPL-3.0-or-later
-import { ORIGINS, STANDARD, THEMES, newFilter, newGroup, readExpression, usedIn, uses, writeExpression, written } from './logic.js';
+import { ORIGINS, STANDARD, THEMES, newFilter, newGroup, readExpression, suggest, usedIn, uses, writeExpression, written } from './logic.js';
 import { findSecret } from './crypto.js';
 import { qr } from './qr.js';
 import * as store from './store.js';
@@ -37,7 +37,7 @@ const TEXT = {
     filter_title: 'Filtre', add_filter: 'Tilføj betingelse', 
     add_group: 'Tom parentes', 
     join_all: 'alle (og)', join_any: 'mindst ét (eller)', join_one: 'præcis ét', c_all: 'og', c_any: 'eller', only_one: 'præcis ét af', paren: 'Parentes',
-    by_typing: 'Skriv det selv i stedet', by_tapping: 'Tryk i stedet for at skrive', typed: 'Udtryk', typed_example: '(Kun korte navne OG Kun nordiske navne) ELLER Skjul sjældne navne', typed_hint: 'Skriv filtrenes navne med OG, ELLER, IKKE og parenteser, eller tryk på dem herover. OG går forud for ELLER, hvis der ikke er parenteser. Du kan også skrive: præcis ét af (det ene, det andet).', x_unknown: 'Der er ikke noget filter, der hedder »{what}«.', x_loop: '»{what}« kan ikke bruges her, for så ville filteret indgå i sig selv.', x_missing: 'Der mangler et filter efter »{what}«.', x_operator: 'Der mangler OG eller ELLER før »{what}«.', x_unclosed: 'Parentesen bliver ikke lukket: »{what}«.', x_unopened: 'Der er en ) for meget: »{what}«.', x_one: 'Der skal være en parentes efter præcis ét af: »{what}«.', x_big: 'Udtrykket er for langt.', tap_hint_simple: 'Tryk på en betingelse eller et OG/ELLER for at ændre det.', composite: 'Sammensatte filtre', composite_new: 'Nyt sammensat filter', composite_none: 'Et sammensat filter sætter andre filtre sammen med og, eller og parenteser, fx (korte navne OG nordiske navne) ELLER mit eget.', composite_first: 'Hvilket filter skal være det første?', add_use: 'Tilføj filter', in_use: 'Filteret bruges i »{name}«. Fjern det der først.', tap_hint: 'Tryk på et filter, et OG/ELLER eller en parentes for at ændre det.', add_inside: 'Tilføj i parentesen', how_join: 'Hvor mange skal passe?', join_scope: 'Gælder alle på samme niveau. Skal kun de to høre sammen, så sæt dem i parentes:', pair: 'Sæt de to i parentes', pair_with: 'Sæt i parentes med …', remove_group: 'Fjern parentes og indhold', unwrap: 'Ophæv parentes', move: 'Flyt til …', outside: 'Yderst', too_many: 'Der er ikke plads til flere betingelser.',
+    by_typing: 'Skriv det selv i stedet', by_tapping: 'Tryk i stedet for at skrive', typed: 'Udtryk', typed_example: '(Kun korte navne OG Kun nordiske navne) ELLER Skjul sjældne navne', typed_hint: 'OG går forud for ELLER, hvis der ikke er parenteser. Skriv filtrene med komma imellem efter præcis ét af: præcis ét af (det ene, det andet). Enter vælger det første forslag.', x_midway: 'Vælg herunder, eller skriv videre.', x_unknown: 'Der er ikke noget filter, der hedder »{what}«.', x_loop: '»{what}« kan ikke bruges her, for så ville filteret indgå i sig selv.', x_missing: 'Der mangler et filter efter »{what}«.', x_operator: 'Der mangler OG eller ELLER før »{what}«.', x_unclosed: 'Parentesen bliver ikke lukket: »{what}«.', x_unopened: 'Der er en ) for meget: »{what}«.', x_one: 'Der skal være en parentes efter præcis ét af: »{what}«.', x_big: 'Udtrykket er for langt.', tap_hint_simple: 'Tryk på en betingelse eller et OG/ELLER for at ændre det.', composite: 'Sammensatte filtre', composite_new: 'Nyt sammensat filter', composite_none: 'Et sammensat filter sætter andre filtre sammen med og, eller og parenteser, fx (korte navne OG nordiske navne) ELLER mit eget.', composite_first: 'Hvilket filter skal være det første?', add_use: 'Tilføj filter', in_use: 'Filteret bruges i »{name}«. Fjern det der først.', tap_hint: 'Tryk på et filter, et OG/ELLER eller en parentes for at ændre det.', add_inside: 'Tilføj i parentesen', how_join: 'Hvor mange skal passe?', join_scope: 'Gælder alle på samme niveau. Skal kun de to høre sammen, så sæt dem i parentes:', pair: 'Sæt de to i parentes', pair_with: 'Sæt i parentes med …', remove_group: 'Fjern parentes og indhold', unwrap: 'Ophæv parentes', move: 'Flyt til …', outside: 'Yderst', too_many: 'Der er ikke plads til flere betingelser.',
     own: 'Enkle filtre',
     progress: 'Hvor langt er I?', pool_all: 'Alle navne', pool_mine: 'Med filtre', p_agreed: 'Enige om', p_ruled_out: 'Valgt fra', p_partly: 'Mangler svar fra nogen', p_untouched: 'Ikke set endnu', settled: '{percent} afklaret: {done} af {total} navne', left_chart: 'Navne tilbage', forecast: 'Forventet', on_day: '{day}: {n} tilbage',
     eta: 'I afklarer omkring {rate} navne om dagen. Med den fart er I igennem om {time}, omkring {date}.', eta_few: 'Når I har afklaret 20 navne, kan vi regne ud, hvornår I er færdige.', eta_idle: 'I har ikke afklaret navne den seneste uge, så vi kan ikke regne ud, hvornår I er færdige.', eta_done: 'I er igennem alle navnene!', eta_far: 'Med den fart tager det over 5 år. Filtre gør listen kortere.',
@@ -129,7 +129,7 @@ const TEXT = {
     filter_title: 'Filters', add_filter: 'Add condition', 
     add_group: 'Empty parentheses', 
     join_all: 'all (and)', join_any: 'at least one (or)', join_one: 'exactly one', c_all: 'and', c_any: 'or', only_one: 'exactly one of', paren: 'Parentheses',
-    by_typing: 'Type it yourself instead', by_tapping: 'Tap instead of typing', typed: 'Expression', typed_example: '(Only short names AND Only Nordic names) OR Hide rare names', typed_hint: 'Write the names of the filters with AND, OR, NOT and parentheses, or tap them above. AND goes before OR where there are no parentheses. You can also write: exactly one of (this, that).', x_unknown: 'There is no filter called “{what}”.', x_loop: '“{what}” can’t be used here, as the filter would end up in itself.', x_missing: 'A filter is missing after “{what}”.', x_operator: 'AND or OR is missing before “{what}”.', x_unclosed: 'The parenthesis is never closed: “{what}”.', x_unopened: 'There is one ) too many: “{what}”.', x_one: 'There must be a parenthesis after exactly one of: “{what}”.', x_big: 'The expression is too long.', tap_hint_simple: 'Tap a condition or an AND/OR to change it.', composite: 'Composite filters', composite_new: 'New composite filter', composite_none: 'A composite filter puts other filters together with and, or and parentheses, e.g. (short names AND Nordic names) OR my own.', composite_first: 'Which filter should be the first?', add_use: 'Add filter', in_use: 'The filter is used in “{name}”. Remove it there first.', tap_hint: 'Tap a filter, an AND/OR or a parenthesis to change it.', add_inside: 'Add inside the parentheses', how_join: 'How many must fit?', join_scope: 'Applies to everything at the same level. If only these two belong together, put them in parentheses:', pair: 'Put these two in parentheses', pair_with: 'Put in parentheses with …', remove_group: 'Remove parentheses and contents', unwrap: 'Remove parentheses only', move: 'Move to …', outside: 'Outermost', too_many: 'There is no room for more conditions.',
+    by_typing: 'Type it yourself instead', by_tapping: 'Tap instead of typing', typed: 'Expression', typed_example: '(Only short names AND Only Nordic names) OR Hide rare names', typed_hint: 'AND goes before OR where there are no parentheses. Put commas between the filters after exactly one of: exactly one of (this, that). Enter takes the first suggestion.', x_midway: 'Choose below, or keep typing.', x_unknown: 'There is no filter called “{what}”.', x_loop: '“{what}” can’t be used here, as the filter would end up in itself.', x_missing: 'A filter is missing after “{what}”.', x_operator: 'AND or OR is missing before “{what}”.', x_unclosed: 'The parenthesis is never closed: “{what}”.', x_unopened: 'There is one ) too many: “{what}”.', x_one: 'There must be a parenthesis after exactly one of: “{what}”.', x_big: 'The expression is too long.', tap_hint_simple: 'Tap a condition or an AND/OR to change it.', composite: 'Composite filters', composite_new: 'New composite filter', composite_none: 'A composite filter puts other filters together with and, or and parentheses, e.g. (short names AND Nordic names) OR my own.', composite_first: 'Which filter should be the first?', add_use: 'Add filter', in_use: 'The filter is used in “{name}”. Remove it there first.', tap_hint: 'Tap a filter, an AND/OR or a parenthesis to change it.', add_inside: 'Add inside the parentheses', how_join: 'How many must fit?', join_scope: 'Applies to everything at the same level. If only these two belong together, put them in parentheses:', pair: 'Put these two in parentheses', pair_with: 'Put in parentheses with …', remove_group: 'Remove parentheses and contents', unwrap: 'Remove parentheses only', move: 'Move to …', outside: 'Outermost', too_many: 'There is no room for more conditions.',
     own: 'Simple filters',
     progress: 'How far are you?', pool_all: 'All names', pool_mine: 'With filters', p_agreed: 'Agreed on', p_ruled_out: 'Ruled out', p_partly: 'Waiting for someone', p_untouched: 'Not seen yet', settled: '{percent} settled: {done} of {total} names', left_chart: 'Names left', forecast: 'Expected', on_day: '{day}: {n} left',
     eta: 'You settle about {rate} names a day. At that speed you are through in {time}, around {date}.', eta_few: 'Once you have settled 20 names, we can estimate when you will be done.', eta_idle: 'You have not settled any names in the past week, so we can’t estimate when you will be done.', eta_done: 'You are through all the names!', eta_far: 'At that speed it takes over 5 years. Filters make the list shorter.',
@@ -1378,40 +1378,61 @@ function makerPage() {
   function typing() {
     const words = { and: t('c_all').toUpperCase(), or: t('c_any').toUpperCase(), not: t('not'), one: t('only_one') };
     making.typed ??= writeExpression(root, names(), words);
-    const problem = h('p', { className: 'problem', id: 'problem', ariaLive: 'polite' });
-    const field = h('textarea', { rows: 3, value: making.typed, maxLength: 4000, autocapitalize: 'none', autocomplete: 'off', spellcheck: false, placeholder: t('typed_example'), oninput: () => read() });
+    const problem = h('p', { id: 'problem', ariaLive: 'polite' });
+    const choice = h('div', { className: 'chips choice', role: 'group', ariaLabel: t('filter_title') });
+    let begun = null; // what the word at the cursor could become
+    const complete = () => {
+      begun = field.selectionStart === field.selectionEnd ? suggest(field.value.slice(0, field.selectionStart), names(), words) : null;
+      const texts = begun ? begun.items : written(names()).filter((n) => n.id).map((n) => n.text);
+      choice.replaceChildren(...texts.map((text, i) => button(text, () => insert(text, begun?.from), begun && !begun.exact && !i ? 'first' : '')));
+      choice.scrollTop = 0;
+    };
+    const field = h('textarea', { rows: 3, value: making.typed, maxLength: 4000, autocapitalize: 'none', autocomplete: 'off', spellcheck: false, placeholder: t('typed_example'), oninput: () => read(),
+      onclick: () => complete(), onkeyup: (e) => { if (/^(Arrow|Home|End)/.test(e.key)) complete(); },
+      onkeydown: (e) => { // the first suggestion
+        if (!['Enter', 'Tab'].includes(e.key) || e.shiftKey || e.isComposing || !begun || begun.exact) return;
+        e.preventDefault();
+        insert(begun.items[0], begun.from);
+      } });
     field.setAttribute('autocorrect', 'off');
     field.setAttribute('aria-describedby', 'problem');
     const back = button(t('by_tapping'), () => { delete making.typed; draw(); }, 'link');
     const read = (wait) => {
       making.typed = field.value;
+      complete();
+      let message = '';
+      let unfinished = false;
       try {
         Object.assign(root, readExpression(field.value, names()));
-        wrong = false;
-        problem.textContent = '';
       } catch (e) {
         if (e.what === undefined) throw e;
-        wrong = true;
-        problem.textContent = t(`x_${e.message}`, { what: e.what });
+        const midway = begun && !begun.exact;
+        unfinished = midway || ['missing', 'unclosed'].includes(e.message);
+        message = midway ? t('x_midway') : t(`x_${e.message}`, { what: e.what });
       }
-      field.setAttribute('aria-invalid', String(wrong));
+      wrong = !!message;
+      problem.textContent = message;
+      problem.className = `problem${unfinished ? ' soft' : ''}`;
+      field.setAttribute('aria-invalid', String(wrong && !unfinished));
       back.disabled = wrong;
       if (wrong) gives.textContent = '';
       drawBoard();
       recount(wait);
     };
-    const insert = (text) => { // where the cursor is, with a space on both sides
-      const before = field.value.slice(0, field.selectionStart);
+    /** Puts text where the cursor is, or instead of the word that is begun, with spaces around it. */
+    const insert = (text, from = field.selectionStart) => {
+      if (/^[),]/.test(text)) while (field.value[from - 1] === ' ') from--;
+      const before = field.value.slice(0, from);
       const after = field.value.slice(field.selectionEnd);
-      field.setRangeText((before && !/[\s(]$/.test(before) && text !== ')' ? ' ' : '') + text + (text !== '(' && !/^[\s)]/.test(after) ? ' ' : ''), field.selectionStart, field.selectionEnd, 'end');
+      const open = text.endsWith('(');
+      field.setRangeText((before && !/[\s(]$/.test(before) && !/^[),]/.test(text) ? ' ' : '') + text + (open || /^[\s),]/.test(after) ? '' : ' '), from, field.selectionEnd, 'end');
       field.focus();
       read();
     };
-    const chip = (text, className = '') => button(text, () => insert(text), className);
+    const operators = [words.and, words.or, words.not, '(', ')', `${words.one} (`, ','].map((x) => button(x === `${words.one} (` ? words.one : x, () => insert(x), 'special'));
     read(0);
-    above.replaceChildren(h('label', {}, t('typed'), field), problem);
-    return [h('div', { className: 'chips' }, [words.and, words.or, words.not, '(', ')'].map((x) => chip(x, 'special')), written(names()).filter((n) => n.id).map((n) => chip(n.text))),
-      h('p', { className: 'soft small' }, t('typed_hint')), back];
+    above.replaceChildren(h('label', {}, t('typed'), field), problem, h('div', { className: 'chips operators' }, operators), choice);
+    return [h('p', { className: 'soft small' }, t('typed_hint')), back];
   }
 
   function draw() {

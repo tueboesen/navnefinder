@@ -324,6 +324,27 @@ export function readExpression(typed, names) {
   return { join: root.join, rules: root.rules };
 }
 
+/** What the word before the cursor could become: {from: where it starts, items: [texts], exact: it may be finished as it is}.
+ *  After a filter only and/or fit, elsewhere filters, not and exactly one of. Null when nothing is begun or nothing fits. */
+export function suggest(before, names, words) {
+  const plain = named(names);
+  const filters = written(names).map((w, i) => ({ ...w, name: plain[i].name.toLowerCase() })).filter((f) => f.id);
+  const starts = [...before.matchAll(/(?:^|[\s()"“”„»«&|!,])(?=[^\s()"“”„»«&|!,])/g)].map((m) => m.index + m[0].length);
+  for (const from of starts) { // the longest text that begins something
+    const typed = before.slice(from).replace(/\s+/g, ' ').toLowerCase();
+    const quoted = from > 0 && QUOTES.includes(before[from - 1]);
+    const ahead = before.slice(0, quoted ? from - 1 : from).trimEnd();
+    const filterFits = quoted || !ahead || /(?:[(,!&|]|(?:^|[\s)])(?:og|eller|ikke|and|or|not))$/i.test(ahead);
+    const all = [...(filterFits ? filters : []), ...(quoted ? [] : filterFits ? [words.not, `${words.one} (`] : [words.and, words.or]).map((text) => ({ text, name: text.toLowerCase() }))];
+    const exact = all.some((x) => x.name === typed.trim()) || (!quoted && Object.values(word).some((w) => typed.trim().replace(w, '') === ''));
+    const items = all.filter((x) => x.name !== typed.trim() && (x.name.startsWith(typed) || x.name.includes(` ${typed}`)))
+      .sort((x, y) => y.name.startsWith(typed) - x.name.startsWith(typed)).map((x) => x.text);
+    if (items.length) return { from: quoted ? from - 1 : from, items, exact };
+    if (exact) return null;
+  }
+  return null;
+}
+
 // ---------- which name comes next ----------
 //
 // Every name has a first reader in the group, worked out from the name and the member ids alone, so

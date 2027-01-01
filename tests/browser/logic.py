@@ -50,6 +50,10 @@ for (const [text, want] of [['((C1 AND C2) OR (Ørn OR (C1 #2 AND Kun korte navn
   same([odd, deep > 80], [0, true], '400 expressions survive being written and read again'); }
 for (const junk of ['"', '""', '"C1', '!', '&', ',', '(,)', 'C1,C2', '((((', ')(', 'C1 #', '\u0000', '😀 og C1', 'præcis ét af ()', 'præcis ét af (C1']) same(/^(missing|unknown|unclosed|unopened|operator|one|big|loop): |^&\(a\)$/.test(read(junk)), true, `says what is wrong with ${JSON.stringify(junk)}`);
 
+const offers = (before) => { const x = L.suggest(before, called, W); return x && [before.slice(x.from), x.exact, ...x.items]; };
+for (const [before, want] of [['', null], ['k', ['k', false, 'Kun korte navne', 'Kun korte']], ['C2 OG kun korte n', ['kun korte n', false, 'Kun korte navne']], ['(nav', ['nav', false, 'Kun korte navne']], ['ør', ['ør', false, 'Ørn']], ['salt', ['salt', false, '"salt og peber"']], ['"salt o', ['"salt o', false, '"salt og peber"']],
+  ['C2 o', ['o', false, 'OG']], ['C2 e', ['e', false, 'ELLER']], ['C2', null], ['C2 ', null], ['C2 OG', null], ['C2 or', null], ['C2 OG i', ['i', false, 'IKKE']], ['præ', ['præ', false, 'præcis ét af (']], ['C2 OG pr', ['pr', false, 'præcis ét af (']], ['præcis ét af (C2, ø', ['ø', false, 'Ørn']], ['C1', ['C1', true, 'C1 #2']], ['mig', null], ['C2 ør', null], ['hest', null], ['kun korte', ['kun korte', true, 'Kun korte navne']]]) same(offers(before), want, `suggests after ${before}`);
+
 // filters made of other filters
 const use = (filter, not = false) => ({ type: 'use', on: true, not, filter }); const own = (id, composite, join, ...rules) => ({ ...group(join, ...rules), id, composite });
 const off = (f) => ({ ...f, on: false }); const A = own('a', false, 'all', k); const B = own('b', false, 'any', rule('ends', { text: 'o' }), rule('ends', { text: 'r' }));
