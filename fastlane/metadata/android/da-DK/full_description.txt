@@ -16,7 +16,7 @@ Spring de sjældne navne, de mest populære, de lange eller dobbeltnavnene over,
 
 Navne og svar bliver krypteret på jeres telefoner, før de sendes. Den, der driver serveren, kan ikke læse dem. Ingen konti, ingen reklamer og ingen sporing.
 
-<b>Smart</b>
+<b>Lærer, hvad I kan lide</b>
 
 Vælg den smarte rækkefølge, så lærer appen af jeres svar, hvad I kan lide, for eksempel lyd, længde og oprindelse, og viser mere af det. Det sker på telefonen. Navne, de andre kan lide, kommer før til dig, så I hurtigere finder dem, I er enige om.
 

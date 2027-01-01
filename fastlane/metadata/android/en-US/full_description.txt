@@ -16,7 +16,7 @@ Skip rare names, the most popular, long ones or double names, or keep only the N
 
 Names and answers are encrypted on your phones before they are sent. Whoever runs the server can't read them. No accounts, no ads and no tracking.
 
-<b>Smart</b>
+<b>Learns what you like</b>
 
 Choose the smart order, and the app learns from your answers what you like, such as sounds, length and origin, and shows more of that. It happens on your phone. Names the others like come to you sooner, so you find your matches faster.
 
