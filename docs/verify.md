@@ -56,7 +56,9 @@ changed in it before committing.
 
 1. All tests pass, and `versionCode` and `versionName` are raised.
 2. The commit gets a signed tag, `v1.0`.
-3. The app is built from that tag, signed with the release key, and checked with `android/verify.sh`, on another computer as well.
+3. The app is built from that tag and signed with the release key by `android/release.sh`, and checked with `android/verify.sh`, on
+   another computer as well.
 4. The file and its SHA-256 go to the releases on GitHub.
 
-The release key is never on GitHub or on the server. If it is lost, nobody can update the app they have; if it is stolen, someone else can.
+`android/release-key.sh` made the release key, once. It is never on GitHub or on the server, and its password is only typed into a container
+without a network. If it is lost, nobody can update the app they have; if it is stolen, someone else can.

@@ -59,7 +59,8 @@ instead of a cookie. What a browser would have done, such as saving and sharing,
 `android/build.sh navnefinder.apk https://your.server` builds a test version in a container. It is called "Navnefinder test" and
 installs beside a real one. The key it is signed with is made the first time, in `~/.config/navnefinder`; phones only take updates
 signed with the same key. Building means accepting Google's terms for the Android SDK. `android/verify.sh` checks that an app is built
-from this source: [docs/verify.md](verify.md).
+from this source: [docs/verify.md](verify.md). If you release a version of your own, use another application ID and your own key:
+`android/release-key.sh` makes one, and `android/release.sh` builds and signs with it.
 
 - `https` is needed, also at home.
 - Phones get new versions of the app later than the web does. A server must go on understanding the app's protocol (`OLDEST` in
