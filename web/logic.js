@@ -220,7 +220,7 @@ export function scale(g, { span, count: how }) {
 
 const word = { and: /^(?:(?:og|and)(?![\p{L}\p{N}])|&&?)/iu, or: /^(?:(?:eller|or)(?![\p{L}\p{N}])|\|\|?)/iu, not: /^(?:(?:ikke|not)(?![\p{L}\p{N}])|!)/iu,
   one: /^(?:præcis (?:ét|et|én|en) af|exactly one of)(?![\p{L}\p{N}])/iu };
-const CONFUSING = /[()"“”„»«&|!,]|(^|\s)(og|eller|ikke|and|or|not|præcis|exactly)(\s|$)/i;
+const CONFUSING = /[()"“”„»«&|!]|(^|\s)(og|eller|ikke|and|or|not|præcis|exactly)(\s|$)/i;
 const QUOTES = '"“”„»«';
 
 /** Filters with the same name get a number, so that the text always says which is meant. */
@@ -246,7 +246,7 @@ export function writeExpression(root, names, words) {
       const inside = (node.rules || []).map((r) => write(r, false)).filter(Boolean);
       if (!inside.length) return '';
       if (inside.length === 1) [out] = inside;
-      else if (node.join === 'one') out = `${words.one} (${inside.join(', ')})`;
+      else if (node.join === 'one') out = `${words.one} (${inside.join(` ${words.or} `)})`;
       else { out = inside.join(` ${node.join === 'all' ? words.and : words.or} `); single = false; }
       if (node.not && inside.length === 1) { out = `(${out})`; }
     }
@@ -296,7 +296,7 @@ export function readExpression(typed, names) {
       const open = at;
       if (!sign('(')) wrong('one', text.slice(start));
       const rules = [];
-      do rules.push(part(depth + 1)); while (sign(',') || eat('or'));
+      do rules.push(both(depth + 1)); while (eat('or'));
       closed(open + 1);
       return rules.length > 1 ? { ...newGroup(rules), join: 'one' } : rules[0];
     }
@@ -329,12 +329,12 @@ export function readExpression(typed, names) {
 export function suggest(before, names, words) {
   const plain = named(names);
   const filters = written(names).map((w, i) => ({ ...w, name: plain[i].name.toLowerCase() })).filter((f) => f.id);
-  const starts = [...before.matchAll(/(?:^|[\s()"“”„»«&|!,])(?=[^\s()"“”„»«&|!,])/g)].map((m) => m.index + m[0].length);
+  const starts = [...before.matchAll(/(?:^|[\s()"“”„»«&|!])(?=[^\s()"“”„»«&|!])/g)].map((m) => m.index + m[0].length);
   for (const from of starts) { // the longest text that begins something
     const typed = before.slice(from).replace(/\s+/g, ' ').toLowerCase();
     const quoted = from > 0 && QUOTES.includes(before[from - 1]);
     const ahead = before.slice(0, quoted ? from - 1 : from).trimEnd();
-    const filterFits = quoted || !ahead || /(?:[(,!&|]|(?:^|[\s)])(?:og|eller|ikke|and|or|not))$/i.test(ahead);
+    const filterFits = quoted || !ahead || /(?:[(!&|]|(?:^|[\s)])(?:og|eller|ikke|and|or|not))$/i.test(ahead);
     const all = [...(filterFits ? filters : []), ...(quoted ? [] : filterFits ? [words.not, `${words.one} (`] : [words.and, words.or]).map((text) => ({ text, name: text.toLowerCase() }))];
     const exact = all.some((x) => x.name === typed.trim()) || (!quoted && Object.values(word).some((w) => typed.trim().replace(w, '') === ''));
     const items = all.filter((x) => x.name !== typed.trim() && (x.name.startsWith(typed) || x.name.includes(` ${typed}`)))
