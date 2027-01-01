@@ -28,7 +28,7 @@ export function origin(typed) {
   return /^https?:$/.test(url.protocol) && !url.username && !/[\s%]/.test(url.host) ? url.origin : null;
 }
 /** The server an invitation link leads to; null for a code alone. */
-export const serverOf = (typed) => (/#invite=/.test(typed) ? origin(typed.trim().split(/[\s#]/).find((x) => /^https?:\/\//i.test(x)) ?? '') : null);
+export const serverOf = (typed) => (/#(invite|start)=/.test(typed) ? origin(typed.trim().split(/[\s#]/).find((x) => /^https?:\/\//i.test(x)) ?? '') : null);
 
 /** Whether there is a Navnefinder this app can talk to at the address. */
 export async function answers(at) {

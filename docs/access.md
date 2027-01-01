@@ -48,13 +48,14 @@ the locked group key and a hash of the proof. So it can check an invitation, but
 - `ADMIN_PASSWORD` opens `/admin`, which should only be reachable from the administrator's own network. Ten wrong guesses close it for ten minutes.
 - The administrator sees each group's number, how many members and answers it has, and when it was made and last used. They can
   delete it and bring it back for 90 days. They can't read it, enter it or let anyone in.
-- Who may start groups: everyone, or those with `CREATE_PASSWORD`, as today. Later: **start links** made on the admin page, each good for one group.
+- Who may start groups: everyone, or with `START_CODES=1` those with a **start code** (59 bits), each good for one group. The administrator makes them for
+  somebody (30 days), or people fetch one themselves while there are free places (7 days). The server keeps only a hash, and not which group it was for.
   That is also where a payment would fit.
 
 ## 2. Starting a group
 
 1. The phone makes the group key.
-2. It sends the sealed name, sealed choices and, if needed, the start password.
+2. It sends the sealed name, sealed choices and, if needed, the start code.
 3. The server makes the group with a random number, which opens nothing, its first member (the owner) and a device token.
 4. The owner is asked once to save a recovery code (see 5), and can skip it. Then comes the button **Invite a person**.
 
@@ -171,7 +172,9 @@ pages are ever shown inside it; links open in the browser.
 
 | Request | Who | |
 |---|---|---|
-| `POST /api/create` | anyone, with the start password if set | group, owner, device; also with members who have not joined yet, for continuing a group |
+| `POST /api/create` | anyone, with a start code if the server wants one | group, owner, device; also with members who have not joined yet, for continuing a group |
+| `POST /api/places` | anyone | whether a start code is needed, and how many free places are left |
+| `POST /api/signup` | anyone, 3 a day for one address | a free start code |
 | `POST /api/bring` | owner | answers of members who have not joined yet, for the same |
 | `POST /api/invite` | new people: owner, and members who may. Somebody who has joined: owner. Themselves (device, recovery): everybody | replaces the earlier invitation of the same kind for that person |
 | `POST /api/invitation` | proof | the sealed names of the inviter and the invited, and the locked key. Uses nothing |

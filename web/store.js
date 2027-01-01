@@ -307,7 +307,7 @@ async function move(path, body, key, moving) {
   const { me: member, ...more } = await post(path, body);
   const mine = (moving.answers ?? []).map((a) => ({ ...a, member, sent: 0 }));
   pending = moving.pending ?? {};
-  session = { me: member, key, state: null, digest: null, since: 0, last: null, lost: null };
+  session = { me: member, key, state: null, digest: null, since: 0, last: null, lost: null, start: body.start };
   log = new Map(); votes = new Map(); ids = new Set();
   // the others' answers are here at once, and go to the server with the next synchronisation
   const others = moving.others?.(more.others) ?? [];
@@ -328,8 +328,10 @@ async function finish() {
 }
 
 /** Starts a group. people: others who come along, [{nickname, answers}], who get their invitations later. */
-async function create({ nickname: typed, gender, reveal, password, filters, order, period, answers, people = [] }) {
+async function create({ nickname: typed, gender, reveal, start, filters, order, period, answers, people = [] }) {
   await finish();
+  // it was made the last time, and only the synchronising after it went wrong
+  if (start && session?.start === start && !stuck()) { await fetchNames(); return me(); }
   const raw = crypt.newKey();
   const key = await crypt.readKey(raw);
   const at = Math.floor(now());
@@ -337,7 +339,7 @@ async function create({ nickname: typed, gender, reveal, password, filters, orde
   for (const [name, value] of Object.entries({ gender, reveal, filters })) if (value) settings[name] = [await sealSetting(key, null, name, value), at];
   const own = answers ?? (stuck() ? myAnswers() : []);
   const old = stuck() && !filters ? group() : null;
-  const body = { nickname: await sealName(key, nickname(typed)), device: await crypt.seal(key, 'device', device(), 64), settings, password,
+  const body = { nickname: await sealName(key, nickname(typed)), device: await crypt.seal(key, 'device', device(), 64), settings, start,
     others: await Promise.all(people.map((p) => sealName(key, nickname(p.nickname)))) };
   const wishes = { filters: old?.filters, order: order ?? old?.order, period: period ?? old?.period };
   return enter('create', body, raw, { answers: own,

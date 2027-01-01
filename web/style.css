@@ -299,3 +299,22 @@ dialog::backdrop { background: rgb(10 25 35 / .6); }
 .person .check { margin: 8px 0; align-items: center; }
 dialog .about h2 { font-size: 1.45rem; hyphens: auto; overflow-wrap: break-word; }
 dialog .code { font-size: 1.3rem; }
+.said { position: sticky; top: 0; z-index: 1; padding: 10px 12px; border-radius: 8px; background: var(--action); color: var(--on-action); }
+.line { display: flex; gap: 8px; align-items: flex-end; }
+.line label { flex: 1; margin: 0; }
+.line .btn { width: auto; flex: none; margin: 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.tile { display: flex; flex-direction: column; padding: 10px 12px; border-radius: 8px; background: var(--panel); }
+.tile b { font-size: 1.35rem; }
+.plot { display: flex; height: 130px; border-bottom: 1px solid var(--line); }
+.plot span { flex: 1; display: flex; align-items: flex-end; justify-content: center; }
+.plot i { width: calc(100% - 2px); max-width: 24px; border-radius: 4px 4px 0 0; background: var(--boys); }
+.plot .on { background: var(--line); }
+.axis { display: flex; justify-content: space-between; padding-top: 4px; }
+.wide { overflow-x: auto; }
+.wide th { overflow-wrap: normal; }
+.wide td, .wide thead th { white-space: nowrap; }
+.wide table { width: 100%; border-collapse: collapse; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.wide th, .wide td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); text-align: right; }
+.wide th:first-child { text-align: left; font-weight: 400; }
+#new-code .code { font-size: 1.3rem; }

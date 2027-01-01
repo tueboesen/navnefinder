@@ -47,5 +47,13 @@ with sync_playwright() as p:
     # out and back in, and logged out from elsewhere
     a.click('button:text-is("Forlad gruppen")');a.click('dialog >> button:text-is("Ben")') if a.locator('dialog >> button:text-is("Ben")').count() else None;a.click('dialog >> button:text-is("Forlad gruppen")');a.wait_for_selector('text=Start en gruppe');check(a.evaluate("localStorage.getItem('faellesnavn-token')") is None,'leaving drops the login');sync(w)
     did=next(x for x in me(w)['devices'] if x['device']=='Android, app');api(w,'logout',{'device':did['id']});c.evaluate("import('/store.js').then(s=>s.sync(true)).catch(()=>{})");c.wait_for_selector('text=Start en gruppe');check(c.evaluate("localStorage.getItem('faellesnavn-token')") is None,'logged out from another device')
+    # a start link for another server, pasted where invitations are
+    paid=serve(names,start_codes=True,places=1,admin_password='x');code=paid.app.admin({'password':'x','start':''},'t')['new_start']['code'];q=app(b);q.goto(HOME);q.click('text=Jeg har en invitation');q.fill('input[type=text]',paid.url+'#start='+code);q.click('button:text-is("Fortsæt")')
+    q.click('button:text-is("Drengenavn")');check(q.get_by_label('Startkode').input_value()==code,'a start link brings its code');q.fill('input[type=text]','Quinn');q.click('button:text-is("Start en gruppe")');through(q);check(q.evaluate("import('/place.js').then(p=>p.server())")==paid.url.rstrip('/') and paid.app.one('SELECT count(*) FROM groups')[0]==1,'and its server')
+    # the connection is lost after the group was made, before the phone heard of it
+    l=phone(b,locale='da-DK');l.goto(paid.url);l.click('text=Start en gruppe');l.click('button:text-is("Drengenavn")');l.fill('input[type=text]','Lis');l.click('text=Få en gratis startkode');l.wait_for_selector('text=Koden er din')
+    def lose(r): r.fetch();r.abort()
+    l.route('**/api/create',lose,times=1);before=len(errs);l.click('button:text-is("Start en gruppe")');until(lambda:paid.app.one('SELECT count(*) FROM groups')[0]==2,'made, but the reply is lost',l);l.wait_for_timeout(300);del errs[before:];l.click('button:text-is("Start en gruppe")');through(l)
+    check(paid.app.one('SELECT count(*) FROM groups')[0]==2 and paid.app.places()['used']==1,'trying again works with the same code, and leaves one group')
     b.close()
 print('ERRORS',[e for e in errs if '404' not in e and '400' not in e and '403' not in e and 'ERR_UNSAFE_PORT' not in e])

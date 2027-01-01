@@ -76,7 +76,8 @@ The numbers are constants in `web/logic.js`.
 | `DB_PATH` | `state/faellesnavn.db` | SQLite, the only state (`/state` in Docker) |
 | `DATA_DIR` | `data` | the name files |
 | `TRUST_PROXY` | `0` | how many reverse proxies stand in front, each adding to `X-Forwarded-For`; the last also sets `X-Forwarded-Proto` |
-| `CREATE_PASSWORD` | none | needed to start a group when set. The app asks for it by itself; joining only takes an invitation |
+| `START_CODES` | none | `1`: starting a group takes a code, made on `/admin` or taken from the free places. Otherwise anyone can start one. Joining only takes an invitation |
+| `FREE_PLACES` | 0 | how many groups may be started with a code people fetch themselves, until another number is chosen on `/admin` |
 | `ADMIN_PASSWORD` | none | turns on the page `/admin`. Choose a long one: ten wrong guesses close it for ten minutes |
 | `PRIVACY_CONTACT` | none | who runs the server and how to reach them, shown on `/privacy`. Set it before others use your server |
 | `PRIVACY_NOTES_DA`, `PRIVACY_NOTES_EN` | none | what is special about your server, shown there too: access logs, proxies, who else handles the data |
@@ -106,7 +107,19 @@ Limits: 10 members, 30 own filters, 160 KB of sealed filters per group, 200,000 
 
 ### Administration
 
-With `ADMIN_PASSWORD` set, `/admin` lists the groups: a number, how many members and answers, when the group was made and last
+With `ADMIN_PASSWORD` set, `/admin` shows what follows.
+
+**Start codes** (with `START_CODES=1`): a personal code, or a link with it, starts one group within 30 days. It is shown once; the
+server keeps a hash. It counts as used when the new group has synchronised, so a lost reply doesn't cost it. Which group it was used for
+isn't kept.
+
+**Signup**: anyone can fetch a free code while there are places, at most 3 a day for one address. An unused one holds its place for 7 days;
+a used one holds it for good. The number of places can be changed at any time, and 0 closes the signup. `App.signup` is where a payment would fit.
+
+**Traffic and storage**: requests and bytes per day and kind, and the size of the database, for the last 30 days. Only sums are kept
+(400 days), never who. They count contents, not headers, and not what a proxy answers by itself.
+
+**Groups**: a number, how many members and answers, when the group was made and last
 used. Names and answers can't be read. People can tell you the number of their group from their settings. A deleted group is kept for 90 days in `deleted/` beside the database,
 and can be brought back from the page. Its phones keep their answers; after it is brought back they go on by themselves.
 Everything about it is at `/admin`, `/admin.js` and `/admin/api`, so a reverse proxy can keep `/admin*` to your own network.

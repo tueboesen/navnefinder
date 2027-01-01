@@ -85,9 +85,10 @@ const TEXT = {
     e_recovery_unsure: 'Forbindelsen røg, og din gamle kode virker måske ikke længere. Prøv igen, til du ser en ny.', e_not_saved: 'Telefonen kan ikke gemme noget, så gruppen kan ikke krypteres herfra.', e_other_session: 'Telefonen er gået over i en anden gruppe. Åbn appen igen.',
     e_bad_invitation: 'Linket eller koden virker ikke. Det kan være brugt, udskiftet eller for gammelt. Bed om et nyt.', e_insecure: 'Det kræver en sikker forbindelse (https) at bruge appen.', e_old_link: 'Gruppekoder bruges ikke længere. Bed om et link, der kun er til dig.', e_not_sealed_yet: 'Venter på, at den, der bestemmer i gruppen, åbner den nye version af appen. Dine svar er gemt her.', e_not_everything: 'Gruppen kunne ikke krypteres endnu. Prøver igen.',
     privacy: 'Privatliv', privacy_link: 'Sådan behandler vi dine oplysninger', unused: 'Når ingen har åbnet gruppen i 12 måneder, slettes den fra serveren med alle svar. Dine egne svar bliver på din telefon.', message_ok: 'OK',
-    password: 'Kodeord', password_hint: 'Det kræver et kodeord at starte en gruppe her. Er du inviteret, skal du ikke bruge det.',
+    start_code: 'Startkode', start_hint: 'Det kræver en kode at starte en gruppe her. Den kan bruges én gang. Er du inviteret, skal du ikke bruge nogen.',
+    get_place: 'Få en gratis startkode', beta: 'Navnefinder er i beta: Det er gratis, men noget kan ændre sig eller fejle. Ledige pladser: {n}.', place_yours: 'Koden er din i 7 dage: {code}', places_full: 'Alle gratis pladser i betaen er taget lige nu.',
     next_n: 'Næste ({n} navne)', begin: 'Begynd at vælge navne', 
-    e_need_password: 'Skriv kodeordet for at starte en gruppe.', e_wrong_password: 'Kodeordet er forkert.', e_owner_only: 'Det kan kun den, der bestemmer i gruppen.', 
+    e_need_start: 'Skriv en startkode for at starte en gruppe.', e_wrong_start: 'Startkoden virker ikke. Den kan være brugt eller for gammel.', e_no_places: 'Den sidste plads er lige blevet taget.', e_enough_codes: 'Du har fået flere koder i dag. Brug en af dem, eller prøv igen i morgen.', e_start_in_group: 'Du er allerede i en gruppe. Forlad den først, hvis du vil starte en ny.', e_owner_only: 'Det kan kun den, der bestemmer i gruppen.', 
     e_bad_backup: 'Filen er ikke en kopi fra Navnefinder.', e_update: 'Der er en ny version af appen. Luk den helt, og åbn den igen. Dine svar er gemt.', e_too_many_filters: 'Der er ikke plads til flere filtre.', e_full: 'Serveren er fyldt. Dine svar er gemt på telefonen.', e_no_session: 'Serveren kender ikke længere denne telefon. Se under Indstillinger.',
     new_version: 'Der er en ny version af appen.', update_now: 'Opdatér',
     install: 'Læg appen på hjemmeskærmen', install_hint: 'Så åbner den som en almindelig app, også uden net.', install_now: 'Installér appen', install_ios: 'Åbn siden i Safari, tryk på Del, og vælg »Føj til hjemmeskærm«. Er du ikke logget ind, når du åbner den derfra, så lav et link her under “Tilføj en enhed”.', install_menu: 'Åbn browserens menu, og vælg »Installér app« eller »Føj til startskærm«.',
@@ -177,9 +178,10 @@ const TEXT = {
     e_recovery_unsure: 'The connection broke, and your old code may no longer work. Try again until you see a new one.', e_not_saved: 'The phone can’t save anything, so the group can’t be encrypted from here.', e_other_session: 'The phone has gone to another group. Open the app again.',
     e_bad_invitation: 'The link or code doesn’t work. It may have been used, replaced or too old. Ask for a new one.', e_insecure: 'The app needs a secure connection (https).', e_old_link: 'Group codes are no longer used. Ask for a link that is only for you.', e_not_sealed_yet: 'Waiting for whoever is in charge of the group to open the new version of the app. Your answers are kept here.', e_not_everything: 'The group couldn’t be encrypted yet. Trying again.',
     privacy: 'Privacy', privacy_link: 'How we handle your data', unused: 'When nobody has opened the group for 12 months, it is deleted from the server with all answers. Your own answers stay on your phone.', message_ok: 'OK',
-    password: 'Password', password_hint: 'Starting a group here takes a password. If you are invited you don’t need it.',
+    start_code: 'Start code', start_hint: 'Starting a group here takes a code. It works once. If you are invited you don’t need one.',
+    get_place: 'Get a free start code', beta: 'Name finder is in beta: it is free, but things may change or fail. Places left: {n}.', place_yours: 'The code is yours for 7 days: {code}', places_full: 'All free places in the beta are taken right now.',
     next_n: 'Next ({n} names)', begin: 'Start choosing names', 
-    e_need_password: 'Enter the password to start a group.', e_wrong_password: 'The password is wrong.', e_owner_only: 'Only the person in charge of the group can do that.', 
+    e_need_start: 'Enter a start code to start a group.', e_wrong_start: 'The start code doesn’t work. It may have been used or be too old.', e_no_places: 'The last place has just been taken.', e_enough_codes: 'You have been given several codes today. Use one of them, or try again tomorrow.', e_start_in_group: 'You are already in a group. Leave it first if you want to start a new one.', e_owner_only: 'Only the person in charge of the group can do that.', 
     e_bad_backup: 'The file is not a copy from Name finder.', e_update: 'There is a new version of the app. Close it completely and open it again. Your answers are kept.', e_too_many_filters: 'There is no room for more filters.', e_full: 'The server is full. Your answers are kept on the phone.', e_no_session: 'The server no longer knows this phone. See under Settings.',
     new_version: 'There is a new version of the app.', update_now: 'Update',
     install: 'Add the app to your home screen', install_hint: 'It then opens like any other app, also without a connection.', install_now: 'Install the app', install_ios: 'Open this page in Safari, tap Share and choose “Add to Home Screen”. If you are not logged in when you open it from there, make a link here under “Add a device”.', install_menu: 'Open the browser’s menu and choose “Install app” or “Add to Home screen”.',
@@ -310,32 +312,59 @@ function welcome() {
     h('div', {}, h('p', { className: 'small soft' }, t('language')), languages()), ...(place.inApp ? serverPart() : []), privacyLink());
 }
 
+const startLink = () => new URLSearchParams(location.hash.slice(1)).get('start');
+/** The code a server may want for a new group, or nothing where it doesn't. One can be had here while there are free places. */
+function startCode(given = '') {
+  const box = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, maxLength: 200, value: given });
+  const offer = h('div', {});
+  const need = (wanted) => { el.hidden = !wanted; box.required = wanted; };
+  const el = h('div', { hidden: !given }, h('label', {}, t('start_code'), box, h('span', { className: 'soft small' }, t('start_hint'))), offer);
+  const ask = () => api('places').then(({ needed, left }) => {
+    need(needed);
+    if (box.value) return;
+    offer.replaceChildren(h('p', { className: 'soft small' }, t(left ? 'beta' : 'places_full', { n: num(left) })), left ? h('button', { type: 'button', className: 'btn', onclick: run(async () => {
+      try {
+        const { code } = await api('signup');
+        box.value = code;
+        offer.replaceChildren(h('p', { className: 'small', role: 'status' }, t('place_yours', { code })));
+      } catch (e) { if (e.message === 'no_places') ask(); throw e; }
+    }) }, t('get_place')) : '');
+  }).catch(() => {}); // making the group tells what is wrong
+  ask();
+  return { el, value: () => (/#start=([\w-]+)/.exec(box.value)?.[1] ?? box.value).trim(),
+    failed(e) { if (e.message === 'need_start') need(true); if (/_start$/.test(e.message)) box.focus(); } };
+}
+
+/** A link with a start code. In the app it also says which server. */
+async function fromStartLink(typed) {
+  if (me && !me.lost) throw new Error('start_in_group');
+  const at = place.inApp ? place.serverOf(typed) : null;
+  if (at && at !== place.server()) {
+    if (!await place.answers(at)) throw new Error('no_server');
+    place.setServer(at);
+  }
+  startGroup(/#start=([\w-]+)/.exec(typed)?.[1] ?? typed);
+}
+
 /** Only for the one who starts the group: these choices are the group's. */
-function startGroup() {
+function startGroup(given) {
   view++;
   nav.hidden = true;
   let gender = null;
   let reveal = 'after';
   const nickname = h('input', { type: 'text', maxLength: 30, required: true, autocomplete: 'given-name' });
   const start = h('button', { className: 'btn main', disabled: true }, t('start'));
-  const password = h('input', { type: 'password', autocomplete: 'off', maxLength: 200 });
-  const locked = h('label', { hidden: true }, t('password'), password, h('span', { className: 'soft small' }, t('password_hint')));
+  const code = startCode(given);
   show(
     logo(),
     h('form', { onsubmit: run(async () => {
-      try { await entered(await api('create', { nickname: nickname.value, gender, reveal, password: password.value }), true); } catch (e) {
-        if (e.message === 'need_password' && locked.hidden) { // only asked for where the server wants one
-          locked.hidden = false;
-          password.required = true;
-          password.focus();
-        } else throw e;
-      }
+      try { await entered(await api('create', { nickname: nickname.value, gender, reveal, start: code.value() }), true); } catch (e) { code.failed(e); throw e; }
     }) },
       h('fieldset', {}, h('legend', {}, t('gender')),
         segmented(genders(), null, (g) => { gender = g; start.disabled = false; })),
-      h('label', {}, t('nickname'), nickname), revealChoice(reveal, (v) => { reveal = v; }), locked,
+      h('label', {}, t('nickname'), nickname), revealChoice(reveal, (v) => { reveal = v; }), code.el,
       h('p', { className: 'soft small' }, t('unused')), privacyLink(), start),
-    h('button', { className: 'link', onclick: () => (me ? open('settings') : welcome()) }, t('back')),
+    backLink(),
   );
 }
 
@@ -346,7 +375,7 @@ function enterInvitation() {
   nav.hidden = true;
   const box = h('input', { type: 'text', required: true, autocomplete: 'off', autocapitalize: 'none', spellcheck: false });
   show(logo(),
-    h('form', { onsubmit: run(async () => showInvitation(box.value)) },
+    h('form', { onsubmit: run(async () => (/#start=/.test(box.value) ? fromStartLink(box.value) : showInvitation(box.value))) },
       h('label', {}, t('invitation'), box, h('span', { className: 'soft small' }, t('invitation_hint')), place.inApp && h('span', { className: 'soft small' }, ` ${t('invitation_server')}`)), h('button', { className: 'btn main' }, t('go_on'))), backLink());
   box.focus();
 }
@@ -397,8 +426,7 @@ function fromSaved(saved) {
   view++;
   nav.hidden = true;
   let who = saved.members.find((m) => m.id === saved.me) ?? saved.members[0];
-  const password = h('input', { type: 'password', autocomplete: 'off', maxLength: 200 });
-  const locked = h('label', { hidden: true }, t('password'), password);
+  const code = startCode();
   const rows = saved.members.map((m) => {
     const name = h('input', { type: 'text', maxLength: 30, required: true, value: m.nickname === '?' ? '' : m.nickname, ariaLabel: t('nickname') });
     const along = h('input', { type: 'checkbox', checked: true });
@@ -413,12 +441,8 @@ function fromSaved(saved) {
       if (new Set(chosen.map((m) => m.nickname.toLowerCase())).size < chosen.length) throw new Error('same_names');
       const mine = chosen.find((m) => m.id === who.id);
       try {
-        me = await api('create', { ...saved, ...mine, password: password.value, people: chosen.filter((m) => m !== mine) });
-      } catch (e) {
-        if (e.message !== 'need_password' || !locked.hidden) throw e;
-        locked.hidden = false; password.required = true; password.focus();
-        return;
-      }
+        me = await api('create', { ...saved, ...mine, start: code.value(), people: chosen.filter((m) => m !== mine) });
+      } catch (e) { code.failed(e); throw e; }
       entered(me);
       starting = true;
       if (chosen.length > 1) toast(t('invite_again'), 8000);
@@ -427,7 +451,7 @@ function fromSaved(saved) {
       h('fieldset', {}, h('legend', {}, t('you_are')), h('p', { className: 'soft small' }, t('you_are_hint')),
         rows.map(({ m, name, along, mine }) => h('div', { className: 'person' }, h('label', { className: 'check' }, mine, h('span', {}, `${m.nickname} · `, t('answers_n', { n: num(new Set(m.answers.map((a) => a.name)).size) }))), name,
           h('label', { className: 'check' }, along, h('span', {}, t('comes_along')))))),
-      locked, h('button', { className: 'btn main' }, t('start'))), backLink());
+      code.el, h('button', { className: 'btn main' }, t('start'))), backLink());
 }
 
 // ---------- swiping ----------
@@ -1845,6 +1869,10 @@ async function begin() {
     return;
   }
   if (!secret && location.hash.startsWith('#join=')) { toast(t('e_old_link'), 8000); history.replaceState(null, '', '/'); }
+  const start = !secret && startLink();
+  if (start) {
+    try { await fromStartLink(start); return; } catch (e) { failed(e); }
+  }
   if (me && !secret) {
     history.replaceState(null, '', '/');
     open('swipe');
@@ -1859,7 +1887,7 @@ async function begin() {
 
 // Coming back to the app: the lists show times and dates.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && me && tab === 'lists' && !nav.hidden) open('lists'); });
-window.addEventListener('hashchange', () => { if (invitation()) begin(); });
+window.addEventListener('hashchange', () => { if (invitation() || startLink()) begin(); });
 
 document.documentElement.lang = lang; document.title = t('app');
 begin();

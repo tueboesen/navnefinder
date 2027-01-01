@@ -19,6 +19,7 @@ import os
 import pathlib
 import re
 import secrets
+import shutil
 import sqlite3
 import threading
 import time
@@ -58,6 +59,11 @@ MAX_CHANGES = 2000  # in one reply
 MAX_LOG = 200_000  # answers per member
 MAX_DB = 2 * 1024 ** 3  # no new groups when the database is this large
 UNUSED = 366 * 86400  # a group nobody opens for 12 months is deleted. web/app.js and privacy.html say so
+START = 30 * 86400  # how long a start code from the administrator can be used
+SIGNUP = 7 * 86400  # and one that somebody took a free place with
+MAX_SIGNUPS = 3  # free places for one address in a day
+MAX_PLACES = 100_000
+TRAFFIC_DAYS = 400  # how long the sums of a day are kept
 MAX_MESSAGE = 500  # characters in the administrator's message, per language
 COPIES = 30 * 86400  # how long the copy of the database from before an upgrade is kept
 REGRET = 90 * 86400  # how long a group deleted by the administrator can be brought back
@@ -331,7 +337,28 @@ CREATE TABLE ended(token_hash TEXT PRIMARY KEY, why TEXT NOT NULL, at INTEGER NO
         db.execute("INSERT INTO sqlite_sequence(name, seq) VALUES('log', ?)", (highest[0],))
 
 
-STEPS = [_step_1, _step_2]  # STEPS[n] brings version n to n + 1
+def _step_3(db):
+    """Codes for starting a group, and sums per day for the administrator. groups.start is the code a
+    group was made with, only until its phone has synchronised: then the code counts as used, and nothing
+    tells any more which one it was."""
+    for statement in """
+CREATE TABLE starts(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, code_hash TEXT NOT NULL UNIQUE,
+  free INTEGER NOT NULL, note TEXT NOT NULL DEFAULT '',
+  made INTEGER NOT NULL, expires INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0);
+ALTER TABLE groups ADD COLUMN start INTEGER;
+CREATE TABLE choices(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE traffic(
+  day TEXT NOT NULL, kind TEXT NOT NULL, requests INTEGER NOT NULL, received INTEGER NOT NULL,
+  sent INTEGER NOT NULL, failed INTEGER NOT NULL, PRIMARY KEY(day, kind));
+CREATE TABLE sizes(
+  day TEXT PRIMARY KEY, bytes INTEGER NOT NULL, groups INTEGER NOT NULL,
+  members INTEGER NOT NULL, answers INTEGER NOT NULL);
+""".split(";"):
+        db.execute(statement)
+
+
+STEPS = [_step_1, _step_2, _step_3]  # STEPS[n] brings version n to n + 1
 
 
 def open_db(path):
@@ -392,8 +419,9 @@ SETTINGS = {"gender": ("group", MAX_SEALED), "reveal": ("owner", MAX_SEALED),
 
 
 class App:
-    def __init__(self, db_path, names, password="", admin_password=""):
-        self.password = password  # needed to start a group, not to join one
+    def __init__(self, db_path, names, start_codes=False, places=0, admin_password=""):
+        self.start_codes = start_codes  # whether starting a group takes a code. Joining one never does
+        self.first_places = places  # free places until the administrator chooses a number
         self.admin_password = admin_password
         self.path = pathlib.Path(db_path)
         self.deleted = self.path.parent / "deleted"
@@ -401,6 +429,7 @@ class App:
         self.lock = threading.RLock()
         self.db = open_db(db_path)
         self.hits = {}
+        self.tally, self.tally_lock = {}, threading.Lock()
         self.message_file = pathlib.Path(db_path).parent / "message.json"
         self.message = self._read_message()
         self.tidy()
@@ -418,21 +447,32 @@ class App:
         now = time.monotonic()
         with self.lock:
             if len(self.hits) > 10000:
-                self.hits = {k: v for k, v in self.hits.items() if v[-1] > now - 600}
+                self._forget_hits(now)
             recent = [t for t in self.hits.get(client, ()) if t > now - window]
             if len(recent) >= limit:
                 raise ApiError(429, "slow_down")
             if count:
                 self.hits[client] = recent + [now]
 
+    def _forget_hits(self, now):
+        self.hits = {k: v for k, v in self.hits.items()
+                     if v[-1] > now - (86400 if k.startswith("signup ") else 600)}
+
     def tidy(self):
         """Deletes what has had its time. Runs at the start and then every day."""
         now = time.monotonic()
         with self.lock, self.db:
-            self.hits = {k: v for k, v in self.hits.items() if v[-1] > now - 600}
+            self._forget_hits(now)
             self.db.execute("DELETE FROM groups WHERE used < ?", (int(time.time()) - UNUSED,))
             self.db.execute("DELETE FROM ended WHERE at < ?", (int(time.time()) - UNUSED,))
             self.db.execute("DELETE FROM invitations WHERE expires < ?", (int(time.time()),))
+            # free places that were used stay, as they count
+            self.db.execute("DELETE FROM starts WHERE expires < ? AND NOT (free AND used)", (int(time.time()) - START,))
+            self.db.execute("DELETE FROM traffic WHERE day < ?", (_day(-TRAFFIC_DAYS),))
+            self.db.execute("DELETE FROM sizes WHERE day < ?", (_day(-TRAFFIC_DAYS),))
+            self.db.execute(
+                "INSERT OR REPLACE INTO sizes VALUES(?, ?, (SELECT count(*) FROM groups),"
+                " (SELECT count(*) FROM members), (SELECT count(*) FROM log))", (_day(), self._size()))
             readable = self.one("SELECT 1 FROM groups WHERE NOT sealed")
         # a copy from before an upgrade may be readable, so it doesn't stay for ever
         for file in self.path.parent.glob(f"{self.path.name}.version-*") if not readable else ():
@@ -443,6 +483,76 @@ class App:
             age = time.time() - file.stat().st_mtime
             if age > REGRET or age > COPIES and not _is_sealed_group(_load(file)):
                 file.unlink()
+
+    def _size(self):
+        return self.one("PRAGMA page_count")[0] * self.one("PRAGMA page_size")[0]
+
+    # sums for the administrator: how much, never who
+
+    def count(self, kind, received, sent, failed):
+        with self.tally_lock:
+            row = self.tally.setdefault((_day(), kind), [0, 0, 0, 0])
+            for i, n in enumerate((1, received, sent, failed)):
+                row[i] += n
+
+    def write_tally(self):
+        """Runs every minute."""
+        with self.tally_lock:
+            tally, self.tally = self.tally, {}
+        with self.lock:
+            self._forget_hits(time.monotonic())
+        if tally:
+            with self.lock, self.db:
+                self.db.executemany(
+                    "INSERT INTO traffic VALUES(?, ?, ?, ?, ?, ?) ON CONFLICT(day, kind) DO UPDATE SET"
+                    " requests = requests + excluded.requests, received = received + excluded.received,"
+                    " sent = sent + excluded.sent, failed = failed + excluded.failed",
+                    [(*key, *row) for key, row in tally.items()])
+
+    # codes for starting a group
+
+    def places(self):
+        """How many groups may be started without a code from the administrator, and how many are left.
+        A place is taken by a code somebody fetched: for good when it is used, otherwise until it expires."""
+        chosen = self.one("SELECT value FROM choices WHERE key = 'places'")
+        total = int(chosen["value"]) if chosen else self.first_places
+        used, held = self.one("SELECT coalesce(sum(used), 0), coalesce(sum(NOT used AND expires > ?), 0)"
+                              " FROM starts WHERE free", int(time.time()))
+        return {"total": total, "used": used, "held": held, "left": max(0, total - used - held)}
+
+    def start_info(self):
+        return {"needed": self.start_codes,
+                "left": self.places()["left"] if self.start_codes and self._size() <= MAX_DB else 0}
+
+    def _new_start(self, free, lasts, note=""):
+        code = "-".join("".join(secrets.choice(CODE_ALPHABET) for _ in range(4)) for _ in range(3))
+        now = int(time.time())
+        self.db.execute("INSERT INTO starts(code_hash, free, note, made, expires) VALUES(?, ?, ?, ?, ?)",
+                        (_hash(_plain(code)), free, note, now, now + lasts))
+        return {"code": code, "expires": now + lasts}
+
+    def signup(self, client):
+        """Takes one of the free places. Should places ever cost something, this is where it is paid."""
+        with self.lock, self.db:
+            if not self.start_info()["left"]:
+                raise ApiError(409, "no_places")
+            try:
+                self.throttle(f"signup {client}", MAX_SIGNUPS, 86400)
+            except ApiError:
+                raise ApiError(429, "enough_codes") from None
+            return self._new_start(True, SIGNUP)
+
+    def _use_start(self, given):
+        """The number of the code a group is started with. It counts as used when the group has synchronised.
+        Until then the phone may never have heard that the group was made, and can try again."""
+        if not isinstance(given, str) or not _plain(given):
+            raise ApiError(403, "need_start")
+        row = self.one("SELECT id FROM starts WHERE code_hash = ? AND NOT used AND expires > ?",
+                       _hash(_plain(given)), int(time.time()))
+        if not row:
+            raise ApiError(403, "wrong_start")
+        self.db.execute("DELETE FROM groups WHERE start = ?", (row["id"],))
+        return row["id"]
 
     # sessions and groups
 
@@ -488,25 +598,19 @@ class App:
 
     def create(self, body):
         _current(body)
-        if self.password:
-            given = body.get("password")
-            if not given or not isinstance(given, str):
-                raise ApiError(403, "need_password")
-            if not hmac.compare_digest(given.strip().encode(), self.password.encode()):
-                raise ApiError(403, "wrong_password")
         nickname, device = _sealed(body.get("nickname")), _sealed(body.get("device"))
         others = body.get("others") if isinstance(body.get("others"), list) else []
         others = [_sealed(name) for name in others]
         now = int(time.time())
         settings = _settings(body.get("settings"), ("group", "owner"), now * 1000)
         self.tidy()
-        pages, size = self.one("PRAGMA page_count")[0], self.one("PRAGMA page_size")[0]
-        if pages * size > MAX_DB:
+        if self._size() > MAX_DB:
             raise ApiError(507, "full")
         with self.lock, self.db:
+            start = self._use_start(body.get("start")) if self.start_codes else None
             code = _new_code()
-            self.db.execute("INSERT INTO groups(code, settings, created, used, sealed)"
-                            " VALUES(?, ?, ?, ?, 1)", (code, _dump(settings), now, now))
+            self.db.execute("INSERT INTO groups(code, settings, created, used, sealed, start)"
+                            " VALUES(?, ?, ?, ?, 1, ?)", (code, _dump(settings), now, now, start))
             member = self._add_member(code, nickname, joined=now)
             self.db.execute("UPDATE groups SET owner = ? WHERE code = ?", (member, code))
             # people of a group that goes on in this one; they get their invitations later
@@ -712,21 +816,48 @@ class App:
                 given.strip().encode(), self.admin_password.encode()):
             self.throttle(guesses, 10)
             raise ApiError(403, "wrong_password")
-        if "delete" in body:
+        new = None
+        if "start" in body:
+            note = body["start"] if isinstance(body["start"], str) else ""
+            with self.lock, self.db:
+                new = self._new_start(False, START, " ".join(note.split())[:60])
+        elif "cancel" in body:  # one that wasn't used: a number, or all the free ones
+            with self.lock, self.db:
+                self.db.execute("DELETE FROM starts WHERE NOT used AND "
+                                + ("free" if body["cancel"] == "free" else "NOT free AND id = ?"),
+                                () if body["cancel"] == "free" else (_number(body["cancel"], 2**60),))
+        elif "places" in body:
+            if _number(body["places"], MAX_PLACES) is None:
+                raise ApiError(400, "bad_number")
+            with self.lock, self.db:
+                self.db.execute("INSERT OR REPLACE INTO choices VALUES('places', ?)", (str(body["places"]),))
+            log.info("the administrator set the free places to %d", body["places"])
+        elif "delete" in body:
             self._delete_group(body["delete"])
         elif "restore" in body:
             self._restore_group(body["restore"])
         elif "message" in body:
             self._set_message(body["message"])
         self.tidy()
+        self.write_tally()
         with self.lock:
             answers = dict(self.all("SELECT member_id, count(*) FROM log GROUP BY 1"))
-            pages, size = self.one("PRAGMA page_count")[0], self.one("PRAGMA page_size")[0]
+            sizes = dict(self.all("SELECT group_code, sum(length(data) + length(id)) FROM log GROUP BY 1"))
             groups = [{"code": g["code"], "sealed": bool(g["sealed"]),
+                       "bytes": sizes.get(g["code"], 0) + len(g["settings"]),
                        "created": g["created"], "used": g["used"],
                        "answers": [answers.get(m["id"], 0) for m in self._members(g["code"])]}
                       for g in self.all("SELECT * FROM groups ORDER BY used DESC, created DESC")]
-        return {"groups": groups, "bytes": pages * size, "names": len(self.names.genders),
+            starts = [dict(r) for r in self.all(
+                "SELECT id, note, made, expires, used FROM starts WHERE NOT free ORDER BY id DESC LIMIT 200")]
+            traffic = [list(r) for r in self.all("SELECT * FROM traffic WHERE day > ? ORDER BY day, kind", _day(-90))]
+            history = [list(r) for r in self.all("SELECT * FROM sizes WHERE day > ? ORDER BY day", _day(-90))]
+        copies = [*self.path.parent.glob(f"{self.path.name}.version-*"), *self.deleted.glob("*.json")]
+        return {"today": _day(), "new_start": new, "starts": starts, "start_codes": self.start_codes,
+                "places": self.places(), "traffic": traffic, "sizes": history,
+                "copies": sum(f.stat().st_size for f in copies), "most": MAX_DB,
+                "disk": shutil.disk_usage(self.path.parent).free,
+                "groups": groups, "bytes": self._size(), "names": len(self.names.genders),
                 "deleted": [{"id": f.stem, "at": int(f.stat().st_mtime), **_summary(_load(f))}
                             for f in sorted(self.deleted.glob("*.json"), reverse=True)],
                 "days": REGRET // 86400, "message": self.message}
@@ -790,7 +921,7 @@ class App:
                 member["joined"] = member["created"]
             for row in kept["log"]:
                 row["data"] = _dump([row.pop("name"), row.pop("vote"), row.pop("at")])
-        elif kept["version"] != len(STEPS):
+        elif kept["version"] not in (2, 3):  # _step_3 only added something that may be missing
             raise ApiError(409, "other_version")
         with self.lock, self.db:
             self.db.execute("PRAGMA defer_foreign_keys = ON")
@@ -872,6 +1003,9 @@ class App:
             if not self.readable(me["code"]):
                 sent = self._store(me, body.get("answers"))
                 self._set(me, body.get("set"), now)
+            if self.db.execute("UPDATE starts SET used = 1 WHERE id ="
+                               " (SELECT start FROM groups WHERE code = ?)", (me["code"],)).rowcount:
+                self.db.execute("UPDATE groups SET start = NULL WHERE code = ?", (me["code"],))
             self.db.execute("UPDATE groups SET used = ? WHERE code = ? AND used < ?",
                             (now // 1000, me["code"], now // 1000 - 86400))
             self.db.execute("UPDATE sessions SET used = ? WHERE token_hash = ? AND used < ?",
@@ -933,6 +1067,15 @@ def _hash(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def _plain(code):
+    """A start code as it is compared: how it is written doesn't matter."""
+    return re.sub(r"[^A-Z0-9]", "", code.upper())
+
+
+def _day(offset=0):
+    return time.strftime("%Y-%m-%d", time.localtime(time.time() + offset * 86400))
+
+
 def _is_sealed_group(kept):
     return bool(kept["groups"][0].get("sealed"))
 
@@ -991,7 +1134,7 @@ class Handler(BaseHTTPRequestHandler):
     privacy = b""
 
     def do_GET(self):
-        self.cookie = None  # connections are reused, behind a proxy even by different visitors
+        self.cookie, self.received = None, 0  # connections are reused, behind a proxy even by different visitors
         path = self.path.split("?", 1)[0]
         if path == "/health":
             return self.reply(200, {"ok": True, "app": "navnefinder", "protocol": PROTOCOL})
@@ -1015,11 +1158,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_OPTIONS(self):
         """The browser asks whether the app may call."""
-        self.cookie = None
+        self.cookie, self.received = None, 0
         self.send(204, b"", "text/plain") if self.shared() else self.reply(404, {"error": "not_found"})
 
     def do_POST(self):
-        self.cookie = None
+        self.cookie, self.received = None, 0
         try:
             length = int(self.headers.get("Content-Length", ""))
         except ValueError:
@@ -1029,6 +1172,7 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
             return self.reply(413, {"error": "bad_length"})
         raw = self.rfile.read(length)
+        self.received = len(raw)
         # Other sites can't send this content type without a CORS preflight, which only the app gets through.
         if self.headers.get_content_type() != "application/json":
             return self.reply(415, {"error": "json_only"})
@@ -1041,6 +1185,8 @@ class Handler(BaseHTTPRequestHandler):
         app = self.app
         self.api({
             "/api/create": lambda: self.start_session(app.create, body),
+            "/api/places": app.start_info,
+            "/api/signup": lambda: (app.throttle(self.client()), app.signup(self.client()))[1],
             "/api/invitation": lambda: (app.throttle(self.client()), app.invitation(body))[1],
             **dict.fromkeys(("/api/lookup", "/api/join"), lambda: _current({})),  # protocol 1
             "/api/accept": lambda: self.start_session(app.accept, body),
@@ -1162,8 +1308,18 @@ class Handler(BaseHTTPRequestHandler):
         if cookie:
             self.send_header("Set-Cookie", cookie)
         self.end_headers()
-        if self.command != "HEAD":
-            self.wfile.write(body)
+        content = body if self.command != "HEAD" else b""
+        kind = self.kind()
+        if kind:
+            self.app.count(kind, self.received, len(content), status >= 500)
+        self.wfile.write(content)
+
+    def kind(self):
+        """What a request counts as. The container's own checks of /health aren't traffic."""
+        path = self.path.split("?", 1)[0]
+        return None if path == "/health" else "sync" if path == "/api/sync" else "names" if path.startswith("/data/") \
+            else "admin" if path.startswith("/admin") else "groups" if path.startswith("/api/") \
+            else "pages" if path in STATIC or path in ("/privacy", "/source") else "other"
 
     def log_message(self, fmt, *args):
         log.debug(fmt, *args)
@@ -1188,9 +1344,15 @@ def privacy_page(contact="", notes_da="", notes_en=""):
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
-    tidied = 0
+    tidied = written = 0
 
     def service_actions(self):  # called about twice a second
+        if time.monotonic() - self.written > 60:
+            self.written = time.monotonic()
+            try:
+                self.RequestHandlerClass.app.write_tally()
+            except Exception:
+                log.exception("could not write down the traffic")
         if time.monotonic() - self.tidied < 86400:
             return
         self.tidied = time.monotonic()
@@ -1201,9 +1363,9 @@ class Server(ThreadingHTTPServer):
 
 
 def make_server(db_path, names, host="127.0.0.1", port=8080, trust_proxy=0,
-                password="", admin_password="", privacy=()):
+                start_codes=False, places=0, admin_password="", privacy=()):
     handler = type("BoundHandler", (Handler,),
-                   {"app": App(db_path, names, password, admin_password),
+                   {"app": App(db_path, names, start_codes, places, admin_password),
                     "trust_proxy": trust_proxy, "privacy": privacy_page(*privacy)})
     server = Server((host, port), handler)
     server.tidied = time.monotonic()  # the app did it just now
@@ -1213,13 +1375,16 @@ def make_server(db_path, names, host="127.0.0.1", port=8080, trust_proxy=0,
 def main():
     logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"),
                         format="%(asctime)s %(levelname)s %(message)s")
+    start_codes = os.environ.get("START_CODES", "").strip() == "1"
+    if os.environ.get("CREATE_PASSWORD") and not start_codes:  # never open to everyone by surprise
+        raise SystemExit("CREATE_PASSWORD is gone. Set START_CODES=1 and make codes on /admin, or remove it to let anyone start a group")
     names = Names(os.environ.get("DATA_DIR", ROOT / "data"))
     db_path = pathlib.Path(os.environ.get("DB_PATH", ROOT / "state" / "faellesnavn.db"))
     db_path.parent.mkdir(parents=True, exist_ok=True)
     host, port = os.environ.get("HOST", "127.0.0.1"), int(os.environ.get("PORT", "8080"))
     server = make_server(db_path, names, host, port,
                          int(os.environ.get("TRUST_PROXY") or 0),
-                         os.environ.get("CREATE_PASSWORD", "").strip(),
+                         start_codes, int(os.environ.get("FREE_PLACES") or 0),
                          os.environ.get("ADMIN_PASSWORD", "").strip(),
                          [os.environ.get(key, "").strip()
                           for key in ("PRIVACY_CONTACT", "PRIVACY_NOTES_DA", "PRIVACY_NOTES_EN")])

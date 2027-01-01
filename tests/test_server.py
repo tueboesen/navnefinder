@@ -1,5 +1,6 @@
 """The server: groups, the log of answers, and what happens to old data and old apps."""
 import base64
+import concurrent.futures
 import contextlib
 import gzip
 import http.client
@@ -7,6 +8,7 @@ import json
 import os
 import pathlib
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import threading
@@ -102,7 +104,8 @@ class Client:
 
 class ServerTest(unittest.TestCase):
     trust_proxy = 0
-    password = ""
+    start_codes = False
+    places = 0
     admin_password = ""
 
     def setUp(self):
@@ -110,7 +113,7 @@ class ServerTest(unittest.TestCase):
         self.addCleanup(self.dir.cleanup)
         self.server = server.make_server(pathlib.Path(self.dir.name) / "t.db",
                                          write_names(self.dir.name), port=0,
-                                         trust_proxy=self.trust_proxy, password=self.password,
+                                         trust_proxy=self.trust_proxy, start_codes=self.start_codes, places=self.places,
                                          admin_password=self.admin_password)
         self.port = self.server.server_address[1]
         self.app = self.server.RequestHandlerClass.app
@@ -596,22 +599,143 @@ class ConnectionTest(ServerTest):
         self.assertEqual(guess("2001:db8:1:3::1, 172.64.0.1"), 404)
 
 
-class PasswordTest(ServerTest):
-    password = "sesame æ"
+class StartTest(ServerTest):
+    start_codes, places, admin_password = True, 2, "secret"
 
-    def test_only_starting_a_group_takes_the_password(self):
+    def admin(self, **body):
+        return Client(self.port).ok("/admin/api", {"password": "secret", **body})
+
+    def sync(self, client, me):
+        return client.ok("/api/sync", {"v": 2, "me": me, "since": 0, "answers": [], "set": {}})
+
+    def groups(self):
+        return self.app.one("SELECT count(*) FROM groups")[0]
+
+    def test_a_code_starts_one_group(self):
         a = Client(self.port)
-        self.assertEqual(a.call("/api/create", ANN), (403, {"error": "need_password"}))
-        for wrong in ("sesam", "SESAME Æ", ["sesame æ"], 1):
-            self.assertEqual(a.call("/api/create", {**ANN, "password": wrong})[0], 403)
-        self.assertEqual(self.app.one("SELECT count(*) FROM groups")[0], 0)
-        a.ok("/api/create", {**ANN, "password": " sesame æ "})
-        Client(self.port).accept(a.invite())
+        self.assertEqual(a.call("/api/create", ANN), (403, {"error": "need_start"}))
+        self.assertEqual(a.ok("/api/places", {}), {"needed": True, "left": 2})
+        for wrong in ("AAAA-BBBB-CCCC", "x" * 500, "' OR 1", "æøå"):
+            self.assertEqual(a.call("/api/create", {**ANN, "start": wrong})[0], 403)
+        for wrong in (["a"], 1, None, " - "):
+            self.assertEqual(a.call("/api/create", {**ANN, "start": wrong}), (403, {"error": "need_start"}))
+        made = self.admin(start="  Mette   fra job ")
+        code = made["new_start"]["code"]
+        self.assertRegex(code, r"^([A-Z2-9]{4}-){2}[A-Z2-9]{4}$")
+        self.assertNotIn(code, "".join(self.app.db.iterdump()))
+        self.assertEqual([(s["note"], s["used"]) for s in made["starts"]], [("Mette fra job", 0)])
+        a.id = a.ok("/api/create", {**ANN, "start": f" {code.lower().replace('-', ' ')} "})["me"]
+        self.sync(a, a.id)
+        self.assertEqual(Client(self.port).call("/api/create", {**ANN, "start": code}), (403, {"error": "wrong_start"}))
+        Client(self.port).accept(a.invite())  # joining takes none
+        self.assertEqual([(s["note"], s["used"]) for s in self.admin()["starts"]], [("Mette fra job", 1)])
+        self.assertIsNone(self.app.one("SELECT start FROM groups")[0])  # nothing tells which group it was
+        self.assertEqual(self.admin()["places"]["used"], 0)
+
+    def test_a_lost_reply_does_not_cost_the_code(self):
+        code = self.admin(start="")["new_start"]["code"]
+        Client(self.port).ok("/api/create", {**ANN, "start": code})  # the phone never heard the answer
+        b = Client(self.port)
+        me = b.ok("/api/create", {**ANN, "start": code})["me"]
+        self.assertEqual(self.groups(), 1)
+        self.sync(b, me)
+        self.assertEqual(b.call("/api/create", {**ANN, "start": code})[0], 403)
+        self.assertEqual(self.groups(), 1)
+        # a refused group uses nothing either
+        other = self.admin(start="")["new_start"]["code"]
+        self.assertEqual(b.call("/api/create", {**ANN, "nickname": "Ann", "start": other})[0], 400)
+        b.ok("/api/create", {**ANN, "start": other})
+
+    def test_codes_expire_and_can_be_cancelled(self):
+        code = self.admin(start="a")["new_start"]["code"]
+        with self.app.db:
+            self.app.db.execute("UPDATE starts SET expires = ?", (int(time.time()) - 1,))
+        self.assertEqual(Client(self.port).call("/api/create", {**ANN, "start": code})[0], 403)
+        made = self.admin(start="b")
+        self.admin(cancel=made["starts"][0]["id"])
+        self.assertEqual(Client(self.port).call("/api/create", {**ANN, "start": made["new_start"]["code"]})[0], 403)
+        self.assertEqual([s["note"] for s in self.admin()["starts"]], ["a"])
+        with self.app.db:
+            self.app.db.execute("UPDATE starts SET expires = ?", (int(time.time()) - 31 * 86400,))
+        self.assertEqual(self.admin()["starts"], [])
+
+    def test_free_places_run_out_and_can_be_changed(self):
+        a = Client(self.port)
+        codes = [a.ok("/api/signup", {})["code"] for _ in range(2)]
+        self.assertEqual(a.call("/api/signup", {}), (409, {"error": "no_places"}))
+        self.assertEqual(self.admin()["places"], {"total": 2, "used": 0, "held": 2, "left": 0})
+        me = a.ok("/api/create", {**ANN, "start": codes[0]})["me"]
+        self.sync(a, me)
+        self.admin(cancel="free")  # only the one that wasn't used
+        self.assertEqual(self.admin()["places"], {"total": 2, "used": 1, "held": 0, "left": 1})
+        self.assertEqual(a.call("/api/create", {**ANN, "start": codes[1]})[0], 403)
+        # a used place stays used when it is old, also when its group is gone
+        with self.app.db:
+            self.app.db.execute("UPDATE starts SET expires = 1")
+            self.app.db.execute("DELETE FROM groups")
+        self.assertEqual(self.admin(places=10)["places"]["left"], 9)
+        self.assertEqual(self.admin(places=0)["places"]["left"], 0)
+        self.assertEqual(a.ok("/api/places", {}), {"needed": True, "left": 0})
+        self.assertEqual(a.call("/api/signup", {})[0], 409)
+        for wrong in (-1, 1.5, "7", None, True, 100_001):
+            self.assertEqual(Client(self.port).call("/admin/api", {"password": "secret", "places": wrong})[0], 400)
+
+    def test_one_address_cannot_take_all_places(self):
+        self.admin(places=50)
+        a = Client(self.port)
+        seen = [a.call("/api/signup", {}) for _ in range(4)]
+        self.assertEqual([s for s, _ in seen], [200, 200, 200, 429])
+        self.assertEqual(seen[3][1], {"error": "enough_codes"})
+        self.app.tidy()
+        self.assertEqual(a.call("/api/signup", {})[0], 429)
+        self.assertEqual(self.admin()["places"]["left"], 47)
+
+    def test_places_never_go_below_nothing_at_the_same_time(self):
+        self.admin(places=5)
+        self.app.throttle = lambda *a, **k: None
+        with concurrent.futures.ThreadPoolExecutor(12) as pool:
+            seen = list(pool.map(lambda _: Client(self.port).call("/api/signup", {})[0], range(24)))
+        self.assertEqual((seen.count(200), seen.count(409)), (5, 19))
 
     def test_guessing_is_slowed_down(self):
         a = Client(self.port)
-        seen = [a.call("/api/create", {**ANN, "password": str(i)})[0] for i in range(41)]
+        seen = [a.call("/api/create", {**ANN, "start": f"AAAA-BBBB-{i:04}"})[0] for i in range(41)]
         self.assertEqual((seen[39], seen[40]), (403, 429))
+
+    def test_traffic_is_counted_without_telling_who(self):
+        before = self.admin()
+        a = Client(self.port)
+        a.ok("/api/places", {})
+        for path in ("/", "/data/names", "/health", "/nothing"):
+            conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+            conn.request("GET", path)
+            conn.getresponse().read()
+            conn.close()
+        data = self.admin()
+        rows = {kind: numbers for _, kind, *numbers in data["traffic"]}
+        self.assertEqual({k: rows[k][0] for k in ("pages", "names", "groups", "other")},
+                         {"pages": 1, "names": 1, "groups": 1, "other": 1})
+        self.assertGreater(rows["names"][2], 100)
+        self.assertGreater(rows["groups"][1], 1)
+        self.assertEqual(sum(r[3] for r in rows.values()), 0)
+        self.assertEqual(data["sizes"][-1][0], data["today"])
+        self.assertGreater(min(data["bytes"], data["disk"]), 0)
+        self.assertNotIn("127.0.0.1", "".join(self.app.db.iterdump()))
+        self.assertEqual(before["today"], data["today"])
+
+
+class OpenTest(ServerTest):
+    def test_without_start_codes_anyone_can_start(self):
+        a = Client(self.port)
+        self.assertEqual(a.ok("/api/places", {}), {"needed": False, "left": 0})
+        self.assertEqual(a.call("/api/signup", {})[0], 409)
+        a.ok("/api/create", ANN)
+
+    def test_a_server_with_the_old_password_does_not_open_by_itself(self):
+        run = subprocess.run([sys.executable, "-B", server.__file__], capture_output=True, text=True, timeout=20,
+                             env={**os.environ, "CREATE_PASSWORD": "x", "DB_PATH": f"{self.dir.name}/o.db", "PORT": "0"})
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("START_CODES", run.stderr)
 
 
 class DatabaseTest(unittest.TestCase):
@@ -838,6 +962,18 @@ class AdminTest(ServerTest):
         os.utime(file, (time.time() - 31 * 86400,) * 2)
         self.app.tidy()
         self.assertFalse(file.exists())
+
+    def test_a_group_deleted_before_there_were_start_codes(self):
+        a, b = self.pair()
+        a.vote("Bo", "yes")
+        self.ask(delete=self.app.one("SELECT code FROM groups")[0])
+        file, = self.app.deleted.glob("*.json")
+        old = json.loads(file.read_text())
+        old["version"] = 2
+        del old["groups"][0]["start"]
+        file.write_text(json.dumps(old))
+        self.ask(restore=file.stem)
+        self.assertEqual(short(b.sync()), [(a.id, "Bo", "yes")])
 
     def test_message(self):
         a, b = self.pair()
