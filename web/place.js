@@ -57,6 +57,8 @@ export function request(more = {}) {
   return { ...more, credentials: 'omit', headers: { ...more.headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) } };
 }
 
+/** What the phone is called and which model it is. Only in the app. */
+export const device = () => app.device();
 export const canShare = inApp || Boolean(navigator.share);
 export async function share({ title, text, url = '' }) {
   if (inApp) app.share(title, [text, url].filter(Boolean).join('\n'));

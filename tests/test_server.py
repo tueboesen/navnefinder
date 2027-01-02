@@ -455,6 +455,10 @@ class InvitationTest(ServerTest):
         self.assertEqual([(unseal(d["device"]), d["this"]) for d in devices],
                          [("phone", True), ("phone", False), ("phone", False)])
         self.assertEqual(len(b.sync()["state"]["devices"]), 1)  # others' are not shown
+        names = [unseal(d["device"]) for d in tablet.ok("/api/sync", {"device": seal("tablet")})["state"]["devices"]]
+        self.assertEqual(names, ["phone", "phone", "tablet"])  # a phone can rename itself, and only itself
+        tablet.ok("/api/sync", {"device": "open text"})
+        self.assertEqual([unseal(d["device"]) for d in a.sync()["state"]["devices"]], names)
         b.ok("/api/logout", {"device": devices[1]["id"]})  # nor can they be logged out
         phone.sync()
         a.ok("/api/logout", {"device": devices[1]["id"]})

@@ -816,6 +816,7 @@ class App:
              state    the digest of the group's state it has
              answers  [[id, sealed [name, vote, at in ms]], ...]: may be sent twice, the id tells
              set      {setting: [sealed value, at], ...}
+             device   sealed, what this phone is, when that has changed
         out  rev, last, more   where to go on from, and whether to do so at once
              reset    the server doesn't know that place, because it lost data: the phone starts
                       over and sends all its own answers again
@@ -831,6 +832,9 @@ class App:
         with self.lock, self.db:
             sent = self._store(me, body.get("answers"))
             self._set(me, body.get("set"), now)
+            if _is_sealed(body.get("device")):
+                self.db.execute("UPDATE sessions SET device = ? WHERE token_hash = ?",
+                                (body["device"], me["token_hash"]))
             if self.db.execute("UPDATE starts SET used = 1 WHERE id ="
                                " (SELECT start FROM groups WHERE code = ?)", (me["code"],)).rowcount:
                 self.db.execute("UPDATE groups SET start = NULL WHERE code = ?", (me["code"],))

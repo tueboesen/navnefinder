@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PersistableBundle
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -261,6 +262,13 @@ class MainActivity : Activity() {
         @JavascriptInterface fun server(): String = BuildConfig.DEFAULT_SERVER
 
         @JavascriptInterface fun link(): String = link.getAndSet(null).orEmpty()
+
+        /** The name its owner gave the phone, and the model, for the list of one's own devices. Neither needs a permission. */
+        @JavascriptInterface fun device(): String {
+            val name = Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME).orEmpty().trim()
+            val model = if (Build.MODEL.startsWith(Build.MANUFACTURER, true)) Build.MODEL else "${Build.MANUFACTURER} ${Build.MODEL}"
+            return if (name.isEmpty()) model else if (name.contains(Build.MODEL, true)) name else "$name ($model)"
+        }
 
         @JavascriptInterface fun bars(top: String, below: String) = runOnUiThread { paint(Color.parseColor(top), Color.parseColor(below)) }
 

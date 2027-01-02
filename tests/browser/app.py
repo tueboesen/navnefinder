@@ -13,7 +13,7 @@ def pages(r):
     r.fulfill(status=200,body=f.read_bytes(),headers={'Content-Type':{'.js':'text/javascript','.svg':'image/svg+xml'}.get(f.suffix) or mimetypes.guess_type(f.name)[0] or 'text/plain; charset=utf-8','Content-Security-Policy':CSP})
 def app(b,start=S,**k):
     c=b.new_context(viewport={'width':375,'height':667},device_scale_factor=2,locale='da-DK',**k);c.set_default_timeout(6000);c.route(HOME+'**',pages)
-    c.add_init_script("globalThis.asked=[];globalThis.NavnefinderAndroid={link:()=>{const l=sessionStorage.getItem('link')??'';sessionStorage.removeItem('link');return l},server:()=>%s,share:(a,b)=>asked.push(['share',a,b]),copy:(a)=>asked.push(['copy',a]),save:(a,b)=>asked.push(['save',a,b]),bars:(a,b)=>{globalThis.bars=[a,b]},buzz:(a)=>{globalThis.felt=(globalThis.felt??[]).concat(a)}}"%json.dumps(start));return page(c)
+    c.add_init_script("globalThis.asked=[];globalThis.NavnefinderAndroid={device:()=>'Anns phone (Google Pixel 8)',link:()=>{const l=sessionStorage.getItem('link')??'';sessionStorage.removeItem('link');return l},server:()=>%s,share:(a,b)=>asked.push(['share',a,b]),copy:(a)=>asked.push(['copy',a]),save:(a,b)=>asked.push(['save',a,b]),bars:(a,b)=>{globalThis.bars=[a,b]},buzz:(a)=>{globalThis.felt=(globalThis.felt??[]).concat(a)}}"%json.dumps(start));return page(c)
 toast=lambda g:g.inner_text('#toast');me=lambda g:api(g,'me');back=lambda g:g.evaluate('navnefinderBack()');cookies=[]
 with sync_playwright() as p:
     b=p.chromium.launch(channel=os.environ.get('CHANNEL','chrome'),args=['--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'])
@@ -39,7 +39,7 @@ with sync_playwright() as p:
     n.reload();n.wait_for_selector('.card');check(True,'and the link is only used once');n.context.close();[api(a,'remove',{'member':x['id']}) for x in me(a)['people'] if x['nickname'] in('Cat','Dan','Eva')];sync(a)
     # the web's own group on the phone as one more device, with another server set at first
     d=api(w,'invite',{'kind':'device'})['link'];c=app(b,other.url.rstrip('/'));c.goto(HOME);c.click('text=Jeg har en invitation');c.fill('input[type=text]',d);c.click('button:text-is("Fortsæt")');c.wait_for_selector('text=Ben');c.locator('main button.btn.main').click();c.wait_for_selector('.card')
-    check(me(c)['id']==me(w)['id'] and c.evaluate("import('/place.js').then(p=>p.server())")==S,'a link for another device also sets the server');sync(w);check('Android, app' in [x['device'] for x in me(w)['devices']],'and is on the list of devices')
+    check(me(c)['id']==me(w)['id'] and c.evaluate("import('/place.js').then(p=>p.server())")==S,'a link for another device also sets the server');sync(w);check("Anns phone (Google Pixel 8), app" in [x['device'] for x in me(w)['devices']],'and is on the list of devices')
     o=phone(b,locale='da-DK');start(o,other.url,'Ola');far=invite(o,'Eva');c.click('nav >> text=Indstillinger');c.goto(HOME);c.wait_for_selector('.card')
     check(c.evaluate("import('/place.js').then(p=>p.server())")==S,'and it is kept')
     # choosing a server
@@ -51,7 +51,7 @@ with sync_playwright() as p:
     a.goto('about:blank');a.goto(HOME);a.wait_for_selector('.card');a.click('nav >> text=Indstillinger');a.wait_for_selector('.people-list')
     # out and back in, and logged out from elsewhere
     a.click('button:text-is("Forlad gruppen")');a.click('dialog >> button:text-is("Ben")') if a.locator('dialog >> button:text-is("Ben")').count() else None;a.click('dialog >> button:text-is("Forlad gruppen")');a.wait_for_selector('text=Start en gruppe');check(a.evaluate("localStorage.getItem('navnefinder-token')") is None,'leaving drops the login');sync(w)
-    did=next(x for x in me(w)['devices'] if x['device']=='Android, app');api(w,'logout',{'device':did['id']});c.evaluate("import('/store.js').then(s=>s.sync(true)).catch(()=>{})");c.wait_for_selector('text=Start en gruppe');check(c.evaluate("localStorage.getItem('navnefinder-token')") is None,'logged out from another device')
+    did=next(x for x in me(w)['devices'] if x['device']=="Anns phone (Google Pixel 8), app");api(w,'logout',{'device':did['id']});c.evaluate("import('/store.js').then(s=>s.sync(true)).catch(()=>{})");c.wait_for_selector('text=Start en gruppe');check(c.evaluate("localStorage.getItem('navnefinder-token')") is None,'logged out from another device')
     # a start link for another server, pasted where invitations are
     paid=serve(names,start_codes=True,places=1,admin_password='x');code=paid.app.admin({'password':'x','start':''},'t')['new_start']['code'];q=app(b);q.goto(HOME);q.click('text=Jeg har en invitation');q.fill('input[type=text]',paid.url+'#start='+code);q.click('button:text-is("Fortsæt")')
     q.click('button:text-is("Drengenavn")');check(q.get_by_label('Startkode').input_value()==code,'a start link brings its code');q.fill('input[type=text]','Quinn');q.click('button:text-is("Start en gruppe")');through(q);check(q.evaluate("import('/place.js').then(p=>p.server())")==paid.url.rstrip('/') and paid.app.one('SELECT count(*) FROM groups')[0]==1,'and its server')

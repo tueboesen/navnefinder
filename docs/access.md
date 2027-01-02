@@ -91,7 +91,7 @@ screen and copies itself; the app then has **I have an invitation** to paste it 
 | Lost the only device | The **recovery code**, or the owner makes a new link. All answers come back |
 | **The owner lost the only device** | The **recovery code**. Without it, control of the group is lost, but nothing in it: see below |
 
-**My devices** in Settings lists them (kind, when added, when last used) with **Log out** and **Log out all others**. That also ends links and a recovery code made on the device, in case somebody else had it. When one is added, the others say so.
+**My devices** in Settings lists them (name or model as far as the device tells without being asked, when added, when last used) with **Log out** and **Log out all others**. That also ends links and a recovery code made on the device, in case somebody else had it. When one is added, the others say so.
 
 **The recovery code** is made by the phone, not chosen by the user: the server keeps something locked with it, and a passphrase people
 think of themselves could be guessed from that. It works until a new one is made, and can be sent by mail from the phone. The server never sends
@@ -130,7 +130,7 @@ They can't come back, as there is no code to remember. What they saved or copied
 | Names of people | Group IDs, number of members, who is the owner |
 | Which names were answered, how, and when | How many answers each member has, and roughly when they arrive |
 | Boy or girl, filters, order, when answers show | That one of these was changed, and when |
-| Kind of device | IP address while connected, days a device was used, invitations waiting |
+| Name and model of a device | IP address while connected, days a device was used, invitations waiting |
 
 Everything sealed is filled up to fixed sizes, so the length of an answer doesn't tell the name. Each thing is bound to its group and
 purpose, and answers and personal settings also to their member, so the server can't pass one answer off as another. Names of people are not

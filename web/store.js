@@ -279,14 +279,24 @@ const nickname = (typed) => {
   if (!name || String(typed).trim().length > 30) throw new Error('bad_nickname');
   return name;
 };
-/** What kind of phone this is, for the list of one's own. */
-function device() {
+/** What this is, for the list of one's own: as much as can be told without asking anyone. Only one's own devices get to see it. */
+let called;
+const device = () => (called ??= describe());
+async function describe() {
+  if (place.inApp) return [place.device().slice(0, 60), 'app'].filter(Boolean).join(', ');
   const agent = navigator.userAgent;
-  if (place.inApp) return 'Android, app';
-  const kind = /iPhone/.exec(agent) || /iPad/.exec(agent) || /Android/.exec(agent) || /Windows/.exec(agent) || /Macintosh/.exec(agent) || /Linux/.exec(agent);
-  const browser = /Edg|Firefox|FxiOS|SamsungBrowser|CriOS|Chrome|Safari/.exec(agent);
-  return [kind?.[0].replace('Macintosh', 'Mac') ?? '', { Edg: 'Edge', FxiOS: 'Firefox', SamsungBrowser: 'Samsung', CriOS: 'Chrome' }[browser?.[0]] ?? browser?.[0] ?? ''].filter(Boolean).join(', ');
+  // Chrome and its relatives know more than they write in there
+  const more = await navigator.userAgentData?.getHighEntropyValues?.(['model', 'platformVersion']).catch(() => null);
+  const first = (...words) => words.find((word) => agent.includes(word)) ?? ''; // Android also says Linux, and Edge also Chrome
+  let kind = first('iPhone', 'iPad', 'Android', 'Windows', 'Macintosh', 'CrOS', 'Ubuntu', 'Fedora', 'Linux');
+  if (kind === 'Macintosh') kind = navigator.maxTouchPoints > 1 ? 'iPad' : 'Mac'; // iPads say they are Macs
+  if (kind === 'CrOS') kind = 'Chromebook';
+  if (kind === 'Windows' && more?.platformVersion) kind += parseInt(more.platformVersion, 10) >= 13 ? ' 11' : ' 10';
+  if (kind === 'Android' && more?.model) kind = more.model.slice(0, 60);
+  const browser = first('Edg', 'Firefox', 'FxiOS', 'SamsungBrowser', 'CriOS', 'Chrome', 'Safari');
+  return [kind, { Edg: 'Edge', FxiOS: 'Firefox', SamsungBrowser: 'Samsung', CriOS: 'Chrome' }[browser] ?? browser].filter(Boolean).join(', ');
 }
+const sealDevice = async (key) => crypt.seal(key, 'device', await device(), 192);
 const sealName = (key, name) => crypt.seal(key, 'nickname', name, 128);
 const sealSetting = (key, member, name, value) => crypt.seal(key, GROUPS.includes(name) ? `group ${name}` : `member ${member} ${name}`, value, name === 'filters' ? 1024 : 64);
 const sealAnswer = (key, member, a) => crypt.seal(key, `answer ${member} ${a.id}`, [a.name, a.vote, a.at], 48); // the longest name takes 43
@@ -348,7 +358,7 @@ async function create({ nickname: typed, gender, reveal, start, filters, order, 
   for (const [name, value] of Object.entries({ gender, reveal, filters })) if (value) settings[name] = [await sealSetting(key, null, name, value), at];
   const own = answers ?? (stuck() ? myAnswers() : []);
   const old = stuck() && !filters ? group() : null;
-  const body = { nickname: await sealName(key, nickname(typed)), device: await crypt.seal(key, 'device', device(), 64), settings, start,
+  const body = { nickname: await sealName(key, nickname(typed)), device: await sealDevice(key), settings, start,
     others: await Promise.all(people.map((p) => sealName(key, nickname(p.nickname)))) };
   const wishes = { filters: old?.filters, order: order ?? old?.order, period: period ?? old?.period };
   return enter('create', body, raw, { answers: own,
@@ -402,7 +412,7 @@ async function accept(found) {
   if (!isSame()) await finish();
   const same = isSame();
   const key = await crypt.readKey(found.raw);
-  return enter('accept', { proof: found.proof, device: await crypt.seal(key, 'device', device(), 64) }, found.raw, { answers: same || stuck() ? myAnswers() : [], pending: same ? pending : {} });
+  return enter('accept', { proof: found.proof, device: await sealDevice(key) }, found.raw, { answers: same || stuck() ? myAnswers() : [], pending: same ? pending : {} });
 }
 
 const thenSync = (path) => async (body) => { await post(path, body); await sync(true); return me(); };
@@ -566,6 +576,8 @@ async function exchange() {
   const body = { since: session.since, last: session.last, state: session.digest,
     answers: await Promise.all(batch.map(async (a) => [a.id, await sealMine(key, a)])),
     set: Object.fromEntries(await Promise.all(Object.entries(set).map(async ([name, [value, at]]) => [name, [await sealSetting(key, session.me, name, value), at]]))) };
+  const here = key && session.state?.devices?.find((d) => d.this);
+  if (here && here.device !== await device()) body.device = await sealDevice(key); // it has got another name, or can tell more now
   const sent = Date.now();
   const data = await post('sync', body, { keepalive: document.hidden && batch.length < 250 && !set.filters });
   if (session !== asked) return false; // left meanwhile

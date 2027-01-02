@@ -67,7 +67,7 @@ Each answer has a number of its own, so nothing is counted twice if it is sent a
 
 ## Encryption and privacy
 
-There are no accounts, emails, trackers or requests to others than the server. Names of people, answers, filters and kinds of device are encrypted on the phone with a key that
+There are no accounts, emails, trackers or requests to others than the server. Names of people, answers, filters, and the names and models of devices are encrypted on the phone with a key that
 belongs to the group (AES-256-GCM). The key is passed on in the invitation link, in the part after the `#`, which browsers never send to a server.
 So the server can't read them. It can see how many members, devices and answers a group has, and when they were used.
 
