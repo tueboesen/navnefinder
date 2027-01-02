@@ -25,7 +25,8 @@ An **easier way to find a baby name together.** Filter the approved Danish names
 
 ## Get started
 
-The app is free and open source, and it runs in the browser of any phone. An Android app is being tested. Choose where your group should live:
+The app is free and open source, and it runs in the browser of any phone. There is also an
+[Android app](https://github.com/tueboesen/navnefinder/releases/latest). Choose where your group should live:
 
 ### On our server: the easy way
 

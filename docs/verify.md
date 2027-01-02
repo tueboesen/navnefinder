@@ -41,7 +41,7 @@ Released versions are signed with the key that has this fingerprint:
 
     9a6663492cda46c9a8eb9dd9fe7cddbf3787fdcf7028d3428255da3639b25327
 
-If yours shows another, it isn't from us. **There is no released version yet.** Test versions ("Navnefinder test") are signed with
+If yours shows another, it isn't from us. Test versions ("Navnefinder test") are signed with
 another key and aren't for anyone but those who test.
 
 ## How it is made the same every time
@@ -59,7 +59,7 @@ changed in it before committing.
 ## When a version is released
 
 1. All tests pass, and `versionCode` and `versionName` are raised.
-2. The commit gets a signed tag, `v1.0`.
+2. The commit gets a tag, such as `v1.0`.
 3. The app is built from that tag and signed with the release key by `android/release.sh`, and checked with `android/verify.sh`, on
    another computer as well.
 4. The file and its SHA-256 go to the releases on GitHub.

@@ -4,7 +4,7 @@ Where we are going, not a promise, and without dates. What is being worked on is
 Say there what matters to you: that changes the order.
 
 **Now**
-- Version 1.0 of the Android app, here on GitHub and on F-Droid
+- The Android app on F-Droid
 - Listening to the first users, and correcting what confuses them
 
 **Next**
