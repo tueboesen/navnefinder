@@ -13,7 +13,7 @@ def pages(r):
     r.fulfill(status=200,body=f.read_bytes(),headers={'Content-Type':{'.js':'text/javascript','.svg':'image/svg+xml'}.get(f.suffix) or mimetypes.guess_type(f.name)[0] or 'text/plain; charset=utf-8','Content-Security-Policy':CSP})
 def app(b,start=S,**k):
     c=b.new_context(viewport={'width':375,'height':667},device_scale_factor=2,locale='da-DK',**k);c.set_default_timeout(6000);c.route(HOME+'**',pages)
-    c.add_init_script("globalThis.asked=[];globalThis.NavnefinderAndroid={server:()=>%s,share:(a,b)=>asked.push(['share',a,b]),copy:(a)=>asked.push(['copy',a]),save:(a,b)=>asked.push(['save',a,b])}"%json.dumps(start));return page(c)
+    c.add_init_script("globalThis.asked=[];globalThis.NavnefinderAndroid={server:()=>%s,share:(a,b)=>asked.push(['share',a,b]),copy:(a)=>asked.push(['copy',a]),save:(a,b)=>asked.push(['save',a,b]),bars:(a,b)=>{globalThis.bars=[a,b]},buzz:(a)=>{globalThis.felt=(globalThis.felt??[]).concat(a)}}"%json.dumps(start));return page(c)
 toast=lambda g:g.inner_text('#toast');me=lambda g:api(g,'me');back=lambda g:g.evaluate('navnefinderBack()');cookies=[]
 with sync_playwright() as p:
     b=p.chromium.launch(channel=os.environ.get('CHANNEL','chrome'),args=['--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'])
@@ -24,7 +24,7 @@ with sync_playwright() as p:
     check(all(not c for _,c,_ in cookies) and [x for u,_,x in cookies if u.endswith('/api/sync')][-1] and not a.context.cookies(),'logged in by token, no cookie')
     check(not a.evaluate("navigator.serviceWorker.getRegistrations().then(r=>r.length)"),'no service worker')
     a.click('.card button[aria-label^="Om"]');a.wait_for_selector('.about');back(a);until(lambda:not a.locator('dialog').count(),'back closes what is open',a)
-    a.keyboard.press('ArrowRight');a.wait_for_timeout(200);sync(a);a.reload();a.wait_for_selector('.card');check(len(a.evaluate("import('/store.js').then(s=>JSON.parse(s.backup()).members[0].answers)"))==1,'kept after starting again')
+    a.keyboard.press('ArrowRight');a.wait_for_timeout(200);check(a.evaluate('globalThis.felt')==[False] and a.evaluate('globalThis.bars').__len__()==2 and a.evaluate('globalThis.bars')[0]!=a.evaluate('globalThis.bars')[1],'the phone is asked for a small tap, and to colour its bars');sync(a);a.reload();a.wait_for_selector('.card');check(len(a.evaluate("import('/store.js').then(s=>JSON.parse(s.backup()).members[0].answers)"))==1,'kept after starting again')
     a.click('nav >> text=Indstillinger');a.wait_for_selector('.people-list');check(S[7:] not in a.inner_text('#main'),'nor in the settings');a.click('.server summary');check(S[7:] in a.inner_text('#main') and 'forlad gruppen først' in a.inner_text('#main') and not a.locator('text=Brug en anden server').count(),'the server stays while there is a group')
     hrefs=a.evaluate("[...document.querySelectorAll('a')].map(x=>x.href)");check(S+'/source' in hrefs and not [x for x in hrefs if x.startswith(HOME)],'links go to the server, not into the app');check(not a.locator('text=Læg appen').count(),'nothing about installing')
     a.click('text=Gem gruppen i en fil');kind,name,text=a.evaluate('asked.pop()');check(kind=='save' and name.startswith('navnefinder-') and json.loads(text)['app']=='navnefinder','Android saves the file')

@@ -112,6 +112,8 @@ from this source: [docs/verify.md](verify.md). If you release a version of your 
 | `web/app.js` | draws the pages and has all texts, in Danish and English |
 | `web/logic.js` | filters, which name comes next, matches and lists. Only plain functions, which know nothing of the page |
 | `web/store.js` | keeps everything on the phone and synchronises |
+| `web/look.js` | the chosen design, and light or dark |
+| `web/style.css` | the designs. Each is a few colours, a font and how round the corners are, at the top of the file |
 | `web/crypto.js` | encrypts |
 | `web/place.js` | what differs between the browser and the Android app |
 | `web/sw.js` | keeps the app itself on the phone, so it opens without a connection |

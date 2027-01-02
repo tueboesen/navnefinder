@@ -64,6 +64,8 @@ export async function copy(text) {
   if (inApp) { app.copy(text); return true; }
   try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
 }
+/** A small tap to feel; a stronger one for a match. Only in the app, and only if the phone's own settings allow it. */
+export const buzz = (strong) => { if (inApp) app.buzz(strong); };
 /** Lets the user save a text as a file. */
 export function save(name, text, a) {
   if (inApp) { app.save(name, text); return; }

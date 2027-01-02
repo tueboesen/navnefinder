@@ -14,7 +14,9 @@ const TEXT = {
     back: 'Tilbage', join: 'Deltag',
     swipe: 'Navne', search: 'Søg', lists: 'Status', filters: 'Regler', settings: 'Indstillinger',
     no: 'Nej', maybe: 'Måske', yes: 'Ja', undo: 'Fortryd', left: 'Navne tilbage: {n}',
-    unisex: 'Unisex', latest: '{n} børn i {year}', latest_low: 'under 3 børn i {year}', total: '{n} siden {year}', never: 'under 3 børn om året siden {year}', match: 'I er enige om {name}!', loading: 'Henter navne …',
+    unisex: 'Unisex', latest: '{n} børn i {year}', latest_low: 'under 3 børn i {year}', total: '{n} siden {year}', never: 'under 3 børn om året siden {year}', match: 'I er enige om {name}!', agree: 'I er enige!', agree_on: 'Videre', agree_all: 'Se alle, I er enige om',
+    look: 'Udseende', look_tape: 'Navnebånd', look_clean: 'Enkelt', look_soft: 'Blødt', light: 'Lyst eller mørkt', light_auto: 'Automatisk', light_light: 'Lyst', light_dark: 'Mørkt', look_hint: 'Gælder kun på denne enhed.',
+    surname: 'Efternavn på kortene', surname_hint: 'Se, hvordan navnene passer til jeres efternavn. Det bliver ikke sendt nogen steder.', buzz: 'Vibrer, når jeg svarer', loading: 'Henter navne …',
     empty: 'Ikke flere navne', empty_text: 'Løsn filtrene for at se flere navne, eller se under Status, hvad I er nået frem til.', empty_other: 'Du har svaret på alle de navne, filtrene viser. {name} kan løsne filtrene, hvis I vil se flere. Under Status kan du se, hvad I er nået frem til.',
     edit_filters: 'Ret regler', invite_hint: 'Du er alene i gruppen. Invitér din partner, så I kan få fælles navne.',
     matches: 'Alle siger ja', matches_none: 'Når alle i gruppen siger ja til et navn, står det her.',
@@ -62,7 +64,7 @@ const TEXT = {
     std_short: 'Kun korte navne', std_short_hint: 'Højst 5 bogstaver', std_nordic: 'Kun nordiske navne', std_nordic_hint: 'Navne med kendt nordisk oprindelse', std_double: 'Skjul dobbeltnavne', std_double_hint: 'Fx Anne-Marie',
     std_accents: 'Skjul særlige bogstaver', std_accents_hint: 'Fx é, ü og ç', std_unisex: 'Skjul unisexnavne', std_unisex_hint: 'Godkendt til både drenge og piger',
     g_babies: 'Antal børn', g_rank: 'Placering', g_babies_chart: 'Børn, der har fået navnet {name}, {first}-{latest}', g_rank_chart: 'Placering for navnet {name}, {first}-{latest}', g_babies_hint: 'Danmarks Statistik oplyser kun tal på 3 eller flere om året.', g_rank_hint: 'Nr. 1 er årets mest brugte navn. Drenge og piger tælles hver for sig. År med under 3 børn ligger nederst med prikker, for der kendes placeringen ikke.',
-    filters_alone: 'Filtrene bestemmer, hvilke navne der dukker op. De gælder også for dem, du inviterer, og kun du kan ændre dem. Du kan gøre det når som helst uden at miste svar.', filters_boss: 'Filtrene gælder for alle i gruppen, og kun du kan ændre dem. Du kan gøre det når som helst, uden at nogen mister svar.', filters_other: '{name} bestemmer filtrene, og de gælder for alle i gruppen. Rækkefølgen længere nede vælger du selv.', filters_start: 'Vælg, hvilke navne I vil se, eller gå bare videre uden filtre. De gælder også for dem, du inviterer. Du kan altid ændre dem her under Regler uden at miste svar.',
+    filters_alone: 'Filtrene bestemmer, hvilke navne der dukker op. De gælder også for dem, du inviterer, og kun du kan ændre dem. Du kan gøre det når som helst uden at miste svar.', filters_boss: 'Filtrene gælder for alle i gruppen, og kun du kan ændre dem. Du kan gøre det når som helst, uden at nogen mister svar.', filters_other: '{name} bestemmer filtrene, og de gælder for alle i gruppen. Rækkefølgen længere nede vælger du selv.', filters_start: 'Vælg, hvilke navne I vil se, eller gå bare videre. »Kun navne i brug nu« er slået til, fordi de fleste godkendte navne er meget sjældne. Filtrene gælder også for dem, du inviterer. Du kan altid ændre dem her under Regler uden at miste svar.',
     split: 'Rækkefølgen gælder kun for dig. I får først hver jeres del af navnene, så I ikke bruger tid på de samme. Undervejs får du også de navne, de andre kan lide, så I kan blive enige.', held: ' · {n} svar venter på forbindelse',
     gone: 'Ikke længere godkendt', gone_hint: 'Navnet er taget af listen over godkendte navne. Jeres svar er gemt og tæller igen, hvis det kommer tilbage.', text_waits: 'Teksten hentes, når der er forbindelse.', news: 'Navnelisten er opdateret. Nye navne: {added}. Udgået: {removed}. Jeres svar er gemt.',
     sync: 'Synkronisering', last_sync: 'Sidst synkroniseret', never_sync: 'aldrig', since_sync: 'Navne besvaret siden da', other_unsent: 'Filtre eller valg venter også på at blive sendt.',
@@ -105,7 +107,9 @@ const TEXT = {
     back: 'Back', join: 'Join',
     swipe: 'Names', search: 'Search', lists: 'Progress', filters: 'Rules', settings: 'Settings',
     no: 'No', maybe: 'Maybe', yes: 'Yes', undo: 'Undo', left: 'Names left: {n}',
-    unisex: 'Unisex', latest: '{n} babies in {year}', latest_low: 'under 3 babies in {year}', total: '{n} since {year}', never: 'under 3 babies a year since {year}', match: 'You agree on {name}!', loading: 'Loading names …',
+    unisex: 'Unisex', latest: '{n} babies in {year}', latest_low: 'under 3 babies in {year}', total: '{n} since {year}', never: 'under 3 babies a year since {year}', match: 'You agree on {name}!', agree: 'You agree!', agree_on: 'Go on', agree_all: 'See all you agree on',
+    look: 'Look', look_tape: 'Name tape', look_clean: 'Clean', look_soft: 'Soft', light: 'Light or dark', light_auto: 'Automatic', light_light: 'Light', light_dark: 'Dark', look_hint: 'Applies only on this device.',
+    surname: 'Surname on the cards', surname_hint: 'See how the names go with your surname. It isn’t sent anywhere.', buzz: 'Vibrate when I answer', loading: 'Loading names …',
     empty: 'No more names', empty_text: 'Loosen the filters to see more names, or see under Progress what you have so far.', empty_other: 'You have answered all the names the filters show. {name} can loosen the filters if you want to see more. Under Progress you can see what you have so far.',
     edit_filters: 'Edit rules', invite_hint: 'You are alone in the group. Invite your partner to find names you share.',
     matches: 'Everyone says yes', matches_none: 'When everyone in the group says yes to a name, it appears here.',
@@ -153,7 +157,7 @@ const TEXT = {
     std_short: 'Only short names', std_short_hint: 'At most 5 letters', std_nordic: 'Only Nordic names', std_nordic_hint: 'Names with a known Nordic origin', std_double: 'Hide double names', std_double_hint: 'E.g. Anne-Marie',
     std_accents: 'Hide special letters', std_accents_hint: 'E.g. é, ü and ç', std_unisex: 'Hide unisex names', std_unisex_hint: 'Approved for both boys and girls',
     g_babies: 'Number of babies', g_rank: 'Rank', g_babies_chart: 'Babies named {name}, {first}-{latest}', g_rank_chart: 'Rank of the name {name}, {first}-{latest}', g_babies_hint: 'Statistics Denmark only publishes numbers of 3 or more a year.', g_rank_hint: 'No. 1 is the most used name of the year. Boys and girls are counted separately. Years with under 3 babies are at the bottom with dots, as the rank isn’t known.',
-    filters_alone: 'The filters decide which names come up. They also apply to those you invite, and only you can change them. You can do that at any time without losing answers.', filters_boss: 'The filters apply to everyone in the group, and only you can change them. You can do that at any time without anyone losing answers.', filters_other: '{name} decides on the filters, and they apply to everyone in the group. The order further down is your own choice.', filters_start: 'Choose which names you want to see, or just go on without filters. They also apply to those you invite. You can always change them here under Rules without losing answers.',
+    filters_alone: 'The filters decide which names come up. They also apply to those you invite, and only you can change them. You can do that at any time without losing answers.', filters_boss: 'The filters apply to everyone in the group, and only you can change them. You can do that at any time without anyone losing answers.', filters_other: '{name} decides on the filters, and they apply to everyone in the group. The order further down is your own choice.', filters_start: 'Choose which names you want to see, or just go on. “Only names in use now” is on, because most approved names are very rare. The filters also apply to those you invite. You can always change them here under Rules without losing answers.',
     split: 'The order only applies to you. Each of you first gets your own part of the names, so you don’t spend time on the same ones. Along the way you also get the names the others like, so that you can agree.', held: ' · {n} answers waiting for a connection',
     gone: 'No longer approved', gone_hint: 'The name was taken off the list of approved names. Your answers are kept and count again if it returns.', text_waits: 'The text is fetched when there is a connection.', news: 'The list of names was updated. New names: {added}. Removed: {removed}. Your answers are kept.',
     sync: 'Synchronisation', last_sync: 'Last synchronised', never_sync: 'never', since_sync: 'Names answered since then', other_unsent: 'Filters or choices are waiting to be sent too.',
@@ -220,10 +224,22 @@ function h(tag, props = {}, ...children) {
   return el;
 }
 
+// Drawn on 24 x 24
+const ICONS = {
+  swipe: 'M5 8.5 16.5 5.4l2.9 10.7L7.9 19.2zM9.3 12l6-1.6M10.2 15l3.6-1',
+  search: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.3 15.3 20 20',
+  lists: 'M12 19.5S4.5 15 4.5 9.6A4 4 0 0 1 12 7.7a4 4 0 0 1 7.5 1.9C19.5 15 12 19.5 12 19.5z', filters: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.8v4.4M9 14.8v4.4',
+  settings: 'M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM12 18.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM12 5.5V3M12 21v-2.5M5.5 12H3M21 12h-2.5M7.4 7.4 5.6 5.6M18.4 18.4l-1.8-1.8M7.4 16.6l-1.8 1.8M18.4 5.6l-1.8 1.8',
+  no: 'M6 6l12 12M18 6 6 18', yes: 'M12 19.5S4.5 15 4.5 9.6A4 4 0 0 1 12 7.7a4 4 0 0 1 7.5 1.9C19.5 15 12 19.5 12 19.5z', maybe: 'M8.5 9a3.5 3.5 0 1 1 5.2 3c-1.2.7-1.7 1.3-1.7 2.7M12 18.4v.1',
+  undo: 'M8.5 5 4.5 9l4 4M5 9h9a5 5 0 0 1 0 10h-3',
+};
+const icon = (name) => svg('svg', { viewBox: '0 0 24 24', class: `icon i-${name}`, 'aria-hidden': 'true' }, svg('path', { d: ICONS[name] }));
+
 function show(...children) {
   main.className = '';
   main.replaceChildren(...children.flat(2).filter(Boolean));
   main.scrollTop = 0;
+  requestAnimationFrame(globalThis.look.paint);
 }
 
 let toastTimer;
@@ -283,7 +299,7 @@ const invitation = () => new URLSearchParams(location.hash.slice(1)).get('invite
 const onApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 const installed = () => place.inApp || matchMedia('(display-mode: standalone)').matches || Boolean(navigator.standalone);
 const privacyLink = () => place.server() && h('p', { className: 'small' }, h('a', { href: `${place.server()}/privacy#${lang}` }, t('privacy_link')));
-const logo = () => h('div', { className: 'tape logo' }, t('app'));
+const logo = () => h('div', { className: 'logo' }, t('app'));
 
 let starting = false; // a new group is shown the rules, then the settings with the invitations, then the names
 function entered(state, fresh = false) {
@@ -354,7 +370,7 @@ function startGroup(given) {
   show(
     logo(),
     h('form', { onsubmit: run(async () => {
-      try { await entered(await api('create', { nickname: nickname.value, gender, reveal, start: code.value() }), true); } catch (e) { code.failed(e); throw e; }
+      try { await entered(await api('create', { nickname: nickname.value, gender, reveal, start: code.value(), filters: me?.lost ? undefined : { standard: ['current'], own: [] } }), true); } catch (e) { code.failed(e); throw e; }
     }) },
       h('fieldset', {}, h('legend', {}, t('gender')),
         segmented(genders(), null, (g) => { gender = g; start.disabled = false; })),
@@ -480,6 +496,7 @@ async function swipePage() {
   const mine = ++view;
   if (!queue.length) {
     show(h('p', { className: 'soft' }, t('loading')));
+    main.className = 'swipe';
     try { while (!queue.length && await fillChanged()); } catch (e) {
       if (mine !== view || !me) return;
       failed(e);
@@ -506,6 +523,15 @@ function factsOf(card) {
   ] : [t('never', { year: first })])].filter(Boolean).join(' · ');
 }
 
+/** The babies of all the years, as a small curve without numbers. */
+function trend(series) {
+  const top = Math.max(...series);
+  const line = `M${series.map((v, i) => `${(i / (series.length - 1) * 260).toFixed(1)} ${(51 - v / top * 46).toFixed(1)}`).join('L')}`;
+  return h('div', { className: 'since', ariaHidden: 'true' },
+    svg('svg', { viewBox: '0 0 260 54', class: 'trend', preserveAspectRatio: 'none' }, svg('path', { class: 'area', d: `${line}L260 54L0 54z` }), svg('path', { class: 'line', d: line, 'vector-effect': 'non-scaling-stroke' })),
+    h('div', { className: 'ends small' }, h('span', {}, me.years[0]), h('span', {}, me.years[1])));
+}
+
 function drawCard() {
   const card = queue[0];
   if (!card) {
@@ -516,23 +542,25 @@ function drawCard() {
   }
   const facts = factsOf(card);
   const verdict = h('div', { className: 'verdict', ariaHidden: 'true' });
-  const el = h('div', { className: 'tape card' }, verdict,
-    h('div', { className: 'name', lang: 'da' }, card.name),
+  const surname = kept.get('surname');
+  const el = h('div', { className: 'card' }, verdict,
+    h('div', { className: 'name', lang: 'da' }, card.name), surname && h('div', { className: 'surname' }, surname),
+    card.origins.length > 0 && h('div', { className: 'from' }, card.origins.slice(0, 3).map((o) => h('span', {}, t(`o_${o}`)))),
     h('div', { className: 'fact small' }, facts),
     card.answers?.length ? h('div', { className: 'fact small' }, answersText(card.answers, me.members)) : null,
-    infoButton(card.name));
-  const button = (vote, glyph) => h('button', { className: vote, onclick: () => answer(vote, el) },
-    h('span', { className: 'glyph', ariaHidden: 'true' }, glyph), t(vote));
+    infoButton(card.name), card.total >= 50 && trend(card.series));
+  const button = (vote) => h('button', { className: vote, onclick: () => answer(vote, el) },
+    h('span', { className: 'glyph', ariaHidden: 'true' }, icon(vote)), t(vote));
   const waits = h('span', {}, waitingText());
   const mine = view;
   redraw = () => { if (mine === view) waits.replaceChildren(waitingText()); };
   show(
     h('div', { className: 'top' },
       h('span', { className: 'soft small' }, remaining === null ? '' : t('left', { n: num(remaining) }), waits),
-      h('button', { className: 'link', onclick: run(undo), hidden: !past.length }, t('undo'))),
-    h('div', { className: 'stage' }, el),
+      h('button', { className: 'link', onclick: run(undo), hidden: !past.length }, icon('undo'), t('undo'))),
+    h('div', { className: 'stage' }, queue.length > 1 && h('div', { className: 'under' }), el),
     me.members.length === 1 && h('button', { className: 'link small', onclick: () => open('settings') }, t('invite_hint')),
-    h('div', { className: 'votes' }, button('no', '✕'), button('maybe', '?'), button('yes', '♥')),
+    h('div', { className: 'votes' }, button('no'), button('maybe'), button('yes')),
   );
   main.className = 'swipe';
   fit(el);
@@ -545,11 +573,11 @@ function waitingText() {
   return waiting > 1 && (error || lost) ? h('button', { type: 'button', className: 'held', onclick: () => open('settings', 'sync') }, t('held', { n: num(waiting) })) : '';
 }
 
-/** Shrinks a long name until it fits on the tape. */
+/** Shrinks a long name until it fits on the card. */
 function fit(el) {
-  const name = el.querySelector('.name');
+  const lines = [...el.querySelectorAll('.name, .surname')];
   let size = 3.4;
-  while (name.scrollWidth > name.clientWidth && size > 1) el.style.setProperty('--size', `${size -= 0.2}rem`);
+  while (lines.some((x) => x.scrollWidth > x.clientWidth) && size > 1) el.style.setProperty('--size', `${size -= 0.2}rem`);
 }
 
 function drag(el, verdict) {
@@ -594,8 +622,9 @@ function answer(vote, el) {
   queue.shift();
   if (remaining) remaining--;
   pending.add(card.name);
+  buzz();
   const sent = api('vote', { name: card.name, vote }).then((data) => {
-    if (data.match) toast(t('match', { name: card.name }), 4000);
+    if (data.match) agree(card.name);
   }).catch(failed).finally(() => pending.delete(card.name));
   past = [...past, { card, sent }].slice(-UNDO);
   if (queue.length < 5) fill().catch(() => { /* asked again when the queue is empty */ });
@@ -604,6 +633,27 @@ function answer(vote, el) {
   el.classList.add('fly');
   const mine = view;
   setTimeout(() => { if (mine === view) swipePage(); }, 170);
+}
+
+const buzz = (strong = false) => { if (kept.get('buzz') !== 'off') place.buzz(strong); };
+
+/** The moment this is all about: everybody has said yes, and this was the last one. */
+function agree(name) {
+  if (document.querySelector('dialog[open]')) { toast(t('match', { name }), 4000); return; }
+  const hearts = Array.from({ length: 11 }, (_, i) => {
+    const heart = icon('yes');
+    const turn = i / 10 * 2 * Math.PI;
+    heart.style.setProperty('--x', `${Math.cos(turn) * 110}px`);
+    heart.style.setProperty('--y', `${Math.sin(turn) * 62}px`);
+    return heart;
+  });
+  const dialog = h('dialog', { className: 'agree', ariaLabel: t('match', { name }), onclose: () => dialog.remove(), onclick: (e) => { if (e.target === dialog) dialog.close(); } },
+    h('div', {}, h('div', { className: 'hearts' }, hearts), h('p', {}, t('agree')), h('p', { className: 'name', lang: 'da' }, [name, kept.get('surname')].filter(Boolean).join(' ')),
+      h('button', { type: 'button', className: 'btn main', onclick: () => dialog.close() }, t('agree_on')),
+      tab !== 'lists' && h('button', { type: 'button', className: 'btn', onclick: () => { dialog.close(); open('lists'); } }, t('agree_all'))));
+  document.body.append(dialog);
+  dialog.showModal();
+  buzz(true);
 }
 
 async function undo() {
@@ -641,24 +691,24 @@ function searchPage() {
 
   const row = (card) => {
     const who = h('span', { className: 'soft small' });
-    const buttons = [['no', '✕'], ['maybe', '?'], ['yes', '♥']].map(([vote, glyph]) => h('button', {
+    const buttons = ['no', 'maybe', 'yes'].map((vote) => h('button', {
       type: 'button', className: vote, ariaLabel: `${card.name}: ${t(vote)}`, onclick: run(async () => {
         const chosen = card.mine === vote ? null : vote; // the same button again withdraws the answer
         const { match } = await api('vote', { name: card.name, vote: chosen });
         queue = queue.filter((c) => c.name !== card.name);
         past = past.filter((p) => p.card.name !== card.name);
-        if (match) toast(t('match', { name: card.name }), 4000);
+        if (match) agree(card.name);
         card.mine = chosen;
         // what the others said may show now
         const fresh = (await api('search', { text: card.name })).names.find((c) => c.name === card.name);
         if (fresh) card.answers = fresh.answers;
         draw();
       }),
-    }, glyph));
+    }, icon(vote)));
     const draw = () => {
       buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.className === card.mine)));
       const others = card.answers.filter((a) => a.id !== me.id);
-      who.textContent = [factsOf(card), others.length ? answersText(others, me.members) : ''].filter(Boolean).join(' · ');
+      who.textContent = [card.latest ? t('latest', { n: num(card.latest), year: me.years[1] }) : card.total ? t('total', { n: num(card.total), year: me.years[0] }) : t('never', { year: me.years[0] }), others.length ? answersText(others, me.members) : ''].filter(Boolean).join(' · ');
     };
     draw();
     return h('li', {}, h('button', { type: 'button', className: 'n', onclick: run(() => infoDialog(card.name)) }, h('span', { lang: 'da' }, card.name), who),
@@ -744,9 +794,9 @@ async function listsPage() {
       cards.length ? list : h('p', { className: 'soft' }, none), more];
   };
   const alone = data.members.length === 1;
-  show(progressPart(progress), section('matches', data.matches, t('matches_none'), 'match'),
+  show(section('matches', data.matches, t('matches_none'), 'match'),
     data.others.length ? section('others', data.others, '') : data.waiting && me.reveal === 'after' ? h('p', { className: 'soft small' }, t('waiting', { n: num(data.waiting) })) : null,
-    data.possible.length ? section('possible', data.possible, '') : null,
+    data.possible.length ? section('possible', data.possible, '') : null, progressPart(progress),
     section(alone || me.reveal === 'never' ? 'my_yes' : 'wait_yes', data.yes, t('none')),
     section(alone || me.reveal === 'never' ? 'my_maybe' : 'wait_maybe', data.maybe, t('none')),
     section('out', data.no, t('none')), alone ? null : h('p', { className: 'soft small' }, t('out_hint')), data.gone.length ? [section('gone', data.gone, ''), h('p', { className: 'soft small' }, t('gone_hint'))] : null);
@@ -1571,7 +1621,7 @@ async function settingsPage(at) {
       h('p', { className: 'soft small' }, t('reveal_all'))]
       : [h('h2', {}, t('reveal')), h('p', {}, t(`reveal_${me.reveal}`), h('br'), h('span', { className: 'soft small' }, t(`reveal_${me.reveal}_hint`))),
         h('p', { className: 'soft small' }, t('reveal_other', { name: me.members.find((m) => m.id === me.owner)?.nickname }))],
-    syncPart(), backupPart(), h('h2', {}, t('language')), languages(),
+    syncPart(), backupPart(), lookPart(), h('h2', {}, t('language')), languages(),
     h('h2', {}, t('privacy')), me.code && h('p', { className: 'soft small' }, `${t('group_id')}: ${me.code} (`,
       h('button', { type: 'button', className: 'link inline', onclick: () => dialogue(t('group_id'), (done) => [h('p', {}, t('group_id_hint')), closing(done, 'close')]) }, t('what_is_this')), ')'), h('p', { className: 'soft small' }, t('unused')), privacyLink(),
     h('h2', {}, t('app')),
@@ -1592,6 +1642,7 @@ async function settingsPage(at) {
         if (!await dialogue(t('leave'), (done) => [h('p', {}, what), saveButton(), h('button', { type: 'button', className: 'btn danger', onclick: () => done(true) }, t('leave')), closing(done, 'cancel')])) return;
         await api('leave', { owner: heir?.id });
         me = null;
+        kept.set('surname', '');
         welcome();
       }),
     }, t('leave')),
@@ -1788,6 +1839,15 @@ function syncPart() {
 const saveButton = () => h('button', { type: 'button', className: 'btn', onclick: () => place.save(`navnefinder-${new Date().toISOString().slice(0, 10)}.json`, store.backup(), h('a')) }, t('save_group'));
 const backupPart = () => [h('h2', {}, t('saving')), h('p', { className: 'soft small' }, t('saving_hint')), saveButton()];
 
+/** What is only about this phone: the design, and what is on the cards. */
+function lookPart() {
+  const choice = (key) => segmented(globalThis.look.CHOICES[key].map((x) => [x, t(`${key}_${x}`)]), globalThis.look.get(key), (x) => globalThis.look.set(key, x));
+  return [h('h2', {}, t('look')), choice('look'), h('p', { className: 'legend' }, t('light')), choice('light'), h('p', { className: 'soft small' }, t('look_hint')),
+    h('label', {}, t('surname'), h('input', { type: 'text', maxLength: 40, autocomplete: 'family-name', value: kept.get('surname') ?? '', oninput: (e) => kept.set('surname', e.target.value.trim()) }),
+      h('span', { className: 'soft small' }, t('surname_hint'))),
+    place.inApp && h('label', { className: 'check' }, h('input', { type: 'checkbox', className: 'switch', role: 'switch', checked: kept.get('buzz') !== 'off', onchange: (e) => { kept.set('buzz', e.target.checked ? 'on' : 'off'); buzz(); } }), t('buzz'))];
+}
+
 // ---------- what comes from the others ----------
 
 // The browser's own offer to install the app, where there is one.
@@ -1856,7 +1916,7 @@ function open(name, at) {
   nav.hidden = false;
   document.documentElement.lang = lang; document.title = t('app');
   nav.replaceChildren(...Object.keys(PAGES).map((key) => {
-    const button = h('button', { onclick: () => open(key) }, t(key));
+    const button = h('button', { onclick: () => open(key) }, icon(key), t(key));
     if (key === name) button.setAttribute('aria-current', 'page');
     return button;
   }));

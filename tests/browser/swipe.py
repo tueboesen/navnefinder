@@ -42,9 +42,9 @@ with sync_playwright() as p:
         if not z.locator('.card').count():break
         n=name(z)
         z.keyboard.press('ArrowRight') if n==yes else z.keyboard.press('ArrowUp')
-        if n==yes: z.wait_for_selector('#toast.show');matched=z.inner_text('#toast');z.screenshot(path='7.png')
+        if n==yes: z.wait_for_selector('.agree');matched=z.inner_text('.agree');z.wait_for_timeout(500);z.screenshot(path='7.png');z.keyboard.press('ArrowLeft');z.click('text=Go on')
         seen.append(n);wait(z,"n=>{if(document.querySelector('.fly'))return false;const e=document.querySelector('.card .name');return e?e.textContent!==n:!!document.querySelector('h1')}",arg=n)
-    check(matched and yes in matched,f'match toast: {matched}')
+    check(matched and yes in matched,f'the moment you agree: {matched!r}')
     print('B saw',len(seen),'unique',len(set(seen)))
     check(len(seen)==len(set(seen)),'no repeats')
     print('rejected shown to B (at most the card already loaded):',no in seen)

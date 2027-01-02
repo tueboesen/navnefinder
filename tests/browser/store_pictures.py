@@ -6,8 +6,8 @@ from common import *
 from playwright.sync_api import sync_playwright
 from PIL import Image
 names=read(server.Names(P/'data'));DAYS=24
-SAY={'da':dict(start='Start en gruppe',next='Næste (',begin='Begynd at vælge navne',skip='Spring over',status='Status',rules='Regler',names='Navne',search='Søg',yes='Alle siger ja',popular='Populære',own='Enkle filtre'),
-     'en':dict(start='Start a group',next='Next (',begin='Start choosing names',skip='Skip',status='Progress',rules='Rules',names='Names',search='Search',yes='Everyone says yes',popular='Popular',own='Simple filters')}
+SAY={'da':dict(start='Start en gruppe',next='Næste (',begin='Begynd at vælge navne',skip='Spring over',status='Status',rules='Regler',names='Navne',search='Søg',yes='Alle siger ja',far='Hvor langt er I?',popular='Populære',own='Enkle filtre'),
+     'en':dict(start='Start a group',next='Next (',begin='Start choosing names',skip='Skip',status='Progress',rules='Rules',names='Names',search='Search',yes='Everyone says yes',far='How far',popular='Popular',own='Simple filters')}
 BOYS='Viggo Aksel Otto Storm Elias Johan Asger Karl Bertil Ebbe Konrad Albert Anton Theo'.split();GIRLS='Freja Alma Signe Asta Karla Liv Ellen Agnes Vigga Ingrid Astrid Esther Ronja Solveig'.split()
 NEXT={'M':'Magnus Lauge Vilfred Birk Sigurd Felix Mikkel Gustav Holger Alfred Arthur Frederik August Hugo Christian Oskar Marius Silas Sander Erik'.split(),
       'F':'Clara Ida Emma Sofia Josefine Laura Mathilde Nora Olivia Frida Marie Johanne Luna Ella Maja Anna Caroline Victoria Cecilie Emilie'.split()}
@@ -18,7 +18,7 @@ def begin(g,url,name,say,which):
 
 def answers(ids,sex,liked):
     """Three and a half weeks: each reads a part of the names, and then what the other liked."""
-    r=random.Random(11);pool=[n.name for n in names.list if sum(n.series.get(sex,[]))>3 and n.name not in liked and n.name not in NEXT[sex] and not re.search(r'[\s-]',n.name)];r.shuffle(pool)
+    r=random.Random(11);pool=[n.name for n in names.list if n.series.get(sex,[0])[-1]>=3 and n.name not in liked and n.name not in NEXT[sex] and not re.search(r'[\s-]',n.name)];r.shuffle(pool)
     pool=pool[:int(len(pool)*.52)];both=liked[:11];one=liked[11:];now=int(time.time())
     weight=[0 if d in (5,12,13,20) else r.uniform(.5,1.6)*(1.3 if d>16 else 1) for d in range(DAYS)];rows=[];at=0
     for d in range(DAYS):
@@ -57,7 +57,7 @@ def about(g,say,name,tab):
     g.locator('.about button').nth(tab).click();x=shot(g);g.keyboard.press('Escape');return x
 def status(g,say,lists=False):
     g.click(f'nav >> text={say["status"]}');g.wait_for_timeout(500)
-    if lists: g.locator('h2',has_text=say['yes']).evaluate('e=>e.scrollIntoView()')
+    g.locator('h2',has_text=say['yes' if lists else 'far']).evaluate('e=>e.scrollIntoView()')
     return shot(g)
 
 with sync_playwright() as p:

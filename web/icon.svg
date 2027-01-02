@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
 <rect width="512" height="512" fill="#1d4257"/>
-<g transform="rotate(-8 256 256)">
-<rect x="76" y="166" width="360" height="180" rx="6" fill="#fff"/>
-<path d="M98 180v152M414 180v152" stroke="#b3232f" stroke-width="7" stroke-dasharray="16 11" fill="none"/>
-<text x="256" y="304" text-anchor="middle" font-family="Georgia,'Noto Serif',serif" font-weight="700" font-size="140" fill="#b3232f">Fn</text>
+<path transform="rotate(7 256 256)" d="M124,136h264a18,18 0,0 1,18 18v204a18,18 0,0 1,-18 18h-264a18,18 0,0 1,-18 -18v-204a18,18 0,0 1,18 -18z" fill="#8fb4c6"/>
+<g transform="rotate(-7 256 256)">
+<path d="M124,136h264a18,18 0,0 1,18 18v204a18,18 0,0 1,-18 18h-264a18,18 0,0 1,-18 -18v-204a18,18 0,0 1,18 -18z" fill="#fff"/>
+<path d="M173.8 335V323.3H183.1Q187.7 323.3 191.1 320.8Q194.4 318.4 194.4 308.9V202.2Q194.4 193.4 190.9 191.1Q187.5 188.7 183.1 188.7H173.8V177H222.9L301 287.4V202.2Q301 193.4 297.6 191.1Q294.2 188.7 289.7 188.7H280.5V177H338.2V188.7H328.9Q324.3 188.7 320.9 191.2Q317.6 193.6 317.6 203.1V335H297.3L211 213.1V308.9Q211 318.4 214.3 320.8Q217.6 323.3 222.3 323.3H231.5V335Z" fill="#b3232f"/>
 </g>
 </svg>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="background">#dfe9ee</color>
+    <color name="background">#1d4257</color>
     <color name="icon_background">#1d4257</color>
-    <bool name="light">true</bool>
+    <bool name="light">false</bool>
 </resources>

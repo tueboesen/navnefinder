@@ -4,6 +4,7 @@ The basics are in the [README](../README.md): start a group, set the filters, in
 
 ## Answering names
 
+- **The card** shows where a name comes from, and how popular it has been since 1985. Swipe it, tap a button, or use the arrow keys.
 - **No** removes the name for the whole group. When **everyone** says yes, it's a match.
 - **Undo** takes back up to your last five answers, one at a time. You can also change any answer later, under **Search** or **Progress**.
 - **The i on a name** tells where it comes from, with the god or biblical figure it is known from, famous people with the name, how many babies
@@ -16,7 +17,8 @@ They are under **Rules**, count for the whole group, and are set by the one in c
 You always see how many names are left.
 
 - **Ready-made:** hide rare names (at most 3 babies in total since 1985), only names in use now, hide the most popular, only short names, only
-  Nordic names, and hide double names, special letters or unisex names.
+  Nordic names, and hide double names, special letters or unisex names. A new group starts with only the names in use now, as most approved
+  names are very rare.
 - **Simple filters** are your own conditions: number of babies (in total, every year or some year of a period), length, starts with, ends
   with, contains, origin, unisex, accents and double names. All of them must fit, or at least one.
 - **Composite filters** put other filters together with and, or, not, "exactly one of" and parentheses, such as
@@ -37,8 +39,8 @@ You each get your own part of the names first, so you don't spend time on the sa
 
 ## Progress
 
-Shows what you agree on, what is ruled out and what waits for somebody, the names left day by day, and when you will be through at your
-speed over the last week.
+Shows what you agree on first, then what waits for somebody and what is ruled out, the names left day by day, and when you will be through at
+your speed over the last week.
 
 ## Your group
 
@@ -54,6 +56,9 @@ speed over the last week.
 - **Recovery code:** gets you back in if you lose all your devices. Save it where you can find it.
 - **Synchronisation:** how often the app sends and fetches answers, and whether only on Wi-Fi. Without a connection everything still works,
   and is sent later.
+- **Look:** three designs, and light or dark. By default it follows the phone.
+- **Surname on the cards:** see how the names go with your surname. It stays on your device.
+- **Vibrate when I answer:** in the Android app. It follows the phone's own setting for touch vibration.
 - **Save the group to a file:** has everybody's answers and your filters. Anyone in the group can make a new group from it, here or on
   another server, rename people and leave some out. The file isn't encrypted, so look after it.
 - **Add the app to your home screen:** from the browser, it then opens like any other app. When there is a new version, the app says so.

@@ -8,14 +8,18 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.PersistableBundle
 import android.os.SystemClock
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.WindowInsets
+import android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+import android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
 import android.webkit.JavascriptInterface
 import android.webkit.JsPromptResult
 import android.webkit.JsResult
@@ -93,6 +97,25 @@ class MainActivity : Activity() {
         view.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
         @Suppress("DEPRECATION")
         return insets.consumeSystemWindowInsets()
+    }
+
+    /** Colours what is above and below the page like the page, which has designs of its own, and its own light and dark. */
+    @Suppress("DEPRECATION") // for Android 14 and older
+    private fun paint(top: Int, below: Int) {
+        // half of each; where they meet is behind the page
+        frame.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(top, top, below, below))
+        window.statusBarColor = top
+        window.navigationBarColor = below
+        val lightTop = Color.luminance(top) > 0.4f
+        val lightBelow = Color.luminance(below) > 0.4f
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.insetsController?.setSystemBarsAppearance(
+                (if (lightTop) APPEARANCE_LIGHT_STATUS_BARS else 0) or (if (lightBelow) APPEARANCE_LIGHT_NAVIGATION_BARS else 0),
+                APPEARANCE_LIGHT_STATUS_BARS or APPEARANCE_LIGHT_NAVIGATION_BARS)
+        } else {
+            window.decorView.systemUiVisibility = (if (lightTop) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR else 0) or
+                (if (lightBelow) View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0)
+        }
     }
 
     private fun back() {
@@ -219,6 +242,13 @@ class MainActivity : Activity() {
     /** What the pages can ask the app to do. Called on a thread of its own. */
     private inner class Bridge {
         @JavascriptInterface fun server(): String = BuildConfig.DEFAULT_SERVER
+
+        @JavascriptInterface fun bars(top: String, below: String) = runOnUiThread { paint(Color.parseColor(top), Color.parseColor(below)) }
+
+        /** Needs no permission, and follows the phone's own setting for it. */
+        @JavascriptInterface fun buzz(strong: Boolean) = runOnUiThread {
+            frame.performHapticFeedback(if (strong && Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY)
+        }
 
         @JavascriptInterface fun share(title: String, text: String) = runOnUiThread {
             val message = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, title).putExtra(Intent.EXTRA_TEXT, text)

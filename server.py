@@ -92,6 +92,7 @@ STATIC = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/logic.js": ("logic.js", "text/javascript; charset=utf-8"),
+    "/look.js": ("look.js", "text/javascript; charset=utf-8"),
     "/crypto.js": ("crypto.js", "text/javascript; charset=utf-8"),
     "/place.js": ("place.js", "text/javascript; charset=utf-8"),
     "/qr.js": ("qr.js", "text/javascript; charset=utf-8"),

@@ -50,6 +50,7 @@ def start(g,url,name='Ann'):
 def through(g):
     """From the rules of a new group, past the group page and the offer of a recovery code, to the names."""
     g.click('text=Næste (');g.wait_for_selector('.people-list');g.click('text=Begynd at vælge navne');g.click('dialog >> text=Spring over');g.wait_for_selector('.card')
+    api(g,'filters',{'standard':[],'own':[]});g.reload();g.wait_for_selector('.card') # every name, also the rare ones
 def invite(a,name=None,**k): return api(a,'invite',{'kind':'join','nickname':name,**k} if name else k)['link']
 def join(g,a,name='Ben'):
     """a invites g."""

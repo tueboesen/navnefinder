@@ -18,7 +18,7 @@ with sync_playwright() as p:
     row=lambda g,n:g.locator('.found li').filter(has=g.locator(f'.n [lang]:text-is("{n}")'))
     row(a,'André').locator('.yes').click();until(lambda:row(a,'André').locator('.yes').get_attribute('aria-pressed')=='true','yes from the search')
     sync(a);sync(z);z.click('nav >> text=Search');z.fill('input[type=search]','ANDRÉ');until(lambda:'André' in shown(z),'B finds it');check('Ann' not in row(z,'André').inner_text(),"Ann's yes is hidden until B answers")
-    row(z,'André').locator('.yes').click();z.wait_for_selector('#toast.show');check('André' in z.inner_text('#toast'),'match from the search');until(lambda:'Ann: yes' in row(z,'André').inner_text(),"then Ann's answer shows");z.screenshot(path='4.png')
+    row(z,'André').locator('.yes').click();z.wait_for_selector('.agree');check('André' in z.inner_text('.agree'),'match from the search');z.keyboard.press('Escape');until(lambda:'Ann: yes' in row(z,'André').inner_text(),"then Ann's answer shows");z.screenshot(path='4.png')
     row(a,'Andre').locator('.maybe').click();until(lambda:row(a,'Andre').locator('.maybe').get_attribute('aria-pressed')=='true','maybe');row(a,'Andre').locator('.maybe').click();until(lambda:row(a,'Andre').locator('.maybe').get_attribute('aria-pressed')=='false','same button withdraws')
     for t,want in (('Alma','kun godkendt som pigenavn'),('Qwertyx','ikke på listen')):
         a.fill('input[type=search]',t);until(lambda:want in a.inner_text('#main'),t+': '+want)
