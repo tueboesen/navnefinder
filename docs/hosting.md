@@ -135,7 +135,7 @@ its room is used for others; the file itself doesn't get smaller.
 | The first time in a browser | 2.4 MB: 0.1 for the pages, 0.4 for the names, 1.9 for the texts about them. Then only what has changed |
 | The first time in the Android app | nothing of that, it brings it along |
 | An answer | 0.2 kB up, and 0.1 kB down to each other phone in the group |
-| A look for news. How often is up to each user: with "Right away", every 30 seconds while the app is open | 0.3 kB |
+| A look for news. How often is up to each user: every minute while the app is open, or every 30 seconds with "Right away" | 0.3 kB |
 | Getting a whole group onto a new phone, for 2,000 answers | 0.2 MB |
 
 An ordinary desktop computer handled 3,500 looks for news or 290 new answers a second, from one process. That is thousands of people with the app

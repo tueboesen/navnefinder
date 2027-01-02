@@ -29,8 +29,8 @@ let session = null;
 let bring = []; // in a group that goes on from another: [[member, id, sealed answer]] of the others, until the server has them
 let pending = {}; // settings changed here and not yet accepted: {key: [value, at]}
 // every: minutes between automatic synchronisations, 0 at once, null never. names: when it is not 0,
-// synchronise after that many answered names instead, and when the app is opened.
-let options = { every: 0, names: 0, wifi: false };
+// synchronise after that many answered names too, and when the app is opened (with every 0: only then).
+let options = { every: 1, names: 10, wifi: false };
 let opened = true; // the app was opened, or came back into view, and hasn't synchronised since
 let names = null;
 let texts = null; // Map: name -> {language: [text, link]}
@@ -204,6 +204,7 @@ function change(settings) {
 
 async function changedHere(what) {
   const saved = write(what);
+  if (what.answers && session.key && session.me) groupKey().then((key) => what.answers.forEach((a) => sealMine(key, a))).catch(() => {}); // sync() tells what is wrong
   count();
   emit('status');
   plan(SOON);
@@ -288,6 +289,15 @@ function device() {
 const sealName = (key, name) => crypt.seal(key, 'nickname', name, 128);
 const sealSetting = (key, member, name, value) => crypt.seal(key, GROUPS.includes(name) ? `group ${name}` : `member ${member} ${name}`, value, name === 'filters' ? 1024 : 64);
 const sealAnswer = (key, member, a) => crypt.seal(key, `answer ${member} ${a.id}`, [a.name, a.vote, a.at], 48); // the longest name takes 43
+/** One of mine, sealed as soon as it is given: there is no time for it when the page is being left. */
+const sealedMine = new WeakMap(); // answer -> {key, member, text}, as the same answer may come along to another group
+function sealMine(key, a) {
+  const had = sealedMine.get(a);
+  if (had?.key === key && had.member === session.me) return had.text;
+  const text = sealAnswer(key, session.me, a);
+  sealedMine.set(a, { key, member: session.me, text });
+  return text;
+}
 
 /** Logs this phone in, by starting a group or with an invitation. Answers already here come along. */
 async function enter(path, body, key, moving = {}) {
@@ -452,7 +462,10 @@ export const canTellWifi = () => Boolean(navigator.connection && 'type' in navig
 
 /** How long until the next automatic one may start, with the interval that was chosen. */
 function left() {
-  if (options.names) return opened || status.answered >= options.names || Object.keys(pending).length ? 0 : Infinity;
+  if (options.names) {
+    if (opened || status.answered >= options.names || Object.keys(pending).length) return 0;
+    if (!options.every) return Infinity;
+  }
   const every = options.every * 60000;
   const age = Date.now() - (session?.synced ?? 0);
   return age < 0 ? 0 : Math.max(0, every - age); // the clock may have been set back
@@ -553,7 +566,7 @@ async function exchange() {
   const set = key && session.me ? { ...pending } : {};
   const asked = session;
   const body = { since: session.since, last: session.last, state: session.digest,
-    answers: await Promise.all(batch.map(async (a) => [a.id, await sealAnswer(key, session.me, a)])),
+    answers: await Promise.all(batch.map(async (a) => [a.id, await sealMine(key, a)])),
     set: Object.fromEntries(await Promise.all(Object.entries(set).map(async ([name, [value, at]]) => [name, [await sealSetting(key, session.me, name, value), at]]))) };
   const sent = Date.now();
   const data = await post('sync', body, { keepalive: document.hidden && batch.length < 250 && !set.filters });
@@ -717,6 +730,6 @@ window.addEventListener('online', () => plan(0));
 navigator.connection?.addEventListener?.('change', () => plan(0));
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) opened = true;
-  if (!document.hidden) { if (left() > 0) plan(0); else sync(); } else if (status.waiting) sync(); // also on the way out, if something is waiting
+  if (!document.hidden) { if (left() > 0) plan(0); else sync(); } else if (status.waiting && allowed() && !stuck()) sync(true); // on the way out: whatever is waiting
   if (!document.hidden) navigator.serviceWorker?.getRegistration().then((r) => r?.update()).catch(() => {});
 });

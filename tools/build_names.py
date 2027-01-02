@@ -38,6 +38,7 @@ PAGE = "https://www.dst.dk/da/Statistik/emner/borgere/navne/navne-til-nyfoedte"
 LOOKUP = "https://www.dst.dk/da/DstDk-Global/Webredaktion/Navne/HostNavneBarometer?ajax=1"
 LIVING = "https://www.dst.dk/da/DstDk-Global/Webredaktion/Navne/HostHvorMangeHedder?ajax=1"
 WORKERS = 3
+DIFFERENT = 3  # what --check ends with when the lists differ, for .github/workflows/names.yml
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 UPDATED = ROOT / "data" / "updated.txt"
 CACHE = ROOT / "tools" / "cache" / "births.jsonl"
@@ -138,8 +139,9 @@ def check():
         return
     for title, names in (("new", genders.keys() - ours.keys()), ("gone", ours.keys() - genders.keys()),
                          ("other gender", {n for n in genders if ours.get(n, genders[n]) != genders[n]})):
-        print(f"{title}: {len(names)} {', '.join(sorted(names)[:20])}")
-    raise SystemExit("run this again without --check to fetch the new list")
+        print(f"{title}: {len(names)} {', '.join(sorted(names)[:200])}")
+    print("run this again without --check to fetch the new list")
+    raise SystemExit(DIFFERENT)
 
 
 def main():

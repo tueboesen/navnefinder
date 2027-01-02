@@ -41,6 +41,7 @@ The scripts are in `tools/`, and need only Python. All can be interrupted and go
 Smaller updates:
 
 - `python3 tools/build_names.py --check` tells in a few seconds whether the official list has changed.
+  GitHub runs it on the first of every month, and opens an issue if it has.
 - `python3 tools/build_names.py --living` adds this year's number of living people beside those from before (about ten minutes, every February).
   They only publish the current year's.
 - `python3 tools/build_origins.py --texts` puts in `danish.tsv`, `english.tsv` and the corrections at the top of that script, without fetching anything.

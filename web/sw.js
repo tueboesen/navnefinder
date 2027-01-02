@@ -6,6 +6,8 @@ const CACHE = 'navnefinder-__BUILD__';
 const SHELL = ['/', '/app.js', '/crypto.js', '/logic.js', '/place.js', '/qr.js', '/store.js', '/style.css', '/icon.svg', '/icon-192.png', '/manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
+  // straight to the server, past this file: what is sent while the page is being left is lost otherwise
+  e.addRoutes?.({ condition: { requestMethod: 'POST' }, source: 'network' });
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((path) => new Request(path, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {

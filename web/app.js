@@ -66,7 +66,7 @@ const TEXT = {
     split: 'Rækkefølgen gælder kun for dig. I får først hver jeres del af navnene, så I ikke bruger tid på de samme. Undervejs får du også de navne, de andre kan lide, så I kan blive enige.', held: ' · {n} svar venter på forbindelse',
     gone: 'Ikke længere godkendt', gone_hint: 'Navnet er taget af listen over godkendte navne. Jeres svar er gemt og tæller igen, hvis det kommer tilbage.', text_waits: 'Teksten hentes, når der er forbindelse.', news: 'Navnelisten er opdateret. Nye navne: {added}. Udgået: {removed}. Jeres svar er gemt.',
     sync: 'Synkronisering', last_sync: 'Sidst synkroniseret', never_sync: 'aldrig', since_sync: 'Navne besvaret siden da', other_unsent: 'Filtre eller valg venter også på at blive sendt.',
-    often: 'Hvor ofte', every_0: 'Med det samme', every_1: 'Hvert minut', every_5: 'Hvert 5. minut', every_15: 'Hvert kvarter', after_names: 'Når jeg har svaret på {n} navne', every_60: 'Hver time', every_1440: 'Én gang om dagen', every_null: 'Kun når jeg trykker', only_wifi: 'Kun på wi-fi', often_hint: 'Det sker kun, mens appen er åben, eller når du åbner den. De andres svar hentes samtidig.', sync_hint: 'Alle svar gemmes først på telefonen, så de aldrig går tabt uden net.', sync_now: 'Synkronisér nu', syncing: 'Synkroniserer …', no_contact: 'Der er ingen forbindelse lige nu.', not_saved: 'Browseren kan ikke gemme på telefonen, så hold appen åben, til alt er sendt.',
+    often: 'Hvor ofte', every_0: 'Med det samme', every_1: 'Hvert minut', every_5: 'Hvert 5. minut', every_15: 'Hvert kvarter', after_names: 'Når jeg har svaret på {n} navne', names_or_minute: 'Efter {n} navne eller 1 minut', every_60: 'Hver time', every_1440: 'Én gang om dagen', every_null: 'Kun når jeg trykker', only_wifi: 'Kun på wi-fi', often_hint: 'Det sker også, når du åbner appen, og når du forlader den med svar, der ikke er sendt. De andres svar hentes samtidig.', sync_hint: 'Alle svar gemmes først på telefonen, så de aldrig går tabt uden net.', sync_now: 'Synkronisér nu', syncing: 'Synkroniserer …', no_contact: 'Der er ingen forbindelse lige nu.', not_saved: 'Browseren kan ikke gemme på telefonen, så hold appen åben, til alt er sendt.',
     lost: 'Serveren kender ikke længere denne telefon. Alle dine svar er stadig her. Brug en ny invitation eller din gendannelseskode, eller start en ny gruppe, så følger de med.', lost_new: 'Start en ny gruppe med mine svar',
     lost_removed: 'Du er ikke længere med i gruppen. Dine egne svar er stadig her, og du kan starte en ny gruppe med dem.',
     have_invitation: 'Jeg har en invitation', invitation: 'Link eller kode', invitation_hint: 'Indsæt linket, du har fået, eller skriv din gendannelseskode.', go_on: 'Fortsæt', join_as: '{by} inviterer dig til at finde navn sammen. Du er {name}.', join_plain: 'Du er inviteret til at finde navn sammen. Du er {name}.', join_device: 'Log ind på denne enhed som {name}.', join_recovery: 'Velkommen tilbage, {name}.', join_here: 'Denne telefon er allerede logget ind i gruppen som {name}.', join_leaves: 'Denne telefon er allerede med i en gruppe. Den forlader den, hvis du fortsætter.', wrong_person: 'Er du ikke {name}? Så brug ikke linket, men bed om dit eget.',
@@ -157,7 +157,7 @@ const TEXT = {
     split: 'The order only applies to you. Each of you first gets your own part of the names, so you don’t spend time on the same ones. Along the way you also get the names the others like, so that you can agree.', held: ' · {n} answers waiting for a connection',
     gone: 'No longer approved', gone_hint: 'The name was taken off the list of approved names. Your answers are kept and count again if it returns.', text_waits: 'The text is fetched when there is a connection.', news: 'The list of names was updated. New names: {added}. Removed: {removed}. Your answers are kept.',
     sync: 'Synchronisation', last_sync: 'Last synchronised', never_sync: 'never', since_sync: 'Names answered since then', other_unsent: 'Filters or choices are waiting to be sent too.',
-    often: 'How often', every_0: 'Right away', every_1: 'Every minute', every_5: 'Every 5 minutes', every_15: 'Every 15 minutes', after_names: 'After I answer {n} names', every_60: 'Every hour', every_1440: 'Once a day', every_null: 'Only when I tap', only_wifi: 'Only on Wi-Fi', often_hint: 'It only happens while the app is open, or when you open it. The others’ answers are fetched at the same time.', sync_hint: 'Every answer is saved on the phone first, so none are lost without a connection.', sync_now: 'Synchronise now', syncing: 'Synchronising …', no_contact: 'There is no connection right now.', not_saved: 'The browser can’t save on this phone, so keep the app open until everything is sent.',
+    often: 'How often', every_0: 'Right away', every_1: 'Every minute', every_5: 'Every 5 minutes', every_15: 'Every 15 minutes', after_names: 'After I answer {n} names', names_or_minute: 'After {n} names or 1 minute', every_60: 'Every hour', every_1440: 'Once a day', every_null: 'Only when I tap', only_wifi: 'Only on Wi-Fi', often_hint: 'It also happens when you open the app, and when you leave it with answers that aren’t sent. The others’ answers are fetched at the same time.', sync_hint: 'Every answer is saved on the phone first, so none are lost without a connection.', sync_now: 'Synchronise now', syncing: 'Synchronising …', no_contact: 'There is no connection right now.', not_saved: 'The browser can’t save on this phone, so keep the app open until everything is sent.',
     lost: 'The server no longer knows this phone. All your answers are still here. Use a new invitation or your recovery code, or start a new group, and they come along.', lost_new: 'Start a new group with my answers',
     lost_removed: 'You are no longer in the group. Your own answers are still here, and you can start a new group with them.',
     have_invitation: 'I have an invitation', invitation: 'Link or code', invitation_hint: 'Paste the link you got, or enter your recovery code.', go_on: 'Continue', join_as: '{by} invites you to find a name together. You are {name}.', join_plain: 'You are invited to find a name together. You are {name}.', join_device: 'Log in on this device as {name}.', join_recovery: 'Welcome back, {name}.', join_here: 'This phone is already logged in to the group as {name}.', join_leaves: 'This phone is already in a group. It leaves that one if you continue.', wrong_person: 'Not {name}? Then don’t use the link, but ask for your own.',
@@ -523,9 +523,12 @@ function drawCard() {
     infoButton(card.name));
   const button = (vote, glyph) => h('button', { className: vote, onclick: () => answer(vote, el) },
     h('span', { className: 'glyph', ariaHidden: 'true' }, glyph), t(vote));
+  const waits = h('span', {}, waitingText());
+  const mine = view;
+  redraw = () => { if (mine === view) waits.replaceChildren(waitingText()); };
   show(
     h('div', { className: 'top' },
-      h('span', { className: 'soft small' }, remaining === null ? '' : t('left', { n: num(remaining) }), waitingText()),
+      h('span', { className: 'soft small' }, remaining === null ? '' : t('left', { n: num(remaining) }), waits),
       h('button', { className: 'link', onclick: run(undo), hidden: !past.length }, t('undo'))),
     h('div', { className: 'stage' }, el),
     me.members.length === 1 && h('button', { className: 'link small', onclick: () => open('settings') }, t('invite_hint')),
@@ -1770,13 +1773,15 @@ function syncPart() {
   const now = store.getStatus();
   const often = h('select', { onchange: () => {
     const [kind, value] = often.value.split(' ');
-    store.setOptions(kind === 'names' ? { every: 0, names: Number(value) } : { every: JSON.parse(value), names: 0 });
-  } }, [['every', 0], ...[1, 5, 15, 60, 1440].map((n) => ['every', n]), ...[5, 10, 50].map((n) => ['names', n]), ['every', null]].map(([kind, n]) =>
+    store.setOptions(kind === 'names' ? { every: Number(value) === 10 ? 1 : 0, names: Number(value) } : { every: JSON.parse(value), names: 0 });
+    hint.hidden = value === 'null';
+  } }, [['names', 10], ['every', 0], ...[1, 5, 15, 60, 1440].map((n) => ['every', n]), ...[5, 50].map((n) => ['names', n]), ['every', null]].map(([kind, n]) =>
     h('option', { value: `${kind} ${n}`, selected: now.names ? kind === 'names' && n === now.names : kind === 'every' && n === now.every },
-      kind === 'names' ? t('after_names', { n }) : t(`every_${n}`))));
+      kind === 'names' ? t(n === 10 ? 'names_or_minute' : 'after_names', { n }) : t(`every_${n}`))));
+  const hint = h('p', { className: 'soft small', hidden: now.every === null }, t('often_hint'));
   return [h('h2', { id: 'sync' }, t('sync')), h('p', { className: 'soft small' }, t('sync_hint')),
     h('dl', { className: 'state' }, h('div', {}, h('dt', {}, t('last_sync')), when), h('div', {}, h('dt', {}, t('since_sync')), answered)),
-    button, note, h('label', {}, t('often'), often), h('p', { className: 'soft small' }, t('often_hint')),
+    button, note, h('label', {}, t('often'), often), hint,
     store.canTellWifi() ? h('label', { className: 'check' }, h('input', { type: 'checkbox', className: 'switch', role: 'switch', checked: now.wifi, onchange: (e) => store.setOptions({ wifi: e.target.checked }) }), t('only_wifi')) : null];
 }
 

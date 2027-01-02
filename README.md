@@ -33,8 +33,8 @@ The app is free and open source, and it runs in the browser of any phone. An And
 2. Tap **Get a free start code**.
 3. Invite the others. They don't need a code.
 
-Our server is in **early access**: it's free now, while there are places. Later, starting a group there may cost a small one-time fee, which
-helps pay for running it.
+Our server is in **early access**: it's free now, while there are places. Later, starting a group there may cost a small one-time fee.
+Groups started during early access stay free.
 
 ### On your own server: always free
 

@@ -48,14 +48,17 @@ works without a connection, and an answer is always saved on the phone before it
 
 | Choice | When the phone synchronises |
 |---|---|
+| After 10 names or 1 minute (the default) | when you have answered 10 names, or a minute has passed since last time, whichever comes first |
 | Right away | shortly after each answer, and regularly while the app is open, to see if there is news |
-| After a number of answers | when you have answered that many names, when you change a setting, and when you open the app |
+| After a number of answers | when you have answered that many names, or changed a setting |
 | At an interval, from every minute to once a day | when that much time has passed since last time |
 | Only when I tap | never by itself |
 
+Except with the last one, it also happens when you open the app, and when you leave it or close it with answers that aren't sent. For that, each answer is
+encrypted as soon as it is given, so that it can be sent in the last moment. If it doesn't get through, it is sent the next time the app is opened.
+
 Sending many answers together uses much less data than sending them one by one, as each request costs about 1 kB before it holds anything. The price is that the others
-see your answers later, and you see theirs later. Which choice is the default may change; it is `options` in `web/store.js`, and the
-times are `EVERY` and `SOON` in the same file.
+see your answers later, and you see theirs later. The default is `options` in `web/store.js`, and the other times are `EVERY` and `SOON` in the same file.
 
 A web page can't do anything while it is closed. What was due by then happens when the app is opened again. Where the browser can tell which connection it uses, you can also choose Wi-Fi only.
 
