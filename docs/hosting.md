@@ -1,33 +1,90 @@
 # Hosting your own server
 
-    python3 server.py            # http://127.0.0.1:8080, needs only Python 3.10 or newer
-    docker compose -f compose.example.yml up -d --build # or in Docker, on port 8080
+Navnefinder is one small program and one database file. This guide gets it running on your own server, goes through the settings, and tells how
+much it needs. After that come privacy, administration, new names and backups.
 
-| Variable | Default | |
+## Getting started
+
+You need a computer that is always on, with [Docker](https://docs.docker.com/get-docker/) and git, and a domain name that points to it.
+
+**1. Get the code and start the server.** This downloads Navnefinder, builds it and starts it in the background:
+
+    git clone https://github.com/tueboesen/navnefinder
+    cd navnefinder
+    docker compose -f compose.example.yml up -d --build
+
+Open <http://localhost:8080> on the same computer to see that it works. It starts again by itself when the computer does.
+
+**2. Give it HTTPS.** Answers are encrypted in the browser, and browsers only do that on a safe connection (or on `localhost`). So phones can't use the
+server before it has HTTPS. The easiest way is [Caddy](https://caddyserver.com), a small program that stands in front of the server, a *reverse proxy*, and gets the
+certificate by itself. Install it, let ports 80 and 443 through to your computer, and put this in its settings file, usually `/etc/caddy/Caddyfile`, with your own
+domain:
+
+    names.example.org {
+        reverse_proxy localhost:8080
+    }
+
+Then run `sudo systemctl reload caddy`. Already have a proxy, such as Traefik or nginx? Send the address on to port 8080 there, with `X-Forwarded-For`
+and `X-Forwarded-Proto`.
+
+**3. Choose your settings.** Make your own copy of the example file, so new versions don't touch it:
+
+    cp compose.example.yml compose.yml
+
+The settings are in `compose.yml`, under `environment`. Begin with these:
+
+- `TRUST_PROXY: "1"`, now that there is a proxy in front, so the server can tell its visitors apart.
+- `PRIVACY_CONTACT`: who you are and how to reach you, if others than yourself will use it.
+- `START_CODES: "1"` and an `ADMIN_PASSWORD`, if not everyone who finds the address should be able to start a group.
+
+Also change `"8080:8080"` under `ports` to `"127.0.0.1:8080:8080"` if the proxy is on the same computer. Then nobody can go around it.
+
+**4. Start it again with the new settings.** Do this each time you change one. Groups and answers are kept:
+
+    docker compose up -d --build
+
+**5. Open your own address** on your phone and start a group.
+
+**Without Docker:** `python3 server.py` starts the same server on <http://127.0.0.1:8080>. It needs only Python 3.10 or newer. The settings are then environment
+variables, such as `TRUST_PROXY=1 python3 server.py`, and you must see to it yourself that it starts with the computer.
+
+## Settings
+
+All of them can be left out; then the default is used. Those missing in your `compose.yml` can be added there, under `environment`.
+
+**Who may use it**
+
+| Setting | Default | What it does |
 |---|---|---|
-| `HOST`, `PORT` | `127.0.0.1`, `8080` | `0.0.0.0` in the Docker image |
-| `DB_PATH` | `state/faellesnavn.db` | SQLite, the only state (`/state` in Docker) |
-| `DATA_DIR` | `data` | the name files |
-| `TRUST_PROXY` | `0` | how many reverse proxies stand in front, each adding to `X-Forwarded-For`; the last also sets `X-Forwarded-Proto` |
-| `START_CODES` | none | `1`: starting a group takes a code, made on `/admin` or taken from the free places. Otherwise anyone can start one. Joining only takes an invitation |
-| `FREE_PLACES` | 0 | how many groups may be started with a code people fetch themselves, until another number is chosen on `/admin` |
-| `ADMIN_PASSWORD` | none | turns on the page `/admin`. Choose a long one: ten wrong guesses close it for ten minutes |
+| `START_CODES` | off | `1`: starting a group takes a code, which you make on `/admin` or people take from the free places. Otherwise anyone can start one. Joining a group always takes an invitation from it |
+| `FREE_PLACES` | `0` | how many groups may be started with a code people fetch themselves. Once you have chosen a number on `/admin`, that one counts |
+| `ADMIN_PASSWORD` | none | turns on the page `/admin`, see [Administration](#administration). Choose a long one: ten wrong guesses close it for ten minutes |
+
+**What your users are told**
+
+| Setting | Default | What it does |
+|---|---|---|
 | `PRIVACY_CONTACT` | none | who runs the server and how to reach them, shown on `/privacy`. Set it before others use your server |
-| `PRIVACY_NOTES_DA`, `PRIVACY_NOTES_EN` | none | what is special about your server, shown there too: access logs, proxies, who else handles the data |
-| `SOURCE_URL` | this project on GitHub | where the link to the source code under Settings goes. **Set it if you have changed the code** |
-| `MAX_DATABASE_MB` | 500 | no new groups can be started when the database is this large. Those there are go on |
-| `LOG_LEVEL` | `INFO` | |
+| `PRIVACY_NOTES_DA`, `PRIVACY_NOTES_EN` | none | what is special about your server, shown there too, in Danish and English: access logs, proxies, who else handles the data |
+| `SOURCE_URL` | this project on GitHub | where the link to the source code under Settings goes. **Set it if you have changed the code:** the licence asks you to share your version with your users |
 
-**It needs HTTPS:** browsers only encrypt on a safe connection, or on `localhost`.
-The easiest way is a reverse proxy that gets the certificate by itself, such as [Caddy](https://caddyserver.com). With a domain that points to your server, and
-ports 80 and 443 open to it:
+**How it runs**
 
-    caddy reverse-proxy --from names.example.org --to localhost:8080
+| Setting | Default | What it does |
+|---|---|---|
+| `TRUST_PROXY` | `0` | how many reverse proxies stand in front of the server. Each must add to `X-Forwarded-For`, and the last must set `X-Forwarded-Proto` |
+| `MAX_DATABASE_MB` | `500` | no new groups can be started when the database is this large. Those there are go on |
+| `LOG_LEVEL` | `INFO` | how much it writes in its log: `DEBUG`, `INFO`, `WARNING` or `ERROR` |
 
-Set `TRUST_PROXY` to `1` then, so the server can tell its visitors apart. Already have a proxy, such as Traefik or nginx? Send the address on to port 8080
-there, with `X-Forwarded-For` and `X-Forwarded-Proto`.
+**Only without Docker** (the Docker image has set these)
 
-## What it takes
+| Setting | Default | What it does |
+|---|---|---|
+| `HOST`, `PORT` | `127.0.0.1`, `8080` | where the server listens. `127.0.0.1` is only this computer, `0.0.0.0` is the whole network |
+| `DB_PATH` | `state/faellesnavn.db` | the database, with all groups and answers. In Docker it is in the volume `state` |
+| `DATA_DIR` | `data` | the folder with the names |
+
+## What the server needs
 
 Little: the smallest virtual server should be enough. Measured in January 2027:
 
@@ -96,6 +153,11 @@ Names no longer approved stop coming up, but answers to them are kept (ones you 
 again if the name returns.
 
 ## Backups and new versions
+
+To get a new version, run this in the `navnefinder` folder. Your settings, groups and answers are kept:
+
+    git pull
+    docker compose up -d --build
 
 `DB_PATH` is the only state. Before a new version changes the database, the server copies it to `<file>.version-N-<time>` beside it. It refuses
 a database from a newer version, so go back to an older version of the server only together with such a copy.
