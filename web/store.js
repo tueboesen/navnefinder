@@ -9,8 +9,8 @@ import * as crypt from './crypto.js';
 import * as logic from './logic.js';
 import * as place from './place.js';
 
-const PROTOCOL = 2; // of /api/sync; raise it together with the server's
-const BACKUP = 2; // format of the file; 1 had only one's own answers
+const PROTOCOL = 3; // of /api/sync; raise it together with the server's
+const BACKUP = 2; // format of the file
 const EVERY = 30000; // ms between looks at the server while the app is open
 const SOON = 1000; // ms from an answer until it is sent, so that quick ones go together
 const AT_ONCE = 500; // answers in one request
@@ -24,8 +24,7 @@ const STEPS = [
 
 let db = null; // null when the browser won't let us keep anything
 // {me, key, state, digest, since, last, lost, synced}. state is as the server sent it, but opened; key is
-// the group's. lost: why this phone is no longer in the group: 'unknown', 'removed', or 'locked' when the
-// group was sealed by the owner's phone and this one needs a new link.
+// the group's. lost: why this phone is no longer in the group: 'unknown' or 'removed'.
 let session = null;
 let bring = []; // in a group that goes on from another: [[member, id, sealed answer]] of the others, until the server has them
 let pending = {}; // settings changed here and not yet accepted: {key: [value, at]}
@@ -51,7 +50,7 @@ const emit = (type, detail) => events.dispatchEvent(new CustomEvent(type, { deta
 function openDb() {
   return new Promise((resolve) => {
     let request;
-    try { request = indexedDB.open('faellesnavn', STEPS.length); } catch { resolve(null); return; }
+    try { request = indexedDB.open('navnefinder', STEPS.length); } catch { resolve(null); return; }
     request.onupgradeneeded = (e) => STEPS.slice(e.oldVersion).forEach((step) => step(request.result, request.transaction));
     request.onsuccess = () => {
       // a newer app in another tab needs the database to itself
@@ -65,7 +64,7 @@ function openDb() {
 /** Writes in one go: all of it or nothing. kv: {key: value}, undefined deletes. */
 function write({ kv = {}, answers = [], clear = false, gone = [] }) {
   if (kv.session?.lost === 'removed') keepKey(null);
-  else if (kv.session?.key ?? kv.session?.trying) keepKey(kv.session.key ?? kv.session.trying);
+  else if (kv.session?.key) keepKey(kv.session.key);
   if (!db) return Promise.resolve(false);
   return new Promise((resolve) => {
     const done = (saved) => { status.saved = saved; if (!saved) emit('status'); resolve(saved); };
@@ -104,7 +103,7 @@ const one = (key) => new Promise((resolve, reject) => {
 
 // The key is also kept beside the database: if the browser throws only that away, everything can be had
 // back from the server.
-const KEY = 'faellesnavn-key';
+const KEY = 'navnefinder-key';
 function keepKey(key) { try { if (key) localStorage.setItem(KEY, key); else localStorage.removeItem(KEY); } catch { /* private window */ } }
 function keptKey() { try { return localStorage.getItem(KEY); } catch { return null; } }
 let opening = null;
@@ -125,8 +124,7 @@ export async function load() {
     session = kv.session || null;
     pending = kv.pending || {};
     bring = kv.bring || [];
-    const { mode, ...chosen } = kv.options || {}; // the first version kept one word: auto, wifi or manual
-    options = { ...options, ...(mode ? { every: mode === 'manual' ? null : 0, wifi: mode === 'wifi' } : {}), ...chosen };
+    options = { ...options, ...kv.options };
     if (kv.names && names?.version !== JSON.parse(kv.names.slice(0, kv.names.indexOf('\n'))).version) names = logic.parseNames(kv.names);
     log = new Map(); votes = new Map(); ids = new Set();
     remember(answers);
@@ -317,11 +315,11 @@ async function move(path, body, key, moving) {
   await write({ clear: true, kv: { session, pending, bring }, answers: [...mine, ...others] });
 }
 /** Whether my answers can't get to the server as it is, so that they come along to another group. */
-const stuck = () => Boolean(session && (session.lost || status.error === 'not_sealed_yet'));
+const stuck = () => Boolean(session?.lost);
 /** Before this phone goes to another group, the server must have everything. */
 async function finish() {
   if (!crypt.available()) throw new Error('insecure');
-  if (!session || session.lost) return;
+  if (!session || stuck()) return;
   await sync(true);
   if (stuck()) return;
   if (status.waiting || bring.length) throw new Error('offline');
@@ -539,41 +537,6 @@ async function openState(sent, key) {
     devices: await Promise.all(sent.devices.map(async (d) => ({ ...d, device: d.device ? String(await crypt.unseal(key, 'device', d.device).catch(() => '')) : '' }))) };
 }
 
-/** The group is from before everything was sealed, and this is its owner's phone: seals all of it. */
-const sealGroup = () => (navigator.locks ? navigator.locks.request('faellesnavn-seal', sealNow) : sealNow()); // one tab at a time
-async function sealNow() {
-  const asked = session;
-  const there = db && await one('session').catch(() => null);
-  if (session !== asked) return;
-  if (there?.me === session.me && there.key && !session.key) { // another tab has done it
-    session.key = there.key;
-    delete session.trying;
-    return;
-  }
-  // Kept before it is sent: if the reply got lost, nobody would have the key. With a key already, the
-  // server has gone back to a copy from before.
-  const raw = session.key || (session.trying = there?.trying ?? session.trying ?? crypt.newKey());
-  if (!await write({ kv: { session } }) && keptKey() !== raw) throw new Error('not_saved');
-  const key = await crypt.readKey(raw);
-  const { state } = session;
-  const set = { ...pending };
-  const present = new Set(state.members.map((m) => m.id));
-  const answers = [...log.values()].flat().filter((a) => present.has(a.member));
-  const choices = async (stored, member, names) => Object.fromEntries(await Promise.all(Object.entries({ ...stored, ...(member && member !== session.me ? {} : Object.fromEntries(Object.entries(set).filter(([k]) => names(k)))) })
-    .map(async ([name, [value, at]]) => [name, [await sealSetting(key, member, name, value), at]])));
-  await post('seal', { device: await crypt.seal(key, 'device', device(), 64), settings: await choices(state.settings, null, (k) => GROUPS.includes(k)),
-    members: await Promise.all(state.members.map(async (m) => ({ id: m.id, nickname: await sealName(key, m.nickname), settings: await choices(m.settings, m.id, (k) => !GROUPS.includes(k)) }))),
-    answers: await Promise.all(answers.map(async (a) => [a.member, a.id, await sealAnswer(key, a.member, a)])) });
-  if (session !== asked) return;
-  const sent = answers.filter((a) => a.member === session.me && !a.sent);
-  for (const a of sent) a.sent = 1;
-  for (const [name, pair] of Object.entries(set)) if (pending[name]?.[1] === pair[1]) delete pending[name];
-  delete session.trying;
-  Object.assign(session, { key: raw, digest: null, sealedNow: state.members.length > 1 });
-  await write({ kv: { session, pending }, answers: sent });
-  emit('message');
-}
-
 /** One request; true when there is more to do at once. */
 async function exchange() {
   if (bring.length && session.key) {
@@ -597,48 +560,25 @@ async function exchange() {
   if (session !== asked) return false; // left meanwhile
   session.me ??= data.me;
   let { state } = data;
-  const readable = !(state ?? session.state)?.sealed && (Boolean(state) || session.state?.sealed === false || !key);
-  if (!readable && !key && session.trying) { // sealed here, but the reply got lost? Or by another phone of mine
-    const raw = session.trying;
-    const opens = await crypt.readKey(raw).then((k) => openState(state, k)).then(() => true, () => false);
-    if (session !== asked) return false;
-    delete session.trying;
-    if (opens) {
-      Object.assign(session, { key: raw, sealedNow: state.members.length > 1 });
-      await write({ kv: { session } });
-      emit('message');
-      return true;
-    }
-  }
-  if (!readable) {
-    try { if (state) state = await openState(state, key); } catch { // sealed by the owner's phone: mine needs a link
-      if (!session.state) throw new Error('no_session');
-      session.lost = 'locked';
-      await write({ kv: { session } });
-      emit('change', { answers: [], settings: true });
-      emit('message');
-      return false;
-    }
-  } else if (state) state.members.forEach((m) => { m.nickname = logic.cleanNickname(m.nickname) || '?'; });
+  if (state) state = await openState(state, key).catch(() => { throw new Error('no_session'); }); // this phone has no key, or another group's
   // Only a clock that is clearly wrong is corrected; a slow reply looks like a small error.
   const off = Math.round(data.now - (sent + Date.now()) / 2);
   skew = Math.abs(off) > 2000 ? off : 0;
-  // a readable group takes nothing in until it is sealed
-  if (!readable) for (const a of batch) a.sent = 1;
-  let save = readable ? [] : batch;
-  if (data.reset && !readable) { // the server lost something: give it all of mine again
+  for (const a of batch) a.sent = 1;
+  let save = batch;
+  if (data.reset) { // the server lost something: give it all of mine again
     const mine = [...log.values()].flat().filter((a) => a.member === session.me && !batch.includes(a));
     mine.forEach((a) => { a.sent = 0; });
     save = [...batch, ...mine];
   }
   const opened = await Promise.all(data.changes.map(async ([id, member, value]) => {
     try {
-      const answer = logic.cleanAnswer(readable ? JSON.parse(value) : await crypt.unseal(key, `answer ${member} ${id}`, value));
+      const answer = logic.cleanAnswer(await crypt.unseal(key, `answer ${member} ${id}`, value));
       return answer && { id, member, name: answer[0], vote: answer[1], at: answer[2], sent: 1 };
     } catch { return null; } // broken or made up: as if it wasn't there
   }));
   const fresh = remember(opened.filter(Boolean));
-  if (!readable) for (const [name, pair] of Object.entries(set)) if (pending[name]?.[1] === pair[1]) delete pending[name];
+  for (const [name, pair] of Object.entries(set)) if (pending[name]?.[1] === pair[1]) delete pending[name];
   const before = session.state;
   if (state) Object.assign(session, { state, digest: data.digest });
   // those who left, or were taken out, take their answers with them
@@ -651,12 +591,6 @@ async function exchange() {
   await write({ kv: { session, pending }, answers: [...save, ...fresh].filter((a) => present.has(a.member)), gone });
   if (fresh.length || state) { emit('change', { answers: fresh, settings: Boolean(state), joined: state && before ? state.members.filter((m) => m.joined && before.members.some((b) => b.id === m.id && b.joined === null)).map((m) => m.nickname) : [] }); channel?.postMessage('changed'); }
   if (told !== session.message?.id) emit('message');
-  if (readable && !data.more && !data.reset) {
-    if (session.state.owner !== session.me) throw new Error('not_sealed_yet'); // my answers wait here until then
-    if (!crypt.available()) throw new Error('insecure');
-    await sealGroup();
-    return true;
-  }
   served = data.data;
   if (names && names.version !== served) fetchNames().catch(() => {});
   return data.more || data.reset || waiting.length > batch.length;
@@ -734,10 +668,10 @@ function loadTexts(renew = false) {
 /** What the server's administrator has to say to everyone: {id, at, da, en}, or null. */
 export const message = () => session?.message ?? null;
 export const getStatus = () => ({ ...status, ...options, synced: session?.synced ?? null, lost: session?.lost || null });
-/** What the page should tell: the owner's phone has sealed the group, or I have a new device. */
-export const notice = () => (session?.lost === 'locked' ? 'locked' : session?.sealedNow ? 'sealed' : session?.newDevice ? 'new_device' : null);
+/** What the page should tell: I have a new device. */
+export const notice = () => (session?.newDevice ? 'new_device' : null);
 export function seen() {
-  delete session.sealedNow; delete session.newDevice;
+  delete session.newDevice;
   write({ kv: { session } });
 }
 export function setOptions(chosen) {
@@ -751,28 +685,27 @@ export function snapshot() {
   const g = group();
   const byMember = new Map(g.people.map((m) => [m.id, []]));
   for (const a of [...log.values()].flat().sort(newer)) byMember.get(a.member)?.push([a.id, a.name, a.vote, a.at]);
-  return { app: 'faellesnavn', format: BACKUP, made: new Date().toISOString(), me: g.me, owner: g.owner, gender: g.gender, reveal: g.reveal, filters: g.filters,
+  return { app: 'navnefinder', format: BACKUP, made: new Date().toISOString(), me: g.me, owner: g.owner, gender: g.gender, reveal: g.reveal, filters: g.filters,
     members: g.people.map((m) => ({ id: m.id, nickname: m.nickname, order: m.order, period: m.period, answers: byMember.get(m.id) })) };
 }
 export const backup = () => JSON.stringify(snapshot());
 
-/** A saved group from a file, checked; also the kind from before, with only one person in it. */
+/** A saved group from a file, checked. */
 export function readBackup(text) {
   let data;
   try { data = JSON.parse(text); } catch { throw new Error('bad_backup'); }
-  if (data?.app !== 'faellesnavn') throw new Error('bad_backup');
+  if (data?.app !== 'navnefinder' || data.format < BACKUP) throw new Error('bad_backup');
   if (data.format > BACKUP) throw new Error('update');
-  if (data.format === 1) data.members = [{ id: 1, nickname: data.nickname, order: data.order, period: data.period, answers: data.answers }];
   if (!Array.isArray(data.members) || !data.members.length || data.members.length > 10) throw new Error('bad_backup');
   const answers = (list) => (Array.isArray(list) ? list : []).filter((a) => Array.isArray(a) && /^[\w-]{8,40}$/.test(a[0]) && logic.cleanAnswer(a.slice(1)))
     .map(([id, name, vote, at]) => ({ id, name, vote, at: Math.min(at, Math.floor(now())) }));
   const value = (key, from, otherwise) => logic.cleanSetting[key](from[key]) ?? otherwise;
-  return { made: data.made, me: data.format === 1 ? 1 : data.me, gender: value('gender', data, 'both'), reveal: value('reveal', data, 'after'), filters: logic.cleanFilters(data.filters),
+  return { made: data.made, me: data.me, gender: value('gender', data, 'both'), reveal: value('reveal', data, 'after'), filters: logic.cleanFilters(data.filters),
     members: data.members.map((m) => ({ id: m.id, nickname: logic.cleanNickname(m.nickname) || '?', order: value('order', m), period: value('period', m), answers: answers(m.answers) })) };
 }
 // ---------- when to synchronise ----------
 
-const channel = 'BroadcastChannel' in window ? new BroadcastChannel('faellesnavn') : null;
+const channel = 'BroadcastChannel' in window ? new BroadcastChannel('navnefinder') : null;
 channel?.addEventListener('message', async (e) => { // another tab saved something
   if (e.data === 'left') { location.reload(); return; }
   if (running) await running;

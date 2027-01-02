@@ -50,7 +50,7 @@ function draw(data, message = '') {
     h('p', { className: 'soft' }, `${count(data.groups.length, 'group', 'groups')}, ${count(data.groups.reduce((n, g) => n + g.answers.length, 0), 'member', 'members')}. ${active.toLocaleString()} used in the last 30 days.`),
     h('ul', { className: 'names admin' }, data.groups.map((g) => h('li', {},
       h('div', { className: 'grow' }, h('b', {}, `Group ${g.code}`),
-        h('p', { className: 'soft small' }, `${count(g.answers.length, 'member', 'members')}, ${count(sum(g), 'answer', 'answers')}, ${size(g.bytes)}${g.sealed ? '' : ' · Not encrypted yet: waits for its owner to open the new app'}`),
+        h('p', { className: 'soft small' }, `${count(g.answers.length, 'member', 'members')}, ${count(sum(g), 'answer', 'answers')}, ${size(g.bytes)}`),
         h('p', { className: 'soft small' }, `Made ${day(g.created)} · last used ${day(g.used)}`)),
       h('button', { type: 'button', className: 'btn', onclick: (e) => {
         if (confirm(`Delete group ${g.code} with ${count(g.answers.length, 'member', 'members')}? It can be brought back for ${data.days} days.`)) act({ delete: g.code }, 'The group is deleted.')(e);

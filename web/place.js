@@ -9,8 +9,8 @@ const kept = {
   get(key) { try { return localStorage.getItem(key); } catch { return null; } },
   set(key, value) { try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch { /* not kept */ } },
 };
-const SERVER = 'faellesnavn-server';
-const TOKEN = 'faellesnavn-token';
+const SERVER = 'navnefinder-server';
+const TOKEN = 'navnefinder-token';
 
 /** The address of the server, without a slash at the end; empty when none is chosen yet. */
 export const server = () => (inApp ? kept.get(SERVER) || app.server() : location.origin);

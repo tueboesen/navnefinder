@@ -1,7 +1,6 @@
 # Access and encryption
 
-How people get into a group, and what the server can see. Built in January 2027 (protocol 2, database version 2). Before that a
-group had one code, which let anyone who had it enter as anybody, and the server could read everything.
+How people get into a group, and what the server can see.
 
 ## In short
 
@@ -112,7 +111,7 @@ Every phone holds the whole group, so **any member** can carry on without the ow
 The new group can also be on another server.
 
 The file is not encrypted. It holds everybody's answers, also those the group has chosen not to show; everybody in the group has those
-on their phone anyway. The older files, with only one person in them, become a group of one.
+on their phone anyway.
 
 ## 6. Removing someone
 
@@ -161,13 +160,6 @@ From there the login is the device token in `Authorization: Bearer`. The server 
 reads a token from any other, so neither can be used in place of the other. Nothing is included in Android's backup. Only the app's own
 pages are ever shown inside it; links open in the browser.
 
-## Groups from before
-
-1. The owner's phone encrypts the whole group by itself when it opens the new app. The server only accepts it if every member and every answer is there.
-2. The owner sends each of the others a **new link**. Until then they can go on answering on their phones.
-3. Opening the link brings them back as themselves, with all their answers.
-4. The server keeps a readable copy of the database from before the upgrade for 30 days, then deletes it (when no readable group is left).
-
 ## For the developer
 
 | Request | Who | |
@@ -183,7 +175,6 @@ pages are ever shown inside it; links open in the browser.
 | `POST /api/remove` | owner; who made an invitation nobody has used | remove a member |
 | `POST /api/logout` | the member | own devices |
 | `POST /api/sync`, `/api/leave` | the member | sealed answers and settings; the list of members and own devices |
-| `POST /api/seal` | owner | once, for a group from before |
 
 `/api/invitation` hands out the locked key only to someone with the proof, who can open it anyway. Wrong, used and expired ones get the
 same answer. 40 tries in 10 minutes per visitor. Expired invitations are deleted every day.

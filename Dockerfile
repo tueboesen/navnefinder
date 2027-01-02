@@ -5,7 +5,7 @@ COPY data ./data
 COPY server.py LICENSE ./
 COPY web ./web
 USER 1000:1000
-ENV HOST=0.0.0.0 PORT=8080 DB_PATH=/state/faellesnavn.db PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+ENV HOST=0.0.0.0 PORT=8080 DB_PATH=/state/navnefinder.db PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 VOLUME /state
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --start-interval=1s \

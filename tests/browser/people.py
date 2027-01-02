@@ -7,7 +7,7 @@ votes=lambda g:g.evaluate("import('/store.js').then(s=>{const g=s.group();return
 settings=lambda g:(g.click('nav >> text=Indstillinger'),g.wait_for_selector('.people-list'))
 row=lambda g,n:g.locator('.people-list').first.locator('li',has_text=n)
 fits=lambda g:g.evaluate("(m=>m.scrollWidth<=m.clientWidth)(document.getElementById('main'))&&[...document.querySelectorAll('dialog')].every(d=>d.scrollWidth<=d.clientWidth)")
-DB="n=>new Promise(r=>{const q=indexedDB.open('faellesnavn');q.onsuccess=()=>{const a=q.result.transaction('answers').objectStore('answers').getAll();a.onsuccess=()=>{q.result.close();r(a.result.filter(x=>x.member===n).length)}}})"
+DB="n=>new Promise(r=>{const q=indexedDB.open('navnefinder');q.onsuccess=()=>{const a=q.result.transaction('answers').objectStore('answers').getAll();a.onsuccess=()=>{q.result.close();r(a.result.filter(x=>x.member===n).length)}}})"
 def link_in(g):
     """Invites or so has opened the dialog with the link; takes it from the copy button and closes."""
     g.evaluate("window.copied=null;navigator.clipboard.writeText=async t=>{window.copied=t}");g.click('dialog >> text=Kopiér link');until(lambda:g.evaluate('window.copied'),'a link to copy',g);l=g.evaluate('window.copied');g.click('dialog >> text=Færdig');return l
@@ -22,14 +22,14 @@ with sync_playwright() as p:
     a.click('text=Begynd at vælge navne');a.wait_for_selector('dialog[open]');check('hvis du mister alle dine enheder' in a.inner_text('dialog'),'offers a recovery code');a.screenshot(path='3.png');a.click('dialog >> text=Lav en gendannelseskode');a.wait_for_selector('dialog .code');code=a.inner_text('dialog .code');check(len(code)==32 and code in __import__('urllib.parse').parse.unquote(a.get_attribute('dialog a[href^=mailto]','href')),'made here, with a mail to send');check(fits(a),'fits');a.screenshot(path='4.png');a.click('dialog >> text=Færdig');a.wait_for_selector('.card')
     z=make();z.goto(ben);z.wait_for_selector('text=Ann inviterer dig til at finde navn sammen. Du er Ben.');z.screenshot(path='5.png');check(fits(z),'the invitation fits');z.reload();z.wait_for_selector('text=Du er Ben');z.click('text=Fortsæt');z.wait_for_selector('.card');check(z.url==U,'Ben is in, and the secret out of the address')
     sync(a);until(lambda:'Ben er nu med i gruppen' in a.inner_text('#toast'),'Ann is told',a)
-    x=make();x.goto(ben);until(lambda:'Linket eller koden virker ikke' in x.inner_text('#toast'),'the link works once',x);x.goto('about:blank');x.goto(U+'#join=AAAAAAAA');until(lambda:'Gruppekoder bruges ikke længere' in x.inner_text('#toast'),'an old group code is explained',x)
+    x=make();x.goto(ben);until(lambda:'Linket eller koden virker ikke' in x.inner_text('#toast'),'the link works once',x)
     # Ben may invite, but not change anybody
     settings(z);z.click('text=Invitér en person');check(not z.locator('dialog input[type=checkbox]').count(),'Ben cannot pass the right on');z.fill('dialog input[type=text]','Cat');z.click('dialog >> text=Lav link');cat=link_in(z);until(lambda:row(z,'Cat').locator('button').count()==1 and not row(z,'Ann').locator('button').count(),'Ben can only change who he invited',z)
     c=make();use(c,cat);sync(z);until(lambda:not row(z,'Cat').locator('button').count(),'and no longer when she has joined',z);check('Inviteret af Ben' in row(z,'Cat').inner_text(),'everybody sees who invited her')
     for g,n,v in((a,'Aksel','yes'),(a,'Birk','no'),(z,'Aksel','yes'),(z,'Carl','maybe'),(c,'Aksel','no'),(c,'Dan','yes')): api(g,'vote',{'name':n,'vote':v})
     for g in(a,z,c,a,z): sync(g)
     want={'Ann':{'Aksel':'yes','Birk':'no'},'Ben':{'Aksel':'yes','Carl':'maybe'},'Cat':{'Aksel':'no','Dan':'yes'}};check(votes(a)==votes(z)==votes(c)==want,'all three have everything')
-    dump='\n'.join(srv.app.db.iterdump());found=[dump[max(0,m.start()-40):m.end()+40] for w in('Ann','Ben','Aksel','"yes"',ben.split('=')[1],code,code.replace('-',''),a.evaluate("localStorage.getItem('faellesnavn-key')"),'random','after') for m in re.finditer(re.escape(w),dump)]
+    dump='\n'.join(srv.app.db.iterdump());found=[dump[max(0,m.start()-40):m.end()+40] for w in('Ann','Ben','Aksel','"yes"',ben.split('=')[1],code,code.replace('-',''),a.evaluate("localStorage.getItem('navnefinder-key')"),'random','after') for m in re.finditer(re.escape(w),dump)]
     # three letters turn up by chance in the middle of what is encrypted, so those only count as a word
     chance=[f for f in found if re.search(r'[\w+/-](Ann|Ben)|(Ann|Ben)[\w+/=-]',f[30:-30])];found=[f for f in found if f not in chance]
     if chance: print('by chance:',chance)
@@ -37,7 +37,7 @@ with sync_playwright() as p:
     # devices
     settings(a);a.click('text=Tilføj en enhed');a.wait_for_selector('dialog .qr:visible');a.screenshot(path='6.png');extra=link_in(a);a2=make();a2.goto(extra);a2.wait_for_selector('text=Log ind på denne enhed som Ann.');a2.click('text=Fortsæt');a2.wait_for_selector('.card');check(votes(a2)==want,'another device has everything')
     sync(a);until(lambda:'En ny enhed er logget ind som dig' in a.inner_text('#message'),'the first one is told',a);a.click('#message >> text=Vis');until(lambda:a.locator('.people-list').nth(1).locator('li').count()==2,'both are listed',a);a.screenshot(path='7.png')
-    a.on('dialog',lambda d:d.accept());z.on('dialog',lambda d:d.accept());a.click('.people-list >> text=Log ud');until(lambda:len(me(a)['devices'])==1,'logged out',a);a2.evaluate("import('/store.js').then(s=>{s.sync(true)})");a2.wait_for_selector('.logo');until(lambda:a2.evaluate("localStorage.getItem('faellesnavn-key')") is None and a2.evaluate(DB,me(a)['id'])==0,'and nothing is left on it',a2)
+    a.on('dialog',lambda d:d.accept());z.on('dialog',lambda d:d.accept());a.click('.people-list >> text=Log ud');until(lambda:len(me(a)['devices'])==1,'logged out',a);a2.evaluate("import('/store.js').then(s=>{s.sync(true)})");a2.wait_for_selector('.logo');until(lambda:a2.evaluate("localStorage.getItem('navnefinder-key')") is None and a2.evaluate(DB,me(a)['id'])==0,'and nothing is left on it',a2)
     # the whole group to a file, by somebody who is not the owner
     settings(z)
     with z.expect_download() as d: z.click('text=Gem gruppen i en fil')
@@ -45,7 +45,7 @@ with sync_playwright() as p:
     # taking Cat out
     row(a,'Cat').locator('button').click();a.screenshot(path='8.png');check(fits(a),'changing a person fits');gone=next(m['id'] for m in me(a)['people'] if m['nickname']=='Cat');a.click('dialog >> text=Fjern fra gruppen');until(lambda:not row(a,'Cat').count(),'Cat is taken out',a);check('Cat' not in votes(a) and a.evaluate(DB,gone)==0,'with her answers on this phone')
     sync(z);check('Cat' not in votes(z) and z.evaluate(DB,gone)==0,'and on the others');check(srv.app.one('SELECT count(*) FROM log WHERE member_id=?',gone)[0]==0,'and on the server')
-    sync(c);check(c.evaluate("import('/store.js').then(s=>s.getStatus().lost)")=='removed' and votes(c)=={'Cat':want['Cat']} and c.evaluate("localStorage.getItem('faellesnavn-key')") is None,'she keeps her own answers only');settings(c);check('Du er ikke længere med i gruppen' in c.inner_text('main'),'and is told');c.screenshot(path='9.png')
+    sync(c);check(c.evaluate("import('/store.js').then(s=>s.getStatus().lost)")=='removed' and votes(c)=={'Cat':want['Cat']} and c.evaluate("localStorage.getItem('navnefinder-key')") is None,'she keeps her own answers only');settings(c);check('Du er ikke længere med i gruppen' in c.inner_text('main'),'and is told');c.screenshot(path='9.png')
     # rename, rights, new link for a lost phone, hand over
     row(a,'Ben').locator('button').click();a.fill('dialog input[type=text]','Bent');a.click('dialog >> text=Gem navnet');until(lambda:row(a,'Bent').count()==1,'renamed',a);sync(z);check(me(z)['nickname']=='Bent','for himself too')
     row(a,'Bent').locator('button').click();a.click('dialog >> text=Nyt link');a.wait_for_selector('text=Link til Bent');again=link_in(a);z2=make();use(z2,again);check(votes(z2)['Bent']==want['Ben'],'a new link brings his answers to a new phone');sync(z);until(lambda:'En ny enhed' in z.inner_text('#message'),'and his old one says so',z)

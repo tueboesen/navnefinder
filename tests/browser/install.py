@@ -13,7 +13,7 @@ with sync_playwright() as p:
     old=server._build;server._build=lambda:'newer';a.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.update())")
     until(lambda:a.locator('#update').is_visible(),'a new version is announced',a);a.screenshot(path='update.png');check(a.locator('.card').count()>0,'and the card stays')
     with a.expect_navigation(): a.click('text=Opdatér')
-    a.wait_for_selector('.card');check(a.evaluate("caches.keys()")==['faellesnavn-newer'] and a.locator('#update').is_hidden(),'and used after a tap')
+    a.wait_for_selector('.card');check(a.evaluate("caches.keys()")==['navnefinder-newer'] and a.locator('#update').is_hidden(),'and used after a tap')
     check(a.evaluate("import('/store.js').then(s=>[...s.group().votes.values()].reduce((n,v)=>n+v.size,0))")==1,'with the answers');server._build=old
     settings(a);check(a.locator('text=Åbn browserens menu').is_visible() and a.locator('text=Installér appen').is_hidden(),'tells how to install')
     a.evaluate("""()=>{const e=new Event('beforeinstallprompt',{cancelable:true});e.prompt=()=>{window.prompted=1};e.userChoice=Promise.resolve({outcome:'accepted'});dispatchEvent(e)}""")

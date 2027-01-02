@@ -127,14 +127,10 @@ if anything failed. A single browser test prints `ok` and `FAIL` lines, and at l
 
 ## New versions of the app: rules that keep answers safe
 
-- The app was first called Fællesnavn. `faellesnavn` is still its name in the phone's database, the backup file and
-  the server's file, because changing it there would lose answers.
 - The server's database, the phone's database, the messages and the backup file each have a version number.
   **Never change what a number means; add a new one, and a step from the old one.** Steps are never removed.
 - The server copies its database to `<file>.version-N-<time>` before upgrading, upgrades in one go or
   not at all, and refuses a database from a newer version. The copies are deleted after 30 days.
-- Groups from before the encryption (database version 1) are encrypted by the owner's phone the next time it opens the app. The others then need a new
-  link each, and until then their answers wait on their phones. While such a group is left, the copies of the database are kept.
 - A new server must understand the messages of released apps, back to the version `OLDEST` in `server.py`. An app older than that is told to
   update: it keeps the answers and sends them afterwards.
 - An older app ignores kinds of filter it doesn't know.

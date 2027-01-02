@@ -12,7 +12,6 @@ const TEXT = {
     nickname: 'Dit navn', gender: 'Hvad leder I efter?', boy: 'Drengenavn', girl: 'Pigenavn', both: 'Begge',
     start: 'Start en gruppe', 
     back: 'Tilbage', join: 'Deltag',
-    
     swipe: 'Navne', search: 'Søg', lists: 'Status', filters: 'Regler', settings: 'Indstillinger',
     no: 'Nej', maybe: 'Måske', yes: 'Ja', undo: 'Fortryd', left: 'Navne tilbage: {n}',
     unisex: 'Unisex', latest: '{n} børn i {year}', latest_low: 'under 3 børn i {year}', total: '{n} siden {year}', never: 'under 3 børn om året siden {year}', match: 'I er enige om {name}!', loading: 'Henter navne …',
@@ -55,7 +54,6 @@ const TEXT = {
     share_text: 'Vil du finde et navn sammen med mig?', members: 'I gruppen', voted: 'Vurderet: {n}', you: 'dig',
     looking_for: 'Vi leder efter', looking_hint: 'Gælder for alle i gruppen, og alle kan ændre det.', language: 'Sprog', leave: 'Forlad gruppen',
     leave_sure: 'Dine svar bliver slettet på serveren, og alt fra gruppen på telefonen. Gem gruppen i en fil først, hvis du vil beholde dem eller fortsætte i en ny gruppe.', leave_owner: 'Dine svar bliver slettet på serveren, og alt fra gruppen på telefonen. {name} bestemmer derefter i gruppen. Gem gruppen i en fil først, hvis du vil beholde dine svar eller fortsætte i en ny gruppe.', leave_last: 'Du er den sidste, så hele gruppen og alle svar bliver slettet på serveren og telefonen. Gem gruppen i en fil først, hvis du vil beholde dem.',
-    
     source: 'Navnene kommer fra Familieretshusets liste over godkendte fornavne. Dette er vores egen udgave, ikke den officielle liste.',
     source_link: 'Se den officielle liste', source_date: 'Vores liste er sidst opdateret {date}.', source_top: 'Popularitet: Danmarks Statistik, navne til nyfødte. Oprindelse: Wikipedia og Wiktionary, forkortet', code_link: 'Kildekode (fri software, AGPL)',
     own_new: 'Nyt enkelt filter', own_edit: 'Ret filteret', edit_own: 'Ret {name}', own_none: 'Et enkelt filter er dine egne betingelser, fx højst 4 bogstaver og slutter på a.', own_name: 'Navn på filteret (kan udelades)', own_first: 'Hvad skal navnene opfylde?',
@@ -70,8 +68,7 @@ const TEXT = {
     sync: 'Synkronisering', last_sync: 'Sidst synkroniseret', never_sync: 'aldrig', since_sync: 'Navne besvaret siden da', other_unsent: 'Filtre eller valg venter også på at blive sendt.',
     often: 'Hvor ofte', every_0: 'Med det samme', every_1: 'Hvert minut', every_5: 'Hvert 5. minut', every_15: 'Hvert kvarter', after_names: 'Når jeg har svaret på {n} navne', every_60: 'Hver time', every_1440: 'Én gang om dagen', every_null: 'Kun når jeg trykker', only_wifi: 'Kun på wi-fi', often_hint: 'Det sker kun, mens appen er åben, eller når du åbner den. De andres svar hentes samtidig.', sync_hint: 'Alle svar gemmes først på telefonen, så de aldrig går tabt uden net.', sync_now: 'Synkronisér nu', syncing: 'Synkroniserer …', no_contact: 'Der er ingen forbindelse lige nu.', not_saved: 'Browseren kan ikke gemme på telefonen, så hold appen åben, til alt er sendt.',
     lost: 'Serveren kender ikke længere denne telefon. Alle dine svar er stadig her. Brug en ny invitation eller din gendannelseskode, eller start en ny gruppe, så følger de med.', lost_new: 'Start en ny gruppe med mine svar',
-    lost_locked_own: 'Gruppen blev krypteret fra en anden af dine enheder. Vælg “Tilføj en enhed” i indstillingerne på den, og brug linket her. Alle dine svar følger med.',
-    lost_locked: 'Jeres gruppe er nu krypteret, så serveren ikke kan læse den. Bed {name} om et nyt link til dig. Indtil da kan du roligt svare videre, og alle dine svar følger med.', lost_removed: 'Du er ikke længere med i gruppen. Dine egne svar er stadig her, og du kan starte en ny gruppe med dem.',
+    lost_removed: 'Du er ikke længere med i gruppen. Dine egne svar er stadig her, og du kan starte en ny gruppe med dem.',
     have_invitation: 'Jeg har en invitation', invitation: 'Link eller kode', invitation_hint: 'Indsæt linket, du har fået, eller skriv din gendannelseskode.', go_on: 'Fortsæt', join_as: '{by} inviterer dig til at finde navn sammen. Du er {name}.', join_plain: 'Du er inviteret til at finde navn sammen. Du er {name}.', join_device: 'Log ind på denne enhed som {name}.', join_recovery: 'Velkommen tilbage, {name}.', join_here: 'Denne telefon er allerede logget ind i gruppen som {name}.', join_leaves: 'Denne telefon er allerede med i en gruppe. Den forlader den, hvis du fortsætter.', wrong_person: 'Er du ikke {name}? Så brug ikke linket, men bed om dit eget.',
     install_first: 'På iPhone skal appen først lægges på hjemmeskærmen', install_first_hint: 'Ellers skal du logge ind igen dér. Kopiér invitationen, læg appen på hjemmeskærmen, åbn den, og vælg “Jeg har en invitation”.', copy_invitation: 'Kopiér invitationen', join_anyway: 'Fortsæt her i Safari',
     invite_person: 'Invitér en person', invite_name: 'Personens navn', invite_may: 'Må invitere andre', invite_may_hint: 'Kan kun tilføje nye personer, ikke ændre eller fjerne nogen.', make_link: 'Lav link', link_for: 'Link til {name}', link_hint: 'Send det kun til {name}. Det virker én gang, til og med {date}, og den, der bruger det, er {name} i gruppen.', link_device: 'Åbn linket eller skan koden på den anden enhed inden for 15 minutter. Det virker én gang og giver adgang som dig.', copy_link: 'Kopiér link', show_qr: 'QR-kode', link_lost: 'Linket vises kun nu. Du kan altid lave et nyt.',
@@ -81,9 +78,9 @@ const TEXT = {
     copy_code: 'Kopiér koden', share_code: 'Del koden', recovery: 'Gendannelseskode', recovery_hint: 'Med den kan du komme ind igen, hvis du mister alle dine enheder. Gem den i en adgangskodeboks, på papir eller i din mail. Den, der har den, kan logge ind som dig.', recovery_none: 'Du har kun denne enhed og ingen gendannelseskode. Mister du telefonen, skal {name} lave et nyt link til dig.', recovery_none_owner: 'Du bestemmer i gruppen, men har kun denne enhed og ingen gendannelseskode. Mister du telefonen, kan ingen længere rette regler eller invitere.', recovery_have: 'Du har en gendannelseskode. Laver du en ny, holder den gamle op med at virke.', recovery_make: 'Lav en gendannelseskode', recovery_new: 'Lav en ny', recovery_mail: 'Send med mail', recovery_subject: 'Gendannelseskode til Navnefinder', recovery_text: 'Min gendannelseskode til Navnefinder på {server}:\n\n{code}\n\nVælg “Jeg har en invitation” i appen, og indsæt koden. Del den ikke med nogen.', recovery_used: 'Du er inde igen. Har nogen fået fat i din telefon, så log de andre enheder ud her, og lav en ny gendannelseskode.', skip: 'Spring over',
     group_number: 'Gruppens nummer er {code}. Det giver ikke adgang, men bruges, hvis den, der driver serveren, skal finde gruppen.',
     saving: 'Gem gruppen', saving_hint: 'Filen har alles svar og jeres regler. Den kan indlæses på startsiden som en ny gruppe, her eller på en anden server, hvis den, der bestemmer, er væk, eller I vil flytte. Forlad først gruppen her.', save_group: 'Gem gruppen i en fil', load_group: 'Indlæs en gemt gruppe', from_saved: 'Ny gruppe fra en gemt', from_saved_hint: 'Gemt {date}. Alle svar og regler følger med.', you_are: 'Hvem er du?', you_are_hint: 'Du kommer til at bestemme i den nye gruppe. De andre får et link hver, når gruppen er lavet.', comes_along: 'Kommer med', answers_n: 'Svar: {n}', e_same_names: 'To personer kan ikke have samme navn.', invite_again: 'Gruppen er klar. Tryk på Ret ud for hver af de andre, og send dem et nyt link.',
-    notice_locked: 'Gruppen er nu krypteret. Bed {name} om et nyt link til dig.', notice_sealed: 'Jeres gruppe er nu krypteret, så serveren ikke kan læse den. Send de andre et nyt link hver.', notice_new_device: 'En ny enhed er logget ind som dig.', show: 'Vis', heir: 'Hvem skal bestemme, når du er væk?', cancel: 'Annullér',
-    e_recovery_unsure: 'Forbindelsen røg, og din gamle kode virker måske ikke længere. Prøv igen, til du ser en ny.', e_not_saved: 'Telefonen kan ikke gemme noget, så gruppen kan ikke krypteres herfra.', e_other_session: 'Telefonen er gået over i en anden gruppe. Åbn appen igen.',
-    e_bad_invitation: 'Linket eller koden virker ikke. Det kan være brugt, udskiftet eller for gammelt. Bed om et nyt.', e_insecure: 'Det kræver en sikker forbindelse (https) at bruge appen.', e_old_link: 'Gruppekoder bruges ikke længere. Bed om et link, der kun er til dig.', e_not_sealed_yet: 'Venter på, at den, der bestemmer i gruppen, åbner den nye version af appen. Dine svar er gemt her.', e_not_everything: 'Gruppen kunne ikke krypteres endnu. Prøver igen.',
+    notice_new_device: 'En ny enhed er logget ind som dig.', show: 'Vis', heir: 'Hvem skal bestemme, når du er væk?', cancel: 'Annullér',
+    e_recovery_unsure: 'Forbindelsen røg, og din gamle kode virker måske ikke længere. Prøv igen, til du ser en ny.', e_other_session: 'Telefonen er gået over i en anden gruppe. Åbn appen igen.',
+    e_bad_invitation: 'Linket eller koden virker ikke. Det kan være brugt, udskiftet eller for gammelt. Bed om et nyt.', e_insecure: 'Det kræver en sikker forbindelse (https) at bruge appen.', 
     privacy: 'Privatliv', privacy_link: 'Sådan behandler vi dine oplysninger', unused: 'Når ingen har åbnet gruppen i 12 måneder, slettes den fra serveren med alle svar. Dine egne svar bliver på din telefon.', message_ok: 'OK',
     start_code: 'Startkode', start_hint: 'Det kræver en kode at starte en gruppe her. Den kan bruges én gang. Er du inviteret, skal du ikke bruge nogen.',
     get_place: 'Få en gratis startkode', early: 'Tidlig adgang: Det er gratis nu, og der er ledige pladser. Senere kan det koste et lille engangsbeløb at starte en gruppe her. Noget kan stadig ændre sig eller fejle.', place_yours: 'Koden er din i 7 dage: {code}', places_full: 'Alle gratis pladser er taget lige nu.',
@@ -106,7 +103,6 @@ const TEXT = {
     nickname: 'Your name', gender: 'What are you looking for?', boy: 'Boy', girl: 'Girl', both: 'Both',
     start: 'Start a group', 
     back: 'Back', join: 'Join',
-    
     swipe: 'Names', search: 'Search', lists: 'Progress', filters: 'Rules', settings: 'Settings',
     no: 'No', maybe: 'Maybe', yes: 'Yes', undo: 'Undo', left: 'Names left: {n}',
     unisex: 'Unisex', latest: '{n} babies in {year}', latest_low: 'under 3 babies in {year}', total: '{n} since {year}', never: 'under 3 babies a year since {year}', match: 'You agree on {name}!', loading: 'Loading names …',
@@ -149,7 +145,6 @@ const TEXT = {
     share_text: 'Want to find a name with me?', members: 'In the group', voted: 'Answered: {n}', you: 'you',
     looking_for: 'We are looking for', looking_hint: 'Applies to everyone in the group, and anyone can change it.', language: 'Language', leave: 'Leave the group',
     leave_sure: 'Your answers will be deleted on the server, and everything from the group on the phone. Save the group to a file first to keep them, or to go on in a new group.', leave_owner: 'Your answers will be deleted on the server, and everything from the group on the phone. {name} will then be in charge. Save the group to a file first to keep your answers, or to go on in a new group.', leave_last: 'You are the last one, so the whole group and all answers will be deleted on the server and the phone. Save the group to a file first to keep them.',
-    
     source: 'The names come from Familieretshuset’s list of approved first names. This is our own version, not the official list.',
     source_link: 'See the official list', source_date: 'Our list was last updated {date}.', source_top: 'Popularity: Statistics Denmark, names of newborns. Origin: Wikipedia and Wiktionary, shortened', code_link: 'Source code (free software, AGPL)',
     own_new: 'New simple filter', own_edit: 'Edit the filter', edit_own: 'Edit {name}', own_none: 'A simple filter is your own conditions, e.g. at most 4 letters and ends with a.', own_name: 'Name of the filter (optional)', own_first: 'What must the names fit?',
@@ -164,8 +159,7 @@ const TEXT = {
     sync: 'Synchronisation', last_sync: 'Last synchronised', never_sync: 'never', since_sync: 'Names answered since then', other_unsent: 'Filters or choices are waiting to be sent too.',
     often: 'How often', every_0: 'Right away', every_1: 'Every minute', every_5: 'Every 5 minutes', every_15: 'Every 15 minutes', after_names: 'After I answer {n} names', every_60: 'Every hour', every_1440: 'Once a day', every_null: 'Only when I tap', only_wifi: 'Only on Wi-Fi', often_hint: 'It only happens while the app is open, or when you open it. The others’ answers are fetched at the same time.', sync_hint: 'Every answer is saved on the phone first, so none are lost without a connection.', sync_now: 'Synchronise now', syncing: 'Synchronising …', no_contact: 'There is no connection right now.', not_saved: 'The browser can’t save on this phone, so keep the app open until everything is sent.',
     lost: 'The server no longer knows this phone. All your answers are still here. Use a new invitation or your recovery code, or start a new group, and they come along.', lost_new: 'Start a new group with my answers',
-    lost_locked_own: 'The group was encrypted from another of your devices. Choose “Add a device” in the settings there, and use the link here. All your answers come along.',
-    lost_locked: 'Your group is now encrypted, so the server can’t read it. Ask {name} for a new link for you. Until then you can go on answering, and all your answers come along.', lost_removed: 'You are no longer in the group. Your own answers are still here, and you can start a new group with them.',
+    lost_removed: 'You are no longer in the group. Your own answers are still here, and you can start a new group with them.',
     have_invitation: 'I have an invitation', invitation: 'Link or code', invitation_hint: 'Paste the link you got, or enter your recovery code.', go_on: 'Continue', join_as: '{by} invites you to find a name together. You are {name}.', join_plain: 'You are invited to find a name together. You are {name}.', join_device: 'Log in on this device as {name}.', join_recovery: 'Welcome back, {name}.', join_here: 'This phone is already logged in to the group as {name}.', join_leaves: 'This phone is already in a group. It leaves that one if you continue.', wrong_person: 'Not {name}? Then don’t use the link, but ask for your own.',
     install_first: 'On an iPhone, put the app on the home screen first', install_first_hint: 'Otherwise you have to log in again there. Copy the invitation, put the app on the home screen, open it and choose “I have an invitation”.', copy_invitation: 'Copy the invitation', join_anyway: 'Continue here in Safari',
     invite_person: 'Invite a person', invite_name: 'The person’s name', invite_may: 'May invite others', invite_may_hint: 'Can only add new people, not change or remove anyone.', make_link: 'Make a link', link_for: 'Link for {name}', link_hint: 'Only send it to {name}. It works once, until {date}, and whoever uses it is {name} in the group.', link_device: 'Open the link or scan the code on the other device within 15 minutes. It works once and gives access as you.', copy_link: 'Copy link', show_qr: 'QR code', link_lost: 'The link is only shown now. You can always make a new one.',
@@ -175,9 +169,9 @@ const TEXT = {
     copy_code: 'Copy the code', share_code: 'Share the code', recovery: 'Recovery code', recovery_hint: 'It gets you back in if you lose all your devices. Keep it in a password manager, on paper or in your mail. Whoever has it can log in as you.', recovery_none: 'You only have this device and no recovery code. If you lose the phone, {name} has to make a new link for you.', recovery_none_owner: 'You are in charge of the group, but only have this device and no recovery code. If you lose the phone, nobody can change rules or invite any more.', recovery_have: 'You have a recovery code. If you make a new one, the old one stops working.', recovery_make: 'Make a recovery code', recovery_new: 'Make a new one', recovery_mail: 'Send by mail', recovery_subject: 'Recovery code for Name finder', recovery_text: 'My recovery code for Name finder at {server}:\n\n{code}\n\nChoose “I have an invitation” in the app and paste the code. Don’t share it with anyone.', recovery_used: 'You are back in. If somebody has got hold of your phone, log the other devices out here, and make a new recovery code.', skip: 'Skip',
     group_number: 'The number of the group is {code}. It gives no access, but helps whoever runs the server find it.',
     saving: 'Save the group', saving_hint: 'The file has everybody’s answers and your rules. It can be loaded on the start page as a new group, here or on another server, if whoever is in charge is gone or you want to move. Leave the group here first.', save_group: 'Save the group to a file', load_group: 'Load a saved group', from_saved: 'New group from a saved one', from_saved_hint: 'Saved {date}. All answers and rules come along.', you_are: 'Who are you?', you_are_hint: 'You will be in charge of the new group. The others get a link each when the group is made.', comes_along: 'Comes along', answers_n: 'Answers: {n}', e_same_names: 'Two people can’t have the same name.', invite_again: 'The group is ready. Tap Edit next to each of the others, and send them a new link.',
-    notice_locked: 'The group is now encrypted. Ask {name} for a new link for you.', notice_sealed: 'Your group is now encrypted, so the server can’t read it. Send each of the others a new link.', notice_new_device: 'A new device has logged in as you.', show: 'Show', heir: 'Who should be in charge when you are gone?', cancel: 'Cancel',
-    e_recovery_unsure: 'The connection broke, and your old code may no longer work. Try again until you see a new one.', e_not_saved: 'The phone can’t save anything, so the group can’t be encrypted from here.', e_other_session: 'The phone has gone to another group. Open the app again.',
-    e_bad_invitation: 'The link or code doesn’t work. It may have been used, replaced or too old. Ask for a new one.', e_insecure: 'The app needs a secure connection (https).', e_old_link: 'Group codes are no longer used. Ask for a link that is only for you.', e_not_sealed_yet: 'Waiting for whoever is in charge of the group to open the new version of the app. Your answers are kept here.', e_not_everything: 'The group couldn’t be encrypted yet. Trying again.',
+    notice_new_device: 'A new device has logged in as you.', show: 'Show', heir: 'Who should be in charge when you are gone?', cancel: 'Cancel',
+    e_recovery_unsure: 'The connection broke, and your old code may no longer work. Try again until you see a new one.', e_other_session: 'The phone has gone to another group. Open the app again.',
+    e_bad_invitation: 'The link or code doesn’t work. It may have been used, replaced or too old. Ask for a new one.', e_insecure: 'The app needs a secure connection (https).', 
     privacy: 'Privacy', privacy_link: 'How we handle your data', unused: 'When nobody has opened the group for 12 months, it is deleted from the server with all answers. Your own answers stay on your phone.', message_ok: 'OK',
     start_code: 'Start code', start_hint: 'Starting a group here takes a code. It works once. If you are invited you don’t need one.',
     get_place: 'Get a free start code', early: 'Early access: it is free now, and there are places left. Later, starting a group here may cost a small one-time fee. Things may still change or fail.', place_yours: 'The code is yours for 7 days: {code}', places_full: 'All free places are taken right now.',
@@ -1737,8 +1731,7 @@ function lostPart(mine) {
   drawing = [() => {
     const reason = store.getStatus().lost;
     lost.hidden = !reason;
-    why.textContent = reason === 'locked' ? t(me.owner === me.id ? 'lost_locked_own' : 'lost_locked', { name: me.people.find((m) => m.id === me.owner)?.nickname }) : reason === 'removed' ? t('lost_removed') : t('lost');
-    fresh.hidden = reason === 'locked';
+    why.textContent = t(reason === 'removed' ? 'lost_removed' : 'lost');
   }];
   redraw = () => { if (mine === view) for (const draw of drawing) draw(); };
   redraw();
@@ -1769,7 +1762,7 @@ function syncPart() {
     button.hidden = s.lost;
     button.textContent = t(s.busy ? 'syncing' : 'sync_now');
     note.textContent = [!s.saved && t('not_saved'), s.waiting > 0 && !s.answered && t('other_unsent'),
-      !s.busy && s.error && !s.lost && (['update', 'not_sealed_yet', 'insecure', 'not_everything', 'not_saved'].includes(s.error) ? t(`e_${s.error}`) : t('no_contact'))].filter(Boolean).join(' ');
+      !s.busy && s.error && !s.lost && (['update', 'insecure'].includes(s.error) ? t(`e_${s.error}`) : t('no_contact'))].filter(Boolean).join(' ');
   };
   drawing.push(draw);
   draw();
@@ -1802,12 +1795,11 @@ function announce() {
   const notice = me && store.notice();
   if (notice && !nav.hidden) {
     bar.hidden = false;
-    bar.replaceChildren(h('p', {}, notice === 'locked' && me.owner === me.id ? t('lost_locked_own') : t(`notice_${notice}`, { name: me.people.find((m) => m.id === me.owner)?.nickname })), h('button', { type: 'button', onclick: () => {
-      if (notice === 'locked') { enterInvitation(); return; }
+    bar.replaceChildren(h('p', {}, t(`notice_${notice}`)), h('button', { type: 'button', onclick: () => {
       store.seen();
       announce();
-      open('settings', notice === 'sealed' ? 'members' : 'devices');
-    } }, t(notice === 'locked' ? 'have_invitation' : 'show')));
+      open('settings', 'devices');
+    } }, t('show')));
     return;
   }
   const message = store.message();
@@ -1883,7 +1875,7 @@ async function begin() {
     show(logo(), h('p', {}, t('e_offline')), h('button', { className: 'btn main', onclick: begin }, t('retry')));
     return;
   }
-  if (!secret && location.hash.startsWith('#join=')) { toast(t('e_old_link'), 8000); history.replaceState(null, '', '/'); }
+
   const start = !secret && startLink();
   if (start) {
     try { await fromStartLink(start); return; } catch (e) { failed(e); }

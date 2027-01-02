@@ -65,8 +65,8 @@ Without Docker it is `state/`:
 
 | | |
 |---|---|
-| `faellesnavn.db` | the database: all groups and answers, start codes and the daily sums. While the server runs, there are also two files ending in `-wal` and `-shm`, which belong to it |
-| `faellesnavn.db.version-…` | a copy from before a new version changed the database. It is deleted after 30 days |
+| `navnefinder.db` | the database: all groups and answers, start codes and the daily sums. While the server runs, there are also two files ending in `-wal` and `-shm`, which belong to it |
+| `navnefinder.db.version-…` | a copy from before a new version changed the database. It is deleted after 30 days |
 | `deleted/` | groups deleted on `/admin`, kept for 90 days |
 | `message.json` | the message to everyone, if there is one |
 
@@ -111,7 +111,7 @@ The Docker image has already set these. To use another port with Docker, change 
 |---|---|---|---|
 | `HOST` | an address | `127.0.0.1` | Who can reach the server directly. `127.0.0.1`: only programs on the same computer, such as your proxy. `0.0.0.0`: the whole network |
 | `PORT` | a number | `8080` | The port it listens on |
-| `DB_PATH` | a file | `state/faellesnavn.db` | The database. The rest of the state folder is beside it |
+| `DB_PATH` | a file | `state/navnefinder.db` | The database. The rest of the state folder is beside it |
 | `DATA_DIR` | a folder | `data` | The names |
 
 ## What the server needs
