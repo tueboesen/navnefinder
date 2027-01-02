@@ -23,34 +23,45 @@ An **easier way to find a baby name together.** Filter the approved Danish names
 - **No lock-in.** Save the whole group to a file at any time, and use it for whatever else you want.
 - **Free and open source.** Read the code, change it, or run your own server.
 
-It runs in the browser of any phone and can be put on the home screen. An Android app is being tested.
+## Get started
 
-## What it costs
+The app is free and open source, and it runs in the browser of any phone. An Android app is being tested. Choose where your group should live:
 
-- **The app is free, and its source code is open.** On your own server it costs nothing, and nothing is left out.
-- **Our server, [navne.alyflex.dk](https://navne.alyflex.dk), is in early access:** it's free now, while there are places. Later, starting a group
-  there may cost a small one-time fee, which helps pay for running it.
+### On our server: the easy way
 
-## Try it on your own computer
+1. Open **[navne.alyflex.dk](https://navne.alyflex.dk)** and tap **Start a group**.
+2. Tap **Get a free start code**.
+3. Invite the others. They don't need a code.
 
-You need [Docker](https://docs.docker.com/get-docker/):
+Our server is in **early access**: it's free now, while there are places. Later, starting a group there may cost a small one-time fee, which
+helps pay for running it.
+
+### On your own server: always free
+
+You get the whole app, and decide everything yourself. With [Docker](https://docs.docker.com/get-docker/), you can try it on your computer:
 
     git clone https://github.com/tueboesen/navnefinder && cd navnefinder
     docker compose -f compose.example.yml up -d --build
 
-Then open <http://localhost:8080> and start a group. Phones need HTTPS, so read [Running a server](docs/hosting.md) before you let others in.
+Then open <http://localhost:8080>. Before phones can use it, it needs HTTPS: [Running a server](docs/hosting.md) tells how.
 
 ## Read more
 
-| | |
-|---|---|
-| [App details](docs/using.md) | everything in the app, and how it chooses the next name |
-| [Hosting your own server](docs/hosting.md) | settings, administration and new names |
-| [Who can see and do what](docs/access.md) | invitations, encryption, and what it doesn't protect against |
-| [Is the app really this source code?](docs/verify.md) | how to check it yourself |
-| [Data origin](docs/data.md) | where the data comes from, and how it is rebuilt |
-| [How it works inside](docs/technical.md) | synchronising, rules for new versions, the Android app, and the tests |
-| [Security](SECURITY.md) | how to tell us about a hole |
+**I use the app**
+- [What it can do](docs/using.md): filters, orders, progress, and saving your group
+
+**I want to know whether it's safe**
+- [Access and encryption](docs/access.md): who can see what, lost phones, and what it doesn't protect against
+- [Is the app really this source code?](docs/verify.md): check the Android app yourself
+- [Security](SECURITY.md): tell us about a hole
+
+**I run a server**
+- [Running a server](docs/hosting.md): settings, what it takes, administration, backups and new versions
+
+**I want to change something**
+- [How it works inside](docs/technical.md): the code, synchronising, the Android app and the tests
+- [The names and what we know about them](docs/data.md): where the data comes from, and how to rebuild it
+- [Taking part](CONTRIBUTING.md) and the [roadmap](ROADMAP.md): how to help, and where we are going
 
 ## Take part
 

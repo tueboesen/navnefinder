@@ -1,6 +1,6 @@
 # Running a server
 
-python3 server.py            # http://127.0.0.1:8080, needs only Python 3.10 or newer
+    python3 server.py            # http://127.0.0.1:8080, needs only Python 3.10 or newer
     docker compose -f compose.example.yml up -d --build # or in Docker, on port 8080
 
 | Variable | Default | |
@@ -19,6 +19,13 @@ python3 server.py            # http://127.0.0.1:8080, needs only Python 3.10 or 
 | `LOG_LEVEL` | `INFO` | |
 
 **It needs HTTPS:** browsers only encrypt on a safe connection, or on `localhost`.
+The easiest way is a reverse proxy that gets the certificate by itself, such as [Caddy](https://caddyserver.com). With a domain that points to your server, and
+ports 80 and 443 open to it:
+
+    caddy reverse-proxy --from names.example.org --to localhost:8080
+
+Set `TRUST_PROXY` to `1` then, so the server can tell its visitors apart. Already have a proxy, such as Traefik or nginx? Send the address on to port 8080
+there, with `X-Forwarded-For` and `X-Forwarded-Proto`.
 
 ## What it takes
 
