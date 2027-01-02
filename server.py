@@ -177,6 +177,8 @@ class Names:
         self.version = digest[:12]
         head = json.dumps({"format": 1, "version": self.version, "first": first, "latest": latest,
                            "updated": updated, "living": living_years})
+        self.about = {"count": len(lines), "updated": updated, "latest": latest,
+                      "living": max(living_years, default=None)}  # for the administrator
         self.files = {"/data/names": _packed([head, *lines]),
                       "/data/texts": _packed([head, *texts])}
 
@@ -185,17 +187,6 @@ def _packed(lines):
     raw = "\n".join(lines).encode()
     return raw, gzip.compress(raw, 6, mtime=0)
 
-
-# ---------- filters ----------
-#
-# Only for reading the very first version of the database: today the phones check the filters
-# (cleanFilters in web/logic.js), as the server can't read them.
-#
-# {"standard": [the ready-made filters in use], "own": [groups]}, the same for everyone in the
-# group.
-#
-# A group is a pair of parentheses: {"type": "group", "join", "rules": [groups and rules], "on",
-# "not", "name"}. A rule is {"type": ..., "on", "not", and its values}.
 
 def _number(value, highest):
     return value if type(value) is int and 0 <= value <= highest else None
@@ -674,6 +665,9 @@ class App:
             self._delete_group(body["delete"])
         elif "restore" in body:
             self._restore_group(body["restore"])
+        elif "forget" in body:
+            self._deleted_file(body["forget"]).unlink()
+            log.info("the administrator deleted a group for good")
         elif "message" in body:
             self._set_message(body["message"])
         self.tidy()
@@ -694,7 +688,7 @@ class App:
                 "places": self.places(), "traffic": traffic, "sizes": history,
                 "copies": sum(f.stat().st_size for f in copies), "most": MAX_DB,
                 "disk": shutil.disk_usage(self.path.parent).free,
-                "groups": groups, "bytes": self._size(), "names": len(self.names.genders),
+                "groups": groups, "bytes": self._size(), "names": self.names.about,
                 "deleted": [{"id": f.stem, "at": int(f.stat().st_mtime), **_summary(_load(f))}
                             for f in sorted(self.deleted.glob("*.json"), reverse=True)],
                 "days": REGRET // 86400, "message": self.message}
@@ -748,10 +742,14 @@ class App:
             self.db.execute("DELETE FROM groups WHERE code = ?", (code,))
         log.info("the administrator deleted a group; it is kept as %s.json", name)
 
-    def _restore_group(self, name):
+    def _deleted_file(self, name):
         file = next((f for f in self.deleted.glob("*.json") if f.stem == name), None)
         if not file:
             raise ApiError(404, "unknown_group")
+        return file
+
+    def _restore_group(self, name):
+        file = self._deleted_file(name)
         kept = _load(file)
         if kept["version"] != _version():
             raise ApiError(409, "other_version")

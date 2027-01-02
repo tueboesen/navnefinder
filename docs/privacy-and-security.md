@@ -8,6 +8,10 @@
 | Roughly when the answers arrived | What you are called, and whether it's a boy or a girl |
 | Your IP address while you are connected | Your filters |
 
+This is how whoever runs the server sees the groups. They can delete a group, but not open it:
+
+<img src="admin-groups.png" width="420" alt="The administrator's list of made-up groups: a random ID, the number of members and answers, the size, and when it was last used and made">
+
 **The website has one limit:** the server delivers the code that encrypts, so you have to trust whoever runs it. The Android app brings its code
 along, and anyone can check it.
 

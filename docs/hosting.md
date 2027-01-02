@@ -155,7 +155,9 @@ What the server can see is in [access.md](access.md).
 
 ## Administration
 
-With `ADMIN_PASSWORD` set, `/admin` shows what follows.
+With `ADMIN_PASSWORD` set, there is a page at `/admin`:
+
+<img src="admin.png" width="420" alt="The overview of a server with 300 made-up groups: groups, members, traffic, storage, and a chart of the number of groups">
 
 **Start codes** (with `START_CODES` on): a personal code, or a link with it, starts one group within 30 days. It is shown once; the
 server keeps a hash. It counts as used when the new group has synchronised, so a lost reply doesn't cost it. Which group it was used for
@@ -164,12 +166,12 @@ isn't kept.
 **Signup**: anyone can fetch a free code while there are places, at most 3 a day for one address. An unused one holds its place for 7 days;
 a used one holds it for good. The number of places can be changed at any time, and 0 closes the signup. `App.signup` is where a payment would fit.
 
-**Traffic and storage**: requests and bytes per day and kind, and the size of the database, for the last 30 days. Only sums are kept
+**Traffic and storage**: requests and bytes per day and kind, the number of groups and the size of the database, for the last 30 days. Only sums are kept
 (400 days), never who. They count contents, not headers, and not what a proxy answers by itself.
 
-**Groups**: the Group ID, how many members and answers, when the group was made and last
+**Groups**: search for a Group ID, and sort by what was last used, unused the longest, newest or largest. Each shows its ID, how many members and answers, when the group was made and last
 used. Names and answers can't be read. People can find their Group ID at the bottom of their settings and tell you. A deleted group is kept for 90 days in `deleted/` beside the database,
-and can be brought back from the page. Its phones keep their answers; after it is brought back they go on by themselves.
+and can be brought back from the page, or deleted for good. Its phones keep their answers; after it is brought back they go on by themselves.
 Everything about it is at `/admin`, `/admin.js` and `/admin/api`, so a reverse proxy can keep `/admin*` to your own network.
 
 **A message to everyone** is written there too, in Danish, English or both. It comes with the next synchronisation and is shown
@@ -177,7 +179,10 @@ until the person taps OK. There is one at a time, kept in `message.json` beside 
 
 ## New names
 
-Put a new `data/` in place and restart the server; the phones fetch it by themselves. Answers belong to the name, not
+The names are files in `data/`, and come along when you [get a new version](#backups-and-new-versions). Often that is all that is new in it. The
+phones then fetch the names from your server by themselves, so nobody has to update the Android app for it. `/admin` shows how new your names are.
+
+Answers belong to the name, not
 to a place in a list: new names simply come up, and filters on popularity follow the new numbers.
 Names no longer approved stop coming up, but answers to them are kept (ones you liked are listed) and count
 again if the name returns.

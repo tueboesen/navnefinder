@@ -10,7 +10,7 @@ function h(tag, props = {}, ...children) {
 }
 const ERRORS = { wrong_password: 'The password is wrong.', slow_down: 'Too many wrong passwords. Wait ten minutes.',
   bad_message: 'Write something, at most 500 characters in each language.', bad_number: 'Choose a whole number from 0 to 100,000.', unknown_group: 'That group is no longer there.', other_version: 'It was deleted by another version of the app and can’t be brought back from here.' };
-const day = (at) => new Date(at * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+const day = (at) => new Date(at * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }).replace(/ /g, '\u00a0');
 const count = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
 async function ask(body = {}) {
@@ -26,13 +26,19 @@ async function ask(body = {}) {
 function login(problem = '') {
   const box = h('input', { type: 'password', required: true, autocomplete: 'current-password' });
   const note = h('p', { role: 'alert' }, problem);
-  main.replaceChildren(h('h1', {}, 'Groups'), h('form', { onsubmit: async (e) => {
+  main.replaceChildren(h('h1', {}, 'Admin'), h('form', { onsubmit: async (e) => {
     e.preventDefault();
     password = box.value;
     try { draw(await ask()); } catch (err) { note.textContent = err.message; box.select(); }
   } }, h('label', {}, 'Admin password', box), h('button', { className: 'btn main' }, 'Continue')), note);
   box.focus();
 }
+
+// what stays when the page is drawn again
+let tab = 'overview';
+let wanted = ''; // part of a Group ID
+let order = 'used';
+const PAGES = { overview: 'Overview', groups: 'Groups', codes: 'Codes', message: 'Message' };
 
 function draw(data, message = '') {
   const place = main.scrollTop;
@@ -41,29 +47,80 @@ function draw(data, message = '') {
     button.disabled = true;
     try { draw(await ask(body), done); } catch (err) { button.disabled = false; alert(err.message); }
   };
-  const sum = (g) => g.answers.reduce((n, x) => n + x, 0);
-  const active = data.groups.filter((g) => g.used > Date.now() / 1000 - 30 * 86400).length;
-  main.replaceChildren(h('h1', {}, 'Name finder'), h('p', { role: 'status', className: 'said', hidden: !message }, message),
-    h('button', { type: 'button', className: 'btn', onclick: act({}, '') }, 'Refresh'),
-    usage(data), ...startParts(data, act), h('h2', {}, 'Groups'),
-    h('p', { className: 'soft small' }, 'Names, answers and rules are encrypted on the phones and can’t be read here. People can tell you their Group ID: it is at the bottom of their settings.'),
-    h('p', { className: 'soft' }, `${count(data.groups.length, 'group', 'groups')}, ${count(data.groups.reduce((n, g) => n + g.answers.length, 0), 'member', 'members')}. ${active.toLocaleString()} used in the last 30 days.`),
-    h('ul', { className: 'names admin' }, data.groups.map((g) => h('li', {},
-      h('div', { className: 'grow' }, h('b', {}, `Group ${g.code}`),
-        h('p', { className: 'soft small' }, `${count(g.answers.length, 'member', 'members')}, ${count(sum(g), 'answer', 'answers')}, ${size(g.bytes)}`),
-        h('p', { className: 'soft small' }, `Made ${day(g.created)} · last used ${day(g.used)}`)),
-      h('button', { type: 'button', className: 'btn', onclick: (e) => {
-        if (confirm(`Delete group ${g.code} with ${count(g.answers.length, 'member', 'members')}? It can be brought back for ${data.days} days.`)) act({ delete: g.code }, 'The group is deleted.')(e);
-      } }, 'Delete')))),
-    data.deleted.length ? h('h2', {}, 'Deleted') : '',
-    data.deleted.length ? h('p', { className: 'soft small' }, `Gone for good after ${data.days} days. When a group is brought back, its members go on by themselves the next time they open the app.`) : '',
-    h('ul', { className: 'names admin' }, data.deleted.map((g) => h('li', {},
-      h('div', { className: 'grow' }, h('b', {}, `Group ${g.code}`), h('p', { className: 'soft small' }, `${count(g.members, 'member', 'members')} · deleted ${day(g.at)}`)),
-      h('button', { type: 'button', className: 'btn', onclick: act({ restore: g.id }, 'The group is back.') }, 'Bring back')))),
-    messagePart(data.message, act));
+  const parts = { overview: () => [people(data), usage(data), namesPart(data.names)], groups: () => groupsPart(data, act),
+    codes: () => startParts(data, act), message: () => [messagePart(data.message, act)] };
+  main.replaceChildren(h('div', { className: 'head' }, h('h1', {}, 'Admin'), h('button', { type: 'button', className: 'btn', onclick: act({}, '') }, 'Refresh')),
+    h('div', { className: 'seg pages', role: 'group', ariaLabel: 'Pages' }, Object.entries(PAGES).map(([key, label]) => h('button', { type: 'button', ariaPressed: key === tab, onclick: () => {
+      tab = key;
+      draw(data);
+      main.scrollTop = 0;
+      main.querySelector('.pages [aria-pressed=true]').focus();
+    } }, label))),
+    h('p', { role: 'status', className: 'said', hidden: !message }, message),
+    ...parts[tab]());
   main.scrollTop = place;
   document.getElementById('new-code')?.scrollIntoView({ block: 'center' });
 }
+
+const tile = (label, value, more) => h('div', { className: 'tile' }, h('span', { className: 'soft small' }, label), h('b', {}, value), h('span', { className: 'soft small' }, more));
+const plain = (n) => n.toLocaleString();
+const within = (days) => (at) => at > Date.now() / 1000 - days * 86400;
+
+function people({ groups }) {
+  const members = groups.reduce((n, g) => n + g.answers.length, 0);
+  return h('section', { id: 'people' }, h('h2', {}, 'Groups'), h('div', { className: 'tiles' },
+    tile('Groups', plain(groups.length), `${plain(groups.filter((g) => within(7)(g.created)).length)} new in 7 days`),
+    tile('In use', plain(groups.filter((g) => within(7)(g.used)).length), 'opened in the last 7 days'),
+    tile('Members', plain(members), groups.length ? `${(members / groups.length).toLocaleString(undefined, { maximumFractionDigits: 1 })} in a group` : '')));
+}
+
+// ---------- groups ----------
+
+const answers = (g) => g.answers.reduce((n, x) => n + x, 0);
+const ORDERS = { used: ['Last used', (a, b) => b.used - a.used], unused: ['Unused the longest', (a, b) => a.used - b.used], made: ['Newest', (a, b) => b.created - a.created],
+  answers: ['Most answers', (a, b) => answers(b) - answers(a)], members: ['Most members', (a, b) => b.answers.length - a.answers.length], bytes: ['Most space', (a, b) => b.bytes - a.bytes] };
+const AT_ONCE = 25;
+
+function groupsPart(data, act) {
+  const sure = (question, body, done) => (e) => { if (confirm(question)) act(body, done)(e); };
+  const button = (label, onclick) => h('button', { type: 'button', className: 'btn', onclick }, label);
+  const row = (g) => h('li', {},
+    h('div', { className: 'grow' }, h('b', {}, g.code),
+      h('p', { className: 'soft small' }, `${count(g.answers.length, 'member', 'members')}, ${count(answers(g), 'answer', 'answers')}, ${size(g.bytes)}`),
+      h('p', { className: 'soft small' }, `Used ${day(g.used)} · made ${day(g.created)}`)),
+    button('Delete', sure(`Delete group ${g.code} with ${count(g.answers.length, 'member', 'members')}? It can be brought back for ${data.days} days.`, { delete: g.code }, 'The group is deleted.')));
+  const gone = (g) => h('li', {},
+    h('div', { className: 'grow' }, h('b', {}, g.code), h('p', { className: 'soft small' }, `${count(g.members, 'member', 'members')} · deleted ${day(g.at)}`)),
+    h('div', { className: 'acts' }, button('Bring back', act({ restore: g.id }, 'The group is back.')),
+      button('Delete for good', sure(`Delete group ${g.code} for good? It can’t be undone.`, { forget: g.id }, 'The group is gone for good.'))));
+  const found = h('p', { className: 'soft', role: 'status' });
+  const list = h('ul', { className: 'names admin' });
+  const deleted = h('div', { id: 'deleted' });
+  let shown = AT_ONCE;
+  const show = () => {
+    const key = wanted.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const match = (g) => g.code.includes(key);
+    const hits = data.groups.filter(match).sort(ORDERS[order][1]);
+    const old = data.deleted.filter(match);
+    found.textContent = key ? `${plain(hits.length)} of ${count(data.groups.length, 'group', 'groups')}${old.length ? `, and ${plain(old.length)} deleted` : ''}` : count(hits.length, 'group', 'groups');
+    list.replaceChildren(...hits.slice(0, shown).map(row), ...(hits.length > shown ? [h('li', {}, button(`Show more (${plain(hits.length - shown)})`, () => { shown += AT_ONCE * 4; show(); }))] : []));
+    deleted.replaceChildren(...(old.length ? [h('h2', {}, 'Deleted'),
+      h('p', { className: 'soft small' }, `Gone for good after ${data.days} days. When a group is brought back, its members go on by themselves the next time they open the app.`),
+      h('ul', { className: 'names admin' }, old.map(gone))] : []));
+  };
+  const search = h('input', { type: 'search', value: wanted, placeholder: 'Such as ABCD2345', autocomplete: 'off', spellcheck: false, oninput: () => { wanted = search.value; shown = AT_ONCE; show(); } });
+  const sort = h('select', { onchange: () => { order = sort.value; shown = AT_ONCE; show(); } }, Object.entries(ORDERS).map(([key, [label]]) => h('option', { value: key, selected: key === order }, label)));
+  show();
+  return [h('section', { id: 'groups' }, h('h2', {}, 'Groups'),
+    h('p', { className: 'soft small' }, 'Names, answers and rules are encrypted on the phones and can’t be read here. People find their Group ID at the bottom of their settings.'),
+    h('div', { className: 'find' }, h('label', {}, 'Find a Group ID', search), h('label', {}, 'Sort by', sort)), found, list, deleted)];
+}
+
+// ---------- the names ----------
+
+const namesPart = ({ count: n, updated, latest, living }) => h('section', { id: 'names' }, h('h2', {}, 'The names'),
+  h('p', {}, `${plain(n)} names. ${updated ? `The same as the official list on ${day(Date.parse(updated) / 1000)}. ` : ''}Births until ${latest}${living ? `, people living in ${living}` : ''}.`),
+  h('p', { className: 'soft small' }, 'New names come with a new version of the server. The phones then fetch them by themselves, also in the Android app.'));
 
 // ---------- starting groups ----------
 
@@ -117,11 +174,9 @@ function usage(data) {
   const days = Array.from({ length: SHOWN }, (_, i) => new Date(last - (SHOWN - 1 - i) * 86400000).toISOString().slice(0, 10));
   const rows = data.traffic.filter(([at]) => at >= days[0]).map(([at, kind, requests, received, sent, failed]) => ({ at, kind, requests, received, sent, failed }));
   const sum = (key, where = () => true) => rows.filter(where).reduce((n, x) => n + x[key], 0);
-  const stored = new Map(data.sizes.map(([at, bytes]) => [at, bytes]));
-  const plain = (n) => n.toLocaleString();
+  const stored = new Map(data.sizes.map(([at, bytes, groups]) => [at, { bytes, groups }]));
   const MEASURES = { sent: ['Sent', size, (d) => sum('sent', (x) => x.at === d)], received: ['Received', size, (d) => sum('received', (x) => x.at === d)],
-    requests: ['Requests', plain, (d) => sum('requests', (x) => x.at === d)], stored: ['Database', size, (d) => stored.get(d) ?? null] };
-  const tile = (label, value, more) => h('div', { className: 'tile' }, h('span', { className: 'soft small' }, label), h('b', {}, value), h('span', { className: 'soft small' }, more));
+    requests: ['Requests', plain, (d) => sum('requests', (x) => x.at === d)], groups: ['Groups', plain, (d) => stored.get(d)?.groups ?? null], stored: ['Database', size, (d) => stored.get(d)?.bytes ?? null] };
   const today = (x) => x.at === data.today;
   const failed = sum('failed');
   const holder = h('div', {});
@@ -136,8 +191,9 @@ function usage(data) {
       tile('Database', size(data.bytes), `${data.bytes < data.most / 100 ? 'less than 1' : Math.round(data.bytes / data.most * 100)}% of its limit of ${size(data.most)}`),
       tile('Old copies and deleted groups', size(data.copies), 'deleted by themselves in time'),
       tile('Free on the disk', size(data.disk), 'shared with everything else on it')),
+    data.bytes > data.most * 0.8 ? h('p', { role: 'alert' }, '⚠ The database is almost full. At its limit no new groups can be started. Delete groups, or raise MAX_DATABASE_MB.') : '',
     failed ? h('p', { role: 'alert' }, `⚠ ${count(failed, 'request', 'requests')} failed on the server in the last 30 days. The server’s log says why.`) : '',
-    h('div', { className: 'seg four', role: 'group', ariaLabel: 'What the chart shows' }, Object.entries(MEASURES).map(([key, [label]]) => h('button', { type: 'button', ariaPressed: key === measure, onclick: (e) => {
+    h('div', { className: 'seg four', role: 'group', ariaLabel: 'What the chart shows' }, Object.entries(MEASURES).filter(([key]) => key !== 'received').map(([key, [label]]) => h('button', { type: 'button', ariaPressed: key === measure, onclick: (e) => {
       measure = key;
       for (const b of e.currentTarget.parentNode.children) b.ariaPressed = b === e.currentTarget;
       show();

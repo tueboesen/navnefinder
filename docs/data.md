@@ -46,4 +46,4 @@ Smaller updates:
 - `python3 tools/build_origins.py --texts` puts in `danish.tsv`, `english.tsv` and the corrections at the top of that script, without fetching anything.
 - `python3 tools/build_bearers.py --people` rebuilds only the people.
 
-Build it all again after the yearly release in July. To use new data on a server, see [New names](hosting.md#new-names).
+Build it all again after the yearly release in July. None of it needs a change in the code, or a new version of the Android app. To use new data on a server, see [New names](hosting.md#new-names).

@@ -989,6 +989,15 @@ class AdminTest(ServerTest):
         self.assertEqual(short(b.sync()), [(a.id, "Bo", "yes"), (a.id, "Kim", "maybe")])
         Client(self.port).accept(secret)
 
+    def test_delete_for_good(self):
+        self.pair()
+        data = self.ask(delete=self.app.one("SELECT code FROM groups")[0])
+        data = self.ask(forget=data["deleted"][0]["id"])
+        self.assertEqual((data["groups"], data["deleted"], list(self.app.deleted.iterdir())), ([], [], []))
+        for name in ("../t", "", None):
+            self.assertEqual(Client(self.port).call(
+                "/admin/api", {"password": self.admin_password, "forget": name})[0], 404)
+
     def test_a_group_of_another_version_does_not_come_back(self):
         self.pair()
         self.ask(delete=self.app.one("SELECT code FROM groups")[0])
