@@ -32,9 +32,9 @@ and `X-Forwarded-Proto`.
 
 The settings are in `compose.yml`, under `environment`. Begin with these:
 
-- `TRUST_PROXY: "1"`, now that there is a proxy in front, so the server can tell its visitors apart.
+- `PROXY_COUNT: "1"`, now that there is a proxy in front, so the server can tell its visitors apart.
 - `PRIVACY_CONTACT`: who you are and how to reach you, if others than yourself will use it.
-- `START_CODES: "1"` and an `ADMIN_PASSWORD`, if not everyone who finds the address should be able to start a group.
+- `START_CODES: "on"` and an `ADMIN_PASSWORD`, if not everyone who finds the address should be able to start a group.
 
 Also change `"8080:8080"` under `ports` to `"127.0.0.1:8080:8080"` if the proxy is on the same computer. Then nobody can go around it.
 
@@ -45,43 +45,74 @@ Also change `"8080:8080"` under `ports` to `"127.0.0.1:8080:8080"` if the proxy 
 **5. Open your own address** on your phone and start a group.
 
 **Without Docker:** `python3 server.py` starts the same server on <http://127.0.0.1:8080>. It needs only Python 3.10 or newer. The settings are then environment
-variables, such as `TRUST_PROXY=1 python3 server.py`, and you must see to it yourself that it starts with the computer.
+variables, such as `PROXY_COUNT=1 python3 server.py`, and you must see to it yourself that it starts with the computer.
+
+## What goes where
+
+The `navnefinder` folder has the program, and nothing in it changes while the server runs:
+
+| | |
+|---|---|
+| `server.py` | the whole server |
+| `web/` | the app, as the browser gets it |
+| `data/` | the names, with numbers and texts about them |
+| `compose.yml` | your settings |
+| `Dockerfile` | how the Docker image is built |
+| `android/`, `tools/`, `tests/`, `docs/`, `fastlane/` | the Android app, the scripts that build `data/`, tests, guides and texts for app stores. The server doesn't use them |
+
+What the server writes is in a folder of its own, the *state folder*. With Docker it is a volume called `navnefinder_state`, which the server sees as `/state`.
+Without Docker it is `state/`:
+
+| | |
+|---|---|
+| `faellesnavn.db` | the database: all groups and answers, start codes and the daily sums. While the server runs, there are also two files ending in `-wal` and `-shm`, which belong to it |
+| `faellesnavn.db.version-…` | a copy from before a new version changed the database. It is deleted after 30 days |
+| `deleted/` | groups deleted on `/admin`, kept for 90 days |
+| `message.json` | the message to everyone, if there is one |
+
+On the way to a phone, a request goes through your proxy, which has the certificate, to `server.py` on port 8080. The server reads the names from `data/` when it
+starts, and the groups from the database.
 
 ## Settings
 
-All of them can be left out; then the default is used. Those missing in your `compose.yml` can be added there, under `environment`.
+Each setting is a line under `environment` in your `compose.yml`, such as `START_CODES: "on"`. Keep the quotation marks. A setting that is empty or left
+out gets its default. If a value can't be used, the server doesn't start, and its log tells why: `docker compose logs`.
 
-**Who may use it**
+### Who can start a group
 
-| Setting | Default | What it does |
-|---|---|---|
-| `START_CODES` | off | `1`: starting a group takes a code, which you make on `/admin` or people take from the free places. Otherwise anyone can start one. Joining a group always takes an invitation from it |
-| `FREE_PLACES` | `0` | how many groups may be started with a code people fetch themselves. Once you have chosen a number on `/admin`, that one counts |
-| `ADMIN_PASSWORD` | none | turns on the page `/admin`, see [Administration](#administration). Choose a long one: ten wrong guesses close it for ten minutes |
+| Setting | Values | Default | |
+|---|---|---|---|
+| `START_CODES` | `on` or `off` | `off` | `off`: anyone who finds your server can start a group. `on`: it takes a start code, which works for one group. Joining a group always takes an invitation from it, whatever you choose |
+| `ADMIN_PASSWORD` | a password | empty | The password for `/admin`, where you make start codes and [look after the server](#administration). Empty: there is no such page. Choose a long one. Ten wrong guesses close the page for ten minutes |
+| `FREE_PLACES` | a number | `0` | How many start codes people can fetch themselves, one for each group. `0`: only you can hand out codes. It is only used when `START_CODES` is `on`, and only until you choose a number on `/admin` |
 
-**What your users are told**
+### What your users are told
 
-| Setting | Default | What it does |
-|---|---|---|
-| `PRIVACY_CONTACT` | none | who runs the server and how to reach them, shown on `/privacy`. Set it before others use your server |
-| `PRIVACY_NOTES_DA`, `PRIVACY_NOTES_EN` | none | what is special about your server, shown there too, in Danish and English: access logs, proxies, who else handles the data |
-| `SOURCE_URL` | this project on GitHub | where the link to the source code under Settings goes. **Set it if you have changed the code:** the licence asks you to share your version with your users |
+| Setting | Values | Default | |
+|---|---|---|---|
+| `PRIVACY_CONTACT` | text | empty | Who runs the server and how to reach them, shown on `/privacy`. Empty: the page says that you haven't told how to reach you, so fill it in before others use your server |
+| `PRIVACY_NOTES_DA` | text in Danish | empty | What is special about your server, shown on the Danish `/privacy`: access logs, proxies, who else handles the data |
+| `PRIVACY_NOTES_EN` | text in English | empty | The same for the English page |
+| `SOURCE_URL` | a web address | this project on GitHub | Where the link to the source code under Settings in the app goes. Change it if you have changed the code: the licence asks you to share your version with your users |
 
-**How it runs**
+### How the server runs
 
-| Setting | Default | What it does |
-|---|---|---|
-| `TRUST_PROXY` | `0` | how many reverse proxies stand in front of the server. Each must add to `X-Forwarded-For`, and the last must set `X-Forwarded-Proto` |
-| `MAX_DATABASE_MB` | `500` | no new groups can be started when the database is this large. Those there are go on |
-| `LOG_LEVEL` | `INFO` | how much it writes in its log: `DEBUG`, `INFO`, `WARNING` or `ERROR` |
+| Setting | Values | Default | |
+|---|---|---|---|
+| `PROXY_COUNT` | a number | `0` | How many reverse proxies a visitor passes on the way to the server. Each must add the visitor's address to `X-Forwarded-For`, as they usually do by themselves. `0`: none. `1`: for example Caddy. `2`: for example Cloudflare and then Caddy. Too low, and all visitors look like one and are slowed down together. Too high, and a visitor can pretend to be somebody else |
+| `MAX_DATABASE_MB` | a number | `500` | How large the database may get, in MB, before the server stops taking new groups. Existing groups can go on as before, and people can still join them. `0`: no new groups at all |
+| `LOG_LEVEL` | `DEBUG`, `INFO`, `WARNING` or `ERROR` | `INFO` | How much is written in the log. `ERROR`: only what went wrong. `WARNING`: also what you should look at. `INFO`: also starts, upgrades and what is done on `/admin`. `DEBUG`: also every request |
 
-**Only without Docker** (the Docker image has set these)
+### Only without Docker
 
-| Setting | Default | What it does |
-|---|---|---|
-| `HOST`, `PORT` | `127.0.0.1`, `8080` | where the server listens. `127.0.0.1` is only this computer, `0.0.0.0` is the whole network |
-| `DB_PATH` | `state/faellesnavn.db` | the database, with all groups and answers. In Docker it is in the volume `state` |
-| `DATA_DIR` | `data` | the folder with the names |
+The Docker image has already set these. To use another port with Docker, change the first number under `ports` instead.
+
+| Setting | Values | Default | |
+|---|---|---|---|
+| `HOST` | an address | `127.0.0.1` | Who can reach the server directly. `127.0.0.1`: only programs on the same computer, such as your proxy. `0.0.0.0`: the whole network |
+| `PORT` | a number | `8080` | The port it listens on |
+| `DB_PATH` | a file | `state/faellesnavn.db` | The database. The rest of the state folder is beside it |
+| `DATA_DIR` | a folder | `data` | The names |
 
 ## What the server needs
 
@@ -126,7 +157,7 @@ What the server can see is in [access.md](access.md).
 
 With `ADMIN_PASSWORD` set, `/admin` shows what follows.
 
-**Start codes** (with `START_CODES=1`): a personal code, or a link with it, starts one group within 30 days. It is shown once; the
+**Start codes** (with `START_CODES` on): a personal code, or a link with it, starts one group within 30 days. It is shown once; the
 server keeps a hash. It counts as used when the new group has synchronised, so a lost reply doesn't cost it. Which group it was used for
 isn't kept.
 
@@ -158,5 +189,5 @@ To get a new version, run this in the `navnefinder` folder. Your settings, group
     git pull
     docker compose up -d --build
 
-`DB_PATH` is the only state. Before a new version changes the database, the server copies it to `<file>.version-N-<time>` beside it. It refuses
+Everything worth keeping is in the [state folder](#what-goes-where). Before a new version changes the database, the server copies it to `<file>.version-N-<time>` beside it. It refuses
 a database from a newer version, so go back to an older version of the server only together with such a copy.

@@ -814,6 +814,22 @@ class OpenTest(ServerTest):
         self.assertNotEqual(run.returncode, 0)
         self.assertIn("START_CODES", run.stderr)
 
+    def test_settings(self):
+        def with_(**env):
+            return mock.patch.dict(os.environ, env)
+        for value, on in (("on", True), ("True", True), ("yes", True), ("1", True), ("off", False), ("0", False), (" ", False)):
+            with with_(START_CODES=value):
+                self.assertEqual(server.switch("START_CODES"), on, value)
+        for value in ("onn", "2", "enabled"):  # a slip must not leave the server open
+            with with_(START_CODES=value), self.assertRaisesRegex(SystemExit, "START_CODES must be on or off"):
+                server.switch("START_CODES")
+        for value, number in (("", 500), ("0", 0), (" 7 ", 7)):
+            with with_(MAX_DATABASE_MB=value):
+                self.assertEqual(server.number("MAX_DATABASE_MB", 500), number)
+        for value in ("-1", "1.5", "true", "500 MB"):
+            with with_(MAX_DATABASE_MB=value), self.assertRaisesRegex(SystemExit, "MAX_DATABASE_MB must be a whole number"):
+                server.number("MAX_DATABASE_MB", 500)
+
 
 class DatabaseTest(unittest.TestCase):
     """Data from every version that was ever used must survive an update of the server."""

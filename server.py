@@ -32,8 +32,29 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 ROOT = pathlib.Path(__file__).resolve().parent
 log = logging.getLogger("faellesnavn")
 
+
+def setting(name, default=""):
+    """A setting from the environment, as text. An empty one is the same as none."""
+    return os.environ.get(name, "").strip() or default
+
+
+def number(name, default):
+    value = setting(name, str(default))
+    if not re.fullmatch("[0-9]{1,9}", value):
+        raise SystemExit(f"{name} must be a whole number, 0 or more, not {value!r}")
+    return int(value)
+
+
+def switch(name):
+    """Off unless it is turned on. Anything else stops the server, so that nothing is left open by a slip."""
+    value = setting(name, "off").lower()
+    if value not in ("on", "true", "yes", "1", "off", "false", "no", "0"):
+        raise SystemExit(f"{name} must be on or off, not {value!r}")
+    return value in ("on", "true", "yes", "1")
+
+
 # Where the code of this very version can be had: the licence promises it to everyone who uses the app.
-SOURCE = os.environ.get("SOURCE_URL", "").strip() or "https://github.com/tueboesen/navnefinder"
+SOURCE = setting("SOURCE_URL", "https://github.com/tueboesen/navnefinder")
 COOKIE = "fn_session"
 # The pages in the Android app come from here, an address no website can have. Only the app may call from another
 # address than our own. It sends its session itself: never a cookie, so that nothing is done in a browser's name.
@@ -59,7 +80,7 @@ MAX_SEALED = 500  # characters in anything else that is sealed
 MAX_ANSWERS = 500  # in one request
 MAX_CHANGES = 2000  # in one reply
 MAX_LOG = 60_000  # answers in a group, more than there are names. That is 13 MB
-MAX_DB = int(os.environ.get("MAX_DATABASE_MB") or 500) * 1024 ** 2  # no new groups when the database is this large
+MAX_DB = number("MAX_DATABASE_MB", 500) * 1024 ** 2  # no new groups when the database is this large
 UNUSED = 366 * 86400  # a group nobody opens for 12 months is deleted. web/app.js and privacy.html say so
 START = 30 * 86400  # how long a start code from the administrator can be used
 SIGNUP = 7 * 86400  # and one that somebody took a free place with
@@ -1445,21 +1466,23 @@ def make_server(db_path, names, host="127.0.0.1", port=8080, trust_proxy=0,
 
 
 def main():
-    logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"),
-                        format="%(asctime)s %(levelname)s %(message)s")
-    start_codes = os.environ.get("START_CODES", "").strip() == "1"
-    if os.environ.get("CREATE_PASSWORD") and not start_codes:  # never open to everyone by surprise
-        raise SystemExit("CREATE_PASSWORD is gone. Set START_CODES=1 and make codes on /admin, or remove it to let anyone start a group")
-    names = Names(os.environ.get("DATA_DIR", ROOT / "data"))
-    db_path = pathlib.Path(os.environ.get("DB_PATH", ROOT / "state" / "faellesnavn.db"))
+    level = setting("LOG_LEVEL", "INFO").upper()
+    if level not in ("DEBUG", "INFO", "WARNING", "ERROR"):
+        raise SystemExit(f"LOG_LEVEL must be DEBUG, INFO, WARNING or ERROR, not {level!r}")
+    logging.basicConfig(level=level, format="%(asctime)s %(levelname)s %(message)s")
+    start_codes, places, password = switch("START_CODES"), number("FREE_PLACES", 0), setting("ADMIN_PASSWORD")
+    if setting("CREATE_PASSWORD") and not start_codes:  # never open to everyone by surprise
+        raise SystemExit("CREATE_PASSWORD is gone. Set START_CODES=on and make codes on /admin, or remove it to let anyone start a group")
+    names = Names(setting("DATA_DIR", ROOT / "data"))
+    db_path = pathlib.Path(setting("DB_PATH", ROOT / "state" / "faellesnavn.db"))
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    host, port = os.environ.get("HOST", "127.0.0.1"), int(os.environ.get("PORT", "8080"))
+    host, port = setting("HOST", "127.0.0.1"), number("PORT", 8080)
     server = make_server(db_path, names, host, port,
-                         int(os.environ.get("TRUST_PROXY") or 0),
-                         start_codes, int(os.environ.get("FREE_PLACES") or 0),
-                         os.environ.get("ADMIN_PASSWORD", "").strip(),
-                         [os.environ.get(key, "").strip()
-                          for key in ("PRIVACY_CONTACT", "PRIVACY_NOTES_DA", "PRIVACY_NOTES_EN")])
+                         number("PROXY_COUNT", number("TRUST_PROXY", 0)),  # its name until January 2027
+                         start_codes, places, password,
+                         [setting(key) for key in ("PRIVACY_CONTACT", "PRIVACY_NOTES_DA", "PRIVACY_NOTES_EN")])
+    if start_codes and not password and not server.RequestHandlerClass.app.places()["total"]:
+        log.warning("START_CODES is on, but without ADMIN_PASSWORD or FREE_PLACES nobody can get a code")
     log.info("%d names loaded, listening on http://%s:%d", len(names.genders), host, port)
     server.serve_forever()
 

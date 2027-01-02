@@ -69,7 +69,7 @@ function draw(data, message = '') {
 
 function startParts(data, act) {
   const { total, used, held, left } = data.places;
-  if (!data.start_codes) return [h('h2', {}, 'Start codes'), h('p', { className: 'soft' }, 'Anyone can start a group here. Set START_CODES=1 to require a code.')];
+  if (!data.start_codes) return [h('h2', {}, 'Start codes'), h('p', { className: 'soft' }, 'Anyone can start a group here. Set START_CODES=on to require a code.')];
   const places = h('input', { type: 'number', min: 0, max: 100000, step: 1, required: true, value: total });
   const note = h('input', { type: 'text', maxLength: 60, placeholder: 'Optional', autocomplete: 'off' });
   const now = Date.now() / 1000;

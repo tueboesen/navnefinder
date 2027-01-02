@@ -5,16 +5,16 @@ services:
     ports:
       - "8080:8080"
     environment:
-      # How many reverse proxies stand in front, each adding to X-Forwarded-For. 0: none.
-      TRUST_PROXY: "0"
-      # Turns on the page /admin. Choose a long one.
+      # All settings are explained in docs/hosting.md. An empty one is the same as leaving it out.
+      # How many reverse proxies stand in front of the server. "0": none.
+      PROXY_COUNT: "0"
+      # The password for the page /admin. Choose a long one. Empty: there is no such page.
       ADMIN_PASSWORD: ""
-      # "1": starting a group takes a code, made on /admin. Otherwise anyone can start one. Joining takes an invitation.
-      START_CODES: ""
+      # "on": starting a group takes a code, made on /admin. "off": anyone can start one.
+      START_CODES: "off"
       # Who runs this server and how to reach them, shown on /privacy.
       PRIVACY_CONTACT: ""
       # If you have changed the code: where your users can get your version of it (the licence asks for that).
-      # All settings are in docs/hosting.md.
       SOURCE_URL: ""
     volumes:
       - state:/state

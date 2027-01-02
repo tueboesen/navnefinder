@@ -48,7 +48,7 @@ the locked group key and a hash of the proof. So it can check an invitation, but
 - `ADMIN_PASSWORD` opens `/admin`, which should only be reachable from the administrator's own network. Ten wrong guesses close it for ten minutes.
 - The administrator sees each group's number, how many members and answers it has, and when it was made and last used. They can
   delete it and bring it back for 90 days. They can't read it, enter it or let anyone in.
-- Who may start groups: everyone, or with `START_CODES=1` those with a **start code** (59 bits), each good for one group. The administrator makes them for
+- Who may start groups: everyone, or with `START_CODES=on` those with a **start code** (59 bits), each good for one group. The administrator makes them for
   somebody (30 days), or people fetch one themselves while there are free places (7 days). The server keeps only a hash, and not which group it was for.
   That is also where a payment would fit.
 
