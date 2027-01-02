@@ -783,17 +783,22 @@ class CrowdTest(ServerTest):
         slow = socket.create_connection(("127.0.0.1", self.port))  # never says what it wants
         while self.server.open < 5 and time.monotonic() < until:
             time.sleep(0.01)
-        answer, body, _ = self.get("/")
+        answer, body, conn = self.get("/")
+        conn.close()
         self.assertEqual((answer.status, answer.headers["Retry-After"]), (503, "20"))
         self.assertIn(b"Busy right now", body)
-        self.assertEqual(self.get("/health")[0].status, 200)  # busy, not ill
+        answer, _, conn = self.get("/health")
+        conn.close()
+        self.assertEqual(answer.status, 200)  # busy, not ill
         slow.close()
         for conn in held:
             conn.close()
         while self.server.open and time.monotonic() < until:
             time.sleep(0.01)
         self.assertEqual(self.server.open, 0)
-        self.assertEqual(self.get("/")[0].status, 200)
+        answer, _, conn = self.get("/")
+        conn.close()
+        self.assertEqual(answer.status, 200)
 
 
 class OpenTest(ServerTest):
