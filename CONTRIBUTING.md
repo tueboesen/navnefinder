@@ -8,7 +8,6 @@ You are welcome here, also if you don't write code. Danish and English are both 
 | suggest something | the same place. Look first if somebody has |
 | tell about a security hole | **not in an issue**: see [SECURITY.md](SECURITY.md) |
 | correct a name | open an issue, or correct the article on Wikipedia or Wiktionary that the app links to |
-| add the names of another country | open an issue first. We need an official list that may be used, and ideally numbers of babies |
 | write code | read on |
 
 Never share an invitation link, a recovery code or a saved group: they open your group.

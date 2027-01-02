@@ -14,9 +14,11 @@ Say there what matters to you: that changes the order.
 - Members suggesting filters to the one who sets them
 
 **Later**
-- Names from other countries than Denmark, and the app in more languages
 - How many people have a name today, year by year
 - An iPhone app, if enough people miss it. The web version can be put on the home screen today
+
+**Not decided**
+- Names from other countries than Denmark
 
 **Not planned**
 - Ads, trackers, or a server that can read your answers
