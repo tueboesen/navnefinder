@@ -62,6 +62,7 @@ corrections to names are just as welcome. [CONTRIBUTING.md](CONTRIBUTING.md) tel
 
 The code is free software under the [GNU AGPL](LICENSE), version 3 or later. You may use, change, share and sell it. If you let others use
 a version you have changed, also just over the network, they must be able to get its code.
+It may also be distributed through app stores: [the permission](APP-STORES.md).
 
 The data belongs to its sources and has terms of its own: [data/LICENSE.md](data/LICENSE.md). The list of names is our own version and not
 Familieretshuset's [official list](https://familieretshuset.dk/emner/navne/navnelister/godkendte-fornavne/).

@@ -36,7 +36,7 @@ You may use AI tools, but you must understand what you send and have tried it yo
 
 ## Licence
 
-What you send in is under the same licence as the rest: the [GNU AGPL](LICENSE), version 3 or later, for code, and the terms in
-[data/LICENSE.md](data/LICENSE.md) for data. You keep the copyright to it. Only send what you have the right to share.
+What you send in is under the same licence as the rest: the [GNU AGPL](LICENSE), version 3 or later, with
+[the permission for app stores](APP-STORES.md), for code, and the terms in [data/LICENSE.md](data/LICENSE.md) for data. You keep the copyright to it. Only send what you have the right to share.
 
 This is a hobby project, so an answer can take some days. Be kind: our [code of conduct](CODE_OF_CONDUCT.md) is short.
