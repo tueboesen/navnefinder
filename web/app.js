@@ -59,6 +59,7 @@ const TEXT = {
     source: 'Navnene kommer fra Familieretshusets liste over godkendte fornavne. Dette er vores egen udgave, ikke den officielle liste.',
     source_link: 'Se den officielle liste', source_date: 'Vores liste er sidst opdateret {date}.', source_top: 'Popularitet: Danmarks Statistik, navne til nyfødte. Oprindelse: Wikipedia og Wiktionary, forkortet', code_link: 'Kildekode (fri software, AGPL)',
     own_new: 'Nyt enkelt filter', own_edit: 'Ret filteret', edit_own: 'Ret {name}', own_none: 'Et enkelt filter er dine egne betingelser, fx højst 4 bogstaver og slutter på a.', own_name: 'Navn på filteret (kan udelades)', own_first: 'Hvad skal navnene opfylde?',
+    all_boy: 'Der er {total} godkendte drengenavne i alt. {left} er ubesvarede, og filtrene viser {n} af dem.', all_girl: 'Der er {total} godkendte pigenavne i alt. {left} er ubesvarede, og filtrene viser {n} af dem.', all_both: 'Der er {total} godkendte navne i alt. {left} er ubesvarede, og filtrene viser {n} af dem.',
     own_save: 'Gem filteret', delete_own: 'Slet filteret', delete_sure: 'Slette filteret?', gives: 'Filteret giver {n} navne alene.', hides: 'skjuler {n}', 
     std_rare: 'Skjul sjældne navne', std_rare_hint: 'Højst 3 børn i alt siden {first}', std_current: 'Kun navne i brug nu', std_current_hint: 'Mindst 3 børn i {latest}', std_common: 'Skjul de mest populære', std_common_hint: 'Over 100 børn i {latest}',
     std_short: 'Kun korte navne', std_short_hint: 'Højst 5 bogstaver', std_nordic: 'Kun nordiske navne', std_nordic_hint: 'Navne med kendt nordisk oprindelse', std_double: 'Skjul dobbeltnavne', std_double_hint: 'Fx Anne-Marie',
@@ -152,6 +153,7 @@ const TEXT = {
     source: 'The names come from Familieretshuset’s list of approved first names. This is our own version, not the official list.',
     source_link: 'See the official list', source_date: 'Our list was last updated {date}.', source_top: 'Popularity: Statistics Denmark, names of newborns. Origin: Wikipedia and Wiktionary, shortened', code_link: 'Source code (free software, AGPL)',
     own_new: 'New simple filter', own_edit: 'Edit the filter', edit_own: 'Edit {name}', own_none: 'A simple filter is your own conditions, e.g. at most 4 letters and ends with a.', own_name: 'Name of the filter (optional)', own_first: 'What must the names fit?',
+    all_boy: 'There are {total} approved names for boys in all. {left} are unanswered, and the filters show {n} of them.', all_girl: 'There are {total} approved names for girls in all. {left} are unanswered, and the filters show {n} of them.', all_both: 'There are {total} approved names in all. {left} are unanswered, and the filters show {n} of them.',
     own_save: 'Save the filter', delete_own: 'Delete the filter', delete_sure: 'Delete the filter?', gives: 'The filter leaves {n} names on its own.', hides: 'hides {n}', 
     std_rare: 'Hide rare names', std_rare_hint: 'At most 3 babies in total since {first}', std_current: 'Only names in use now', std_current_hint: 'At least 3 babies in {latest}', std_common: 'Hide the most popular', std_common_hint: 'Over 100 babies in {latest}',
     std_short: 'Only short names', std_short_hint: 'At most 5 letters', std_nordic: 'Only Nordic names', std_nordic_hint: 'Names with a known Nordic origin', std_double: 'Hide double names', std_double_hint: 'E.g. Anne-Marie',
@@ -1250,7 +1252,10 @@ function filtersPage() {
   const mine = ++view;
   const f = structuredClone(me.filters);
   const submit = h('button', { type: 'button', className: 'btn main', onclick: run(async () => { await saving; if (tab === 'filters') open(starting ? 'settings' : 'swipe'); }) }, '…');
+  const overview = h('p', { className: 'soft small', ariaLive: 'polite' }, '…');
+  let counted = null; // {total, left}: all the names, and those not answered yet
   const tell = (left) => {
+    if (counted) overview.textContent = t(`all_${me.gender}`, { total: num(counted.total), left: num(counted.left), n: num(left) });
     submit.textContent = left ? t(starting ? 'next_n' : 'show_n', { n: num(left) }) : t('show_none');
     submit.disabled = !left;
   };
@@ -1298,7 +1303,7 @@ function filtersPage() {
   orders.classList.add('four');
 
   show(h('h1', {}, t('filters')), h('p', { className: 'soft' }, boss ? t(starting ? 'filters_start' : me.members.length > 1 ? 'filters_boss' : 'filters_alone') : t('filters_other', { name: me.members.find((m) => m.id === me.owner)?.nickname })),
-    h('h2', {}, t('filter_title')), h('ul', { className: 'picks' }, standard),
+    h('h2', {}, t('filter_title')), overview, h('ul', { className: 'picks' }, standard),
     [[false, 'own', 'own_new', 'own_none'], [true, 'composite', 'composite_new', 'composite_none']].map(([composite, title, fresh, hint]) => {
       const rows = own.filter((_, i) => f.own[i].composite === composite);
       return [h('h2', {}, t(title)), rows.length ? h('ul', { className: 'picks' }, rows) : h('p', { className: 'soft small' }, t(boss ? hint : 'none')),
@@ -1308,7 +1313,8 @@ function filtersPage() {
     h('div', { className: 'stick' }, submit));
   api('count', {}).then((data) => {
     if (mine !== view) return;
-    if (submit.textContent === '…') tell(data.remaining);
+    counted = data;
+    tell(submit.textContent === '…' ? data.remaining : remaining);
     for (const [id, write] of counters) write(typeof id === 'number' ? data.own[id] : data.standard[id]);
   }).catch((e) => { if (mine === view) { submit.textContent = t(starting ? 'settings' : 'swipe'); failed(e); } });
 }

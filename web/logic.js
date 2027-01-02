@@ -189,11 +189,11 @@ function open(g, filters = g.filters) {
 const listOf = (g, bits) => g.names.list.filter((n) => bits[n.i]);
 const both = (a, b) => a.reduce((count, x, i) => count + (x & b[i]), 0);
 
-/** Of the unanswered names: how many the filters leave, and how many each filter hides. */
+/** How many names there are in all. Of the unanswered ones: how many the filters leave, and how many each filter hides. */
 export function count(g) {
   const unanswered = open(g, NONE);
   const hides = (node) => { const b = fits(g.names, node, g.gender, g.filters.own); return b ? both(unanswered, b.map((x) => 1 - x)) : 0; };
-  return { remaining: sum(open(g)), standard: Object.fromEntries(Object.entries(STANDARD).map(([k, r]) => [k, hides(r)])), own: g.filters.own.map(hides) };
+  return { total: sum(filtered(g, NONE)), left: sum(unanswered), remaining: sum(open(g)), standard: Object.fromEntries(Object.entries(STANDARD).map(([k, r]) => [k, hides(r)])), own: g.filters.own.map(hides) };
 }
 /** How many names a filter being made leaves, and each rule and group in it on its own. */
 export function draft(g, { filter }) {

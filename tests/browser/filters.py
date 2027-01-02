@@ -19,6 +19,7 @@ with sync_playwright() as p:
     # ready-made filters: switches that work at once
     a.click('nav >> text=Regler');leaves(lambda n:1,'no filters');check(not a.locator('.rule, .chips, .formula').count(),'nothing advanced in sight')
     rare=lambda n:sum(n.series.get('M',()))<4
+    soon(lambda:f'Der er {fmt(len(boys))} godkendte drengenavne i alt. {fmt(len(boys))} er ubesvarede' in a.inner_text('#main'),True,'how many names there are')
     soon(lambda:a.locator('.pick',has_text='sjældne').inner_text().split('·')[1].strip(),f'skjuler {fmt(sum(map(rare,boys)))}','rare hides')
     a.screenshot(path='1.png');pick('sjældne').click();leaves(lambda n:not rare(n),'without rare names')
     pick('dobbeltnavne').click();pick('korte').click();leaves(lambda n:not rare(n) and '-' not in n.name and ' ' not in n.name and len(n.name)<=5,'three in quick succession')
