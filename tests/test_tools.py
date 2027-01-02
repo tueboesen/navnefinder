@@ -24,6 +24,13 @@ PAGE = '<table><thead><tr><th colspan="2">2026</th></tr></thead><tbody>{}</tbody
 
 
 class ToolsTest(unittest.TestCase):
+    def test_links_open_in_the_released_app(self):
+        """What the server tells Android is the app as it is built, signed with the key we say."""
+        [link] = json.loads((ROOT / "web/assetlinks.json").read_text())
+        [key] = link["target"]["sha256_cert_fingerprints"]
+        self.assertIn(key.replace(":", "").lower(), (ROOT / "docs/verify.md").read_text())
+        self.assertIn(f'applicationId = "{link["target"]["package_name"]}"', (ROOT / "android/app/build.gradle.kts").read_text())
+
     def test_called(self):
         names = {"Svend", "Margrethe", "Christian", "Nikolaj", "Hans"}
         for title, name in {"Svend Tveskæg": "Svend", "Dronning Margrethe 2.": "Margrethe", "Svend": "Svend",

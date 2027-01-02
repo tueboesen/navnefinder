@@ -42,6 +42,9 @@ export function origin(typed) {
 /** The server an invitation link leads to; null for a code alone. */
 export const serverOf = (typed) => (/#(invite|start)=/.test(typed) ? origin(typed.trim().split(/[\s#]/).find((x) => /^https?:\/\//i.test(x)) ?? '') : null);
 
+/** The invitation or start link that opened the app, once; empty when there is none. */
+export const opened = () => (inApp && /#(invite|start)=/.exec(app.link())?.input) || '';
+
 /** Whether there is a Navnefinder this app can talk to at the address. */
 export async function answers(at) {
   try { return (await (await fetch(`${at}/health`, { credentials: 'omit', cache: 'no-store' })).json()).app === 'navnefinder'; } catch { return false; }

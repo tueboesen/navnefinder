@@ -35,6 +35,7 @@ import android.widget.FrameLayout
 import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicReference
 
 /** An address no website can have, reserved by Android for pages that come with an app. The server lets it in by name. */
 private const val HOST = "appassets.androidplatform.net"
@@ -52,6 +53,7 @@ class MainActivity : Activity() {
     private var picking: ValueCallback<Array<Uri>>? = null
     private var opened = 0L
     private var saving: String? = null // the text, until a place for it is chosen
+    private val link = AtomicReference<String>() // an invitation that opened the app, until the page asks for it
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -61,7 +63,22 @@ class MainActivity : Activity() {
         frame.setOnApplyWindowInsetsListener { view, insets -> keepClear(view, insets) }
         setContentView(frame)
         if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { back() }
+        if (state == null) follow(intent)
         open()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (follow(intent)) web?.evaluateJavascript("globalThis.navnefinderOpen?.()", null) // a page that isn't ready asks by itself
+    }
+
+    /** Keeps the link somebody tapped or scanned. Other apps can send anything here, so only links to our own server. */
+    private fun follow(intent: Intent): Boolean {
+        val url = intent.data ?: return false
+        val again = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0 // opened from the list of recent apps
+        if (again || intent.action != Intent.ACTION_VIEW || url.scheme != "https" || url.host != Uri.parse(BuildConfig.DEFAULT_SERVER).host) return false
+        link.set(url.toString())
+        return true
     }
 
     private fun open() {
@@ -242,6 +259,8 @@ class MainActivity : Activity() {
     /** What the pages can ask the app to do. Called on a thread of its own. */
     private inner class Bridge {
         @JavascriptInterface fun server(): String = BuildConfig.DEFAULT_SERVER
+
+        @JavascriptInterface fun link(): String = link.getAndSet(null).orEmpty()
 
         @JavascriptInterface fun bars(top: String, below: String) = runOnUiThread { paint(Color.parseColor(top), Color.parseColor(below)) }
 

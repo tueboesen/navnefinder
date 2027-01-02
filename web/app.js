@@ -71,7 +71,7 @@ const TEXT = {
     often: 'Hvor ofte', every_0: 'Med det samme', every_1: 'Hvert minut', every_5: 'Hvert 5. minut', every_15: 'Hvert kvarter', after_names: 'Når jeg har svaret på {n} navne', names_or_minute: 'Efter {n} navne eller 1 minut', every_60: 'Hver time', every_1440: 'Én gang om dagen', every_null: 'Kun når jeg trykker', only_wifi: 'Kun på wi-fi', often_hint: 'Det sker også, når du åbner appen, og når du forlader den med svar, der ikke er sendt. De andres svar hentes samtidig.', sync_hint: 'Alle svar gemmes først på telefonen, så de aldrig går tabt uden net.', sync_now: 'Synkronisér nu', syncing: 'Synkroniserer …', no_contact: 'Der er ingen forbindelse lige nu.', not_saved: 'Browseren kan ikke gemme på telefonen, så hold appen åben, til alt er sendt.',
     lost: 'Serveren kender ikke længere denne telefon. Alle dine svar er stadig her. Brug en ny invitation eller din gendannelseskode, eller start en ny gruppe, så følger de med.', lost_new: 'Start en ny gruppe med mine svar',
     lost_removed: 'Du er ikke længere med i gruppen. Dine egne svar er stadig her, og du kan starte en ny gruppe med dem.',
-    have_invitation: 'Jeg har en invitation', invitation: 'Link eller kode', invitation_hint: 'Indsæt linket, du har fået, eller skriv din gendannelseskode.', go_on: 'Fortsæt', join_as: '{by} inviterer dig til at finde navn sammen. Du er {name}.', join_plain: 'Du er inviteret til at finde navn sammen. Du er {name}.', join_device: 'Log ind på denne enhed som {name}.', join_recovery: 'Velkommen tilbage, {name}.', join_here: 'Denne telefon er allerede logget ind i gruppen som {name}.', join_leaves: 'Denne telefon er allerede med i en gruppe. Den forlader den, hvis du fortsætter.', wrong_person: 'Er du ikke {name}? Så brug ikke linket, men bed om dit eget.',
+    have_invitation: 'Jeg har en invitation', invitation: 'Link eller kode', invitation_hint: 'Indsæt linket, du har fået, eller skriv din gendannelseskode.', invitation_scan: 'Har du en QR-kode, så scan den med telefonens kamera. Den åbner her i appen.', go_on: 'Fortsæt', join_as: '{by} inviterer dig til at finde navn sammen. Du er {name}.', join_plain: 'Du er inviteret til at finde navn sammen. Du er {name}.', join_device: 'Log ind på denne enhed som {name}.', join_recovery: 'Velkommen tilbage, {name}.', join_here: 'Denne telefon er allerede logget ind i gruppen som {name}.', join_leaves: 'Denne telefon er allerede med i en gruppe. Den forlader den, hvis du fortsætter.', wrong_person: 'Er du ikke {name}? Så brug ikke linket, men bed om dit eget.',
     install_first: 'På iPhone skal appen først lægges på hjemmeskærmen', install_first_hint: 'Ellers skal du logge ind igen dér. Kopiér invitationen, læg appen på hjemmeskærmen, åbn den, og vælg “Jeg har en invitation”.', copy_invitation: 'Kopiér invitationen', join_anyway: 'Fortsæt her i Safari',
     invite_person: 'Invitér en person', invite_name: 'Personens navn', invite_may: 'Må invitere andre', invite_may_hint: 'Kan kun tilføje nye personer, ikke ændre eller fjerne nogen.', make_link: 'Lav link', link_for: 'Link til {name}', link_hint: 'Send det kun til {name}. Det virker én gang, til og med {date}, og den, der bruger det, er {name} i gruppen.', link_device: 'Åbn linket eller skan koden på den anden enhed inden for 15 minutter. Det virker én gang og giver adgang som dig.', copy_link: 'Kopiér link', show_qr: 'QR-kode', link_lost: 'Linket vises kun nu. Du kan altid lave et nyt.',
     invited_by: 'Inviteret af {name}',
@@ -164,7 +164,7 @@ const TEXT = {
     often: 'How often', every_0: 'Right away', every_1: 'Every minute', every_5: 'Every 5 minutes', every_15: 'Every 15 minutes', after_names: 'After I answer {n} names', names_or_minute: 'After {n} names or 1 minute', every_60: 'Every hour', every_1440: 'Once a day', every_null: 'Only when I tap', only_wifi: 'Only on Wi-Fi', often_hint: 'It also happens when you open the app, and when you leave it with answers that aren’t sent. The others’ answers are fetched at the same time.', sync_hint: 'Every answer is saved on the phone first, so none are lost without a connection.', sync_now: 'Synchronise now', syncing: 'Synchronising …', no_contact: 'There is no connection right now.', not_saved: 'The browser can’t save on this phone, so keep the app open until everything is sent.',
     lost: 'The server no longer knows this phone. All your answers are still here. Use a new invitation or your recovery code, or start a new group, and they come along.', lost_new: 'Start a new group with my answers',
     lost_removed: 'You are no longer in the group. Your own answers are still here, and you can start a new group with them.',
-    have_invitation: 'I have an invitation', invitation: 'Link or code', invitation_hint: 'Paste the link you got, or enter your recovery code.', go_on: 'Continue', join_as: '{by} invites you to find a name together. You are {name}.', join_plain: 'You are invited to find a name together. You are {name}.', join_device: 'Log in on this device as {name}.', join_recovery: 'Welcome back, {name}.', join_here: 'This phone is already logged in to the group as {name}.', join_leaves: 'This phone is already in a group. It leaves that one if you continue.', wrong_person: 'Not {name}? Then don’t use the link, but ask for your own.',
+    have_invitation: 'I have an invitation', invitation: 'Link or code', invitation_hint: 'Paste the link you got, or enter your recovery code.', invitation_scan: 'If you have a QR code, scan it with the phone’s camera. It opens here in the app.', go_on: 'Continue', join_as: '{by} invites you to find a name together. You are {name}.', join_plain: 'You are invited to find a name together. You are {name}.', join_device: 'Log in on this device as {name}.', join_recovery: 'Welcome back, {name}.', join_here: 'This phone is already logged in to the group as {name}.', join_leaves: 'This phone is already in a group. It leaves that one if you continue.', wrong_person: 'Not {name}? Then don’t use the link, but ask for your own.',
     install_first: 'On an iPhone, put the app on the home screen first', install_first_hint: 'Otherwise you have to log in again there. Copy the invitation, put the app on the home screen, open it and choose “I have an invitation”.', copy_invitation: 'Copy the invitation', join_anyway: 'Continue here in Safari',
     invite_person: 'Invite a person', invite_name: 'The person’s name', invite_may: 'May invite others', invite_may_hint: 'Can only add new people, not change or remove anyone.', make_link: 'Make a link', link_for: 'Link for {name}', link_hint: 'Only send it to {name}. It works once, until {date}, and whoever uses it is {name} in the group.', link_device: 'Open the link or scan the code on the other device within 15 minutes. It works once and gives access as you.', copy_link: 'Copy link', show_qr: 'QR code', link_lost: 'The link is only shown now. You can always make a new one.',
     invited_by: 'Invited by {name}',
@@ -388,7 +388,7 @@ function enterInvitation() {
   const box = h('input', { type: 'text', required: true, autocomplete: 'off', autocapitalize: 'none', spellcheck: false });
   show(logo(),
     h('form', { onsubmit: run(async () => (/#start=/.test(box.value) ? fromStartLink(box.value) : showInvitation(box.value))) },
-      h('label', {}, t('invitation'), box, h('span', { className: 'soft small' }, t('invitation_hint')), (place.ownServer() || !place.server()) && h('span', { className: 'soft small' }, ` ${t('invitation_server')}`)), h('button', { className: 'btn main' }, t('go_on'))), backLink());
+      h('label', {}, t('invitation'), box, h('span', { className: 'soft small' }, t('invitation_hint')), place.inApp && place.server() && !place.ownServer() && h('span', { className: 'soft small' }, t('invitation_scan')), (place.ownServer() || !place.server()) && h('span', { className: 'soft small' }, ` ${t('invitation_server')}`)), h('button', { className: 'btn main' }, t('go_on'))), backLink());
   box.focus();
 }
 
@@ -1928,7 +1928,8 @@ function open(name, at) {
 }
 
 async function begin() {
-  const secret = invitation();
+  const link = place.opened();
+  const secret = /#invite=/.test(link) ? link : invitation();
   try {
     me = await store.load() || await store.resume() ? await api('me') : null;
     if (store.has() && !me) { // it was closed halfway through joining
@@ -1942,7 +1943,7 @@ async function begin() {
     return;
   }
 
-  const start = !secret && startLink();
+  const start = !secret && (link || startLink());
   if (start) {
     try { await fromStartLink(start); return; } catch (e) { failed(e); }
   }
@@ -1964,6 +1965,11 @@ window.addEventListener('hashchange', () => { if (invitation() || startLink()) b
 
 document.documentElement.lang = lang; document.title = t('app');
 begin();
+/** Android has a link for us, while the app is already open. */
+globalThis.navnefinderOpen = () => {
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+  begin();
+};
 /** Android's back button. True when there was something here to go back from. */
 globalThis.navnefinderBack = () => {
   const dialog = [...document.querySelectorAll('dialog[open]')].at(-1);

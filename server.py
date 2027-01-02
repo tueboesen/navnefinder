@@ -100,6 +100,7 @@ STATIC = {
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/sw.js": ("sw.js", "text/javascript; charset=utf-8"),
     "/manifest.webmanifest": ("manifest.webmanifest", "application/manifest+json"),
+    "/.well-known/assetlinks.json": ("assetlinks.json", "application/json"),  # Android opens our links in the app
     "/icon.svg": ("icon.svg", "image/svg+xml"),
     "/icon-180.png": ("icon-180.png", "image/png"),
     "/icon-192.png": ("icon-192.png", "image/png"),

@@ -14,6 +14,8 @@ android {
         targetSdk = 36
         versionCode = 6
         versionName = "1.0"
+        // links to this server open in the app, if the server knows the app: web/assetlinks.json
+        manifestPlaceholders["host"] = defaultServer.substringAfter("://").substringBefore("/").substringBefore(":").ifEmpty { "no-server.invalid" }
         buildConfigField("String", "DEFAULT_SERVER", "\"$defaultServer\"")
     }
     buildFeatures { buildConfig = true; resValues = true }

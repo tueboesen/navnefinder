@@ -102,6 +102,8 @@ from this source: [docs/verify.md](verify.md). If you release a version of your 
 - F-Droid shows the texts and pictures in `fastlane/`. `tests/browser/store_pictures.py` takes the pictures again. A new version needs
   `changelogs/<versionCode>.txt` in both languages.
 - The server must have `https`, also at home.
+- Invitations open in the app when they are tapped or scanned, if they lead to the server the app was built with. Android asks that server
+  whether it knows the app (`web/assetlinks.json`), when the app is installed. With your own key, put its fingerprint and your application ID there.
 - Phones get new versions of the app later than the web does. Until they have, a server must go on understanding them (see `OLDEST` below).
 
 ## The code

@@ -9,7 +9,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import server  # noqa: E402
 
-LEFT_OUT = {"/sw.js", "/manifest.webmanifest", "/icon-180.png", "/icon-512.png"}  # for browsers
+LEFT_OUT = {"/sw.js", "/.well-known/assetlinks.json", "/manifest.webmanifest", "/icon-180.png", "/icon-512.png"}  # for browsers
 
 
 def main(folder):

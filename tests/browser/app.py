@@ -13,7 +13,7 @@ def pages(r):
     r.fulfill(status=200,body=f.read_bytes(),headers={'Content-Type':{'.js':'text/javascript','.svg':'image/svg+xml'}.get(f.suffix) or mimetypes.guess_type(f.name)[0] or 'text/plain; charset=utf-8','Content-Security-Policy':CSP})
 def app(b,start=S,**k):
     c=b.new_context(viewport={'width':375,'height':667},device_scale_factor=2,locale='da-DK',**k);c.set_default_timeout(6000);c.route(HOME+'**',pages)
-    c.add_init_script("globalThis.asked=[];globalThis.NavnefinderAndroid={server:()=>%s,share:(a,b)=>asked.push(['share',a,b]),copy:(a)=>asked.push(['copy',a]),save:(a,b)=>asked.push(['save',a,b]),bars:(a,b)=>{globalThis.bars=[a,b]},buzz:(a)=>{globalThis.felt=(globalThis.felt??[]).concat(a)}}"%json.dumps(start));return page(c)
+    c.add_init_script("globalThis.asked=[];globalThis.NavnefinderAndroid={link:()=>{const l=sessionStorage.getItem('link')??'';sessionStorage.removeItem('link');return l},server:()=>%s,share:(a,b)=>asked.push(['share',a,b]),copy:(a)=>asked.push(['copy',a]),save:(a,b)=>asked.push(['save',a,b]),bars:(a,b)=>{globalThis.bars=[a,b]},buzz:(a)=>{globalThis.felt=(globalThis.felt??[]).concat(a)}}"%json.dumps(start));return page(c)
 toast=lambda g:g.inner_text('#toast');me=lambda g:api(g,'me');back=lambda g:g.evaluate('navnefinderBack()');cookies=[]
 with sync_playwright() as p:
     b=p.chromium.launch(channel=os.environ.get('CHANNEL','chrome'),args=['--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'])
@@ -32,6 +32,11 @@ with sync_playwright() as p:
     a.click('text=Invitér');a.wait_for_selector('dialog[open]');a.screenshot(path='2.png');check(back(a),'back from inviting')
     link=invite(a,'Ben');check(link.startswith(S+'/#invite='),'links lead to the server');w=phone(b,locale='da-DK');use(w,link);check([x['nickname'] for x in me(w)['people']]==['Ann','Ben'],'the web joins from the app');check(len(w.context.cookies())==1,'which still has its cookie')
     api(w,'vote',{'name':'Aksel','vote':'yes'});sync(w);sync(a);check(sorted(a.evaluate("import('/store.js').then(s=>JSON.parse(s.backup()).members.map(m=>m.answers.length))"))==[1,1],'answers go both ways')
+    # a link that is tapped, or scanned with the camera: with the app closed, and with it open
+    scan=lambda g,l:g.evaluate("l=>sessionStorage.setItem('link',l)",l);n=app(b);n.goto(HOME);n.wait_for_selector('.logo');scan(n,invite(a,'Cat'));n.reload();n.wait_for_selector('text=Cat');check(True,'a scanned invitation opens in the app')
+    n.click('text=Tilbage');n.click('text=Jeg har en invitation');check('telefonens kamera' in n.inner_text('#main'),'and the app says that it can');scan(n,invite(a,'Dan'));n.evaluate('navnefinderOpen()');n.wait_for_selector('text=Dan');n.locator('main button.btn.main').click();n.wait_for_selector('.card');check(me(n)['nickname']=='Dan','also while it is open')
+    n.click('.card .info');scan(n,invite(a,'Eva'));n.evaluate('navnefinderOpen()');n.wait_for_selector('text=Eva');check(not n.locator('dialog').count() and me(n)['nickname']=='Dan','nobody leaves a group without being asked')
+    n.reload();n.wait_for_selector('.card');check(True,'and the link is only used once');n.context.close();[api(a,'remove',{'member':x['id']}) for x in me(a)['people'] if x['nickname'] in('Cat','Dan','Eva')];sync(a)
     # the web's own group on the phone as one more device, with another server set at first
     d=api(w,'invite',{'kind':'device'})['link'];c=app(b,other.url.rstrip('/'));c.goto(HOME);c.click('text=Jeg har en invitation');c.fill('input[type=text]',d);c.click('button:text-is("Fortsæt")');c.wait_for_selector('text=Ben');c.locator('main button.btn.main').click();c.wait_for_selector('.card')
     check(me(c)['id']==me(w)['id'] and c.evaluate("import('/place.js').then(p=>p.server())")==S,'a link for another device also sets the server');sync(w);check('Android, app' in [x['device'] for x in me(w)['devices']],'and is on the list of devices')

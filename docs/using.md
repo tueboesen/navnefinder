@@ -46,7 +46,8 @@ your speed over the last week.
 
 - **One person is in charge:** sets the filters, and invites, renames and removes people (with their answers). That person can let others
   invite too, or hand the group over.
-- **Everybody gets a link of their own**, which works once.
+- **Everybody gets a link of their own**, which works once. It can also be scanned as a QR code with the phone's camera, and opens in the
+  Android app if that is installed.
 - **Who sees the answers?** The one in charge chooses whether you see each other's answers after answering yourself, always, or never.
   It can be changed later.
 
