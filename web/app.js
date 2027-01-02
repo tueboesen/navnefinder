@@ -31,7 +31,7 @@ const TEXT = {
     reveal_always: 'Altid', reveal_always_hint: 'Også mens I vælger.', reveal_never: 'Aldrig', reveal_never_hint: 'Kun de navne, I er enige om.',
     reveal_all: 'Gælder for alle i gruppen, og kun du kan ændre det.', reveal_other: 'Gælder for alle i gruppen, og {name} bestemmer det.', saved: 'Gemt', others: 'De andre kan lide',
     info: 'Om {name}', t_origin: 'Oprindelse', t_popularity: 'Popularitet', t_answers: 'Svar',
-    no_origin: 'Vi har ingen oplysninger om navnets oprindelse.', form_of: 'Form af {name}', about_base: 'Om {name}', source_at: 'Kilde: {site}', only_english: 'Findes kun på engelsk.', retold: 'Kort gengivet på dansk af AI.',
+    origin_unknown: 'Ukendt oprindelse', no_origin: 'Vi har ingen oplysninger om navnets oprindelse.', form_of: 'Form af {name}', about_base: 'Om {name}', source_at: 'Kilde: {site}', only_english: 'Findes kun på engelsk.', retold: 'Kort gengivet på dansk af AI.',
     no_births: 'Færre end 3 børn om året har fået navnet siden {year}.', boys: 'Drenge', girls: 'Piger', under3: 'under 3',
     table: 'Vis som tabel', year: 'År', drag_hint: 'Træk fingeren hen over grafen for at se hvert år.',
     o_nordic: 'Nordisk', o_germanic: 'Germansk og engelsk', o_hebrew: 'Hebraisk', o_greek: 'Græsk', o_latin: 'Latin', o_romance: 'Fransk, italiensk, spansk', o_celtic: 'Keltisk', o_slavic: 'Slavisk', o_baltic: 'Finsk, baltisk, ungarsk', o_arabic: 'Arabisk', o_persian: 'Persisk og kurdisk', o_turkic: 'Tyrkisk', o_indian: 'Indisk', o_eastasian: 'Østasiatisk', o_african: 'Afrikansk', births_hint: 'Danmarks Statistik oplyser kun tal på 3 eller flere om året. Lavere tal tæller som 0.', show_n: 'Vis navne ({n})', show_none: 'Ingen navne passer',
@@ -124,7 +124,7 @@ const TEXT = {
     reveal_always: 'Always', reveal_always_hint: 'Also while you are choosing.', reveal_never: 'Never', reveal_never_hint: 'Only the names you agree on.',
     reveal_all: 'Applies to everyone in the group, and only you can change it.', reveal_other: 'Applies to everyone in the group, and {name} decides on it.', saved: 'Saved', others: 'The others like',
     info: 'About {name}', t_origin: 'Origin', t_popularity: 'Popularity', t_answers: 'Answers',
-    no_origin: 'We have no information about where this name comes from.', form_of: 'A form of {name}', about_base: 'About {name}', source_at: 'Source: {site}', only_english: '', retold: 'Retold briefly in English by AI.',
+    origin_unknown: 'Unknown origin', no_origin: 'We have no information about where this name comes from.', form_of: 'A form of {name}', about_base: 'About {name}', source_at: 'Source: {site}', only_english: '', retold: 'Retold briefly in English by AI.',
     no_births: 'Fewer than 3 babies a year were given this name since {year}.', boys: 'Boys', girls: 'Girls', under3: 'under 3',
     table: 'Show as table', year: 'Year', drag_hint: 'Drag along the graph to see each year.',
     o_nordic: 'Nordic', o_germanic: 'Germanic and English', o_hebrew: 'Hebrew', o_greek: 'Greek', o_latin: 'Latin', o_romance: 'French, Italian, Spanish', o_celtic: 'Celtic', o_slavic: 'Slavic', o_baltic: 'Finnish, Baltic, Hungarian', o_arabic: 'Arabic', o_persian: 'Persian and Kurdish', o_turkic: 'Turkish', o_indian: 'Indian', o_eastasian: 'East Asian', o_african: 'African', births_hint: 'Statistics Denmark only publishes numbers of 3 or more a year. Lower ones count as 0.', show_n: 'Show names ({n})', show_none: 'No names fit',
@@ -524,8 +524,9 @@ function factsOf(card) {
 }
 
 /** The babies of all the years, as a small curve without numbers. */
-function trend(series) {
-  const top = Math.max(...series);
+function trend(births) {
+  const series = births.length ? births : [0, 0];
+  const top = Math.max(20, ...series); // a handful of babies shouldn't look like a wave
   const line = `M${series.map((v, i) => `${(i / (series.length - 1) * 260).toFixed(1)} ${(51 - v / top * 46).toFixed(1)}`).join('L')}`;
   return h('div', { className: 'since', ariaHidden: 'true' },
     svg('svg', { viewBox: '0 0 260 54', class: 'trend', preserveAspectRatio: 'none' }, svg('path', { class: 'area', d: `${line}L260 54L0 54z` }), svg('path', { class: 'line', d: line, 'vector-effect': 'non-scaling-stroke' })),
@@ -545,10 +546,10 @@ function drawCard() {
   const surname = kept.get('surname');
   const el = h('div', { className: 'card' }, verdict,
     h('div', { className: 'name', lang: 'da' }, card.name), surname && h('div', { className: 'surname' }, surname),
-    card.origins.length > 0 && h('div', { className: 'from' }, card.origins.slice(0, 3).map((o) => h('span', {}, t(`o_${o}`)))),
+    h('div', { className: 'from' }, card.origins.length ? card.origins.slice(0, 3).map((o) => h('span', {}, t(`o_${o}`))) : h('span', { className: 'none' }, card.of ? t('form_of', { name: card.of }) : t('origin_unknown'))),
     h('div', { className: 'fact small' }, facts),
     card.answers?.length ? h('div', { className: 'fact small' }, answersText(card.answers, me.members)) : null,
-    infoButton(card.name), card.total >= 50 && trend(card.series));
+    infoButton(card.name), trend(card.series));
   const button = (vote) => h('button', { className: vote, onclick: () => answer(vote, el) },
     h('span', { className: 'glyph', ariaHidden: 'true' }, icon(vote)), t(vote));
   const waits = h('span', {}, waitingText());

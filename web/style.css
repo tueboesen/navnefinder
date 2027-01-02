@@ -199,28 +199,29 @@ legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
 .swipe { display: flex; flex-direction: column; height: 100%; overflow: hidden; padding-bottom: 14px; }
 .swipe .soft { color: var(--soft-field); }
 .swipe .link { color: var(--on-field); text-decoration: none; font-weight: 600; }
-.swipe .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; }
+.swipe .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; }
 .swipe .top .link { display: inline-flex; align-items: center; gap: 6px; }
 .swipe :focus-visible { outline-color: var(--on-field); }
-.stage { flex: 1; min-height: 190px; display: grid; align-items: center; padding: 4px 0 24px; }
+.stage { flex: 1; min-height: 190px; display: grid; grid-template-rows: minmax(0, 1fr); align-items: center; padding: 4px 0 24px; }
 .stage > * { grid-area: 1 / 1; }
 .card, .under { width: 100%; height: 100%; max-height: 460px; min-width: 0; position: relative; border-radius: var(--card-r); background: var(--card); box-shadow: 0 2px 4px rgb(0 0 0 / .12), 0 12px 30px rgb(0 0 0 / .18); }
 .under { transform: translateY(10px) scale(.94); transform-origin: bottom; opacity: .5; box-shadow: none; }
 .card {
-  padding: 26px 26px 18px; display: flex; flex-direction: column; justify-content: center; text-align: center; color: var(--name);
+  padding: 26px 26px 18px; display: flex; flex-direction: column; text-align: center; color: var(--name);
   touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
 }
-.card .name { font: var(--weight) var(--size, 3.4rem)/1.15 var(--head); letter-spacing: -.02em; overflow-wrap: normal; white-space: nowrap; margin-top: auto; }
+.card::before { content: ""; flex: 0 0 20%; } /* so that the name is always in the same place; the curve gives way */
+.card .name { font: var(--weight) var(--size, 3.4rem)/3.9rem var(--head); letter-spacing: -.02em; overflow-wrap: normal; white-space: nowrap; }
 .card .surname { font: 600 calc(var(--size, 3.4rem) * .5)/1.25 var(--head); white-space: nowrap; opacity: .8; }
 .card .fact { color: var(--fact); margin-top: 8px; }
-.card .from { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 12px; }
+.card .from { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: flex-start; margin-top: 12px; flex: none; height: 1.9rem; overflow: hidden; } /* one line; what doesn't fit is under (i) */
 .card .from span { padding: 3px 12px; border-radius: 99px; font-size: .875rem; background: color-mix(in srgb, var(--name) 12%, var(--card)); }
-.card .since { margin: auto 4px 0; padding-top: 12px; color: var(--fact); }
+.card .from .none { padding: 3px 0; background: none; color: var(--fact); }
+.card .since { margin: auto 4px 0; padding-top: 8px; min-height: 0; display: flex; flex-direction: column; color: var(--fact); }
 .card .since .ends { margin: 2px 0 0; }
-.trend { display: block; width: 100%; height: 54px; }
+.trend { display: block; width: 100%; flex: 0 1 54px; min-height: 0; }
 .trend .line { fill: none; stroke: var(--name); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .trend .area { fill: var(--name); opacity: .12; }
-.card > :last-child:not(.since) { margin-bottom: auto; }
 .card.fly { transition: transform .2s ease-in, opacity .2s; opacity: 0; }
 .card.back { transition: transform .2s; }
 .verdict { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 4px 18px; white-space: nowrap;
@@ -248,8 +249,9 @@ legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
 .votes .maybe .glyph { width: 54px; height: 54px; } .votes .maybe .icon { width: 26px; height: 26px; }
 .votes .no .glyph { color: var(--no-mark); } .votes .maybe .glyph { color: var(--maybe-mark); } .votes .yes .glyph { background: var(--yes-fill); color: #fff; }
 .votes .i-yes, .answer .i-yes, .agree .i-yes { fill: currentColor; }
+@media (max-height: 640px) { .card::before { flex-basis: 8%; } }
 @media (max-height: 560px) { /* small phones, and when lying down */
-  .card .since { display: none; } .card { padding: 12px 26px; } .stage { min-height: 150px; padding-bottom: 16px; }
+  .card .since { display: none; } .card::before { flex-shrink: 1; } .card { padding: 12px 26px; } .stage { min-height: 150px; padding-bottom: 16px; }
   .votes .glyph, .votes .maybe .glyph { width: 48px; height: 48px; }
 }
 

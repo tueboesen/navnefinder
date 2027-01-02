@@ -491,7 +491,7 @@ export function next(g, { skip = [] } = {}, random = Math.random, size = BATCH) 
     const own = my.order === 'smart' ? smart(mineFirst, learn(g), size, random) : inOrder(mineFirst, g, my).slice(0, size);
     cards = mix(own, liked.map((n) => [n, liking.get(n.name)]), spare, last < 0 ? shown.length : last, size, random);
   }
-  return { remaining: candidates.length, cards: cards.map((n) => ({ ...cardOf(g, n), origins: n.origins, series: yearly(n, g.gender), ...(g.reveal === 'always' ? { answers: answersTo(g, n.name) } : {}) })) };
+  return { remaining: candidates.length, cards: cards.map((n) => ({ ...cardOf(g, n), origins: n.origins, of: n.of, series: yearly(n, g.gender), ...(g.reveal === 'always' ? { answers: answersTo(g, n.name) } : {}) })) };
 }
 
 /** Babies each year, of the sexes the group looks for. */

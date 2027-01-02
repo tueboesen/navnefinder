@@ -19,6 +19,15 @@ with sync_playwright() as p:
         if a.inner_text('.card .name')=='Niklas': break
         a.keyboard.press('ArrowLeft');a.wait_for_timeout(260)
     check('Græsk' in a.inner_text('.card .from') and a.locator('.card .trend').count()==1 and '1985' in a.inner_text('.card .since'),'origin and popularity on the card')
+    # the name stays where it is, whatever is known about it
+    api(a,'filters',{'standard':['current'],'own':[]});a.reload();a.wait_for_selector('.card');seen={}
+    for _ in range(40):
+        y=a.evaluate("(()=>{const q=s=>document.querySelector('.card '+s),r=q('.name').getBoundingClientRect(),t=q('.trend').getBoundingClientRect(),f=q('.from').getBoundingClientRect();const c=document.querySelector('.card').getBoundingClientRect();return [[c.top,c.height,r.top,r.height,f.top,f.height].map(Math.round).join(),!!q('.from .none')]})()");seen.setdefault(y[1],set()).add(y[0]);assert a.locator('.card .trend .line').bounding_box()['width']>100;a.keyboard.press('ArrowLeft');a.wait_for_timeout(230)
+    check(set(seen)=={True,False} and len(set.union(*seen.values()))==1,f'every name is in the same place: {seen}')
+    a.set_viewport_size({'width':320,'height':568});a.wait_for_timeout(200);seen=set()
+    for _ in range(25):
+        seen.add(a.evaluate("(()=>{const c=document.querySelector('.card'),b=c.getBoundingClientRect(),r=c.querySelector('.name').getBoundingClientRect(),e=c.querySelector('.ends').getBoundingClientRect();return [Math.round(b.height),Math.round(r.top),e.bottom<=b.bottom].join()})()"));a.keyboard.press('ArrowLeft');a.wait_for_timeout(230)
+    check(len(seen)==1 and 'true' in str(seen),f'also on a small phone: {seen}');a.set_viewport_size({'width':375,'height':667})
     a.click('nav >> text=Indstillinger');a.wait_for_selector('text=Udseende');until(lambda:rgb(bar(a))==ground(a)!=cards,'and of the other pages',a)
     root=lambda:a.evaluate("[document.documentElement.dataset.look,document.documentElement.hasAttribute('data-dark')]");check(root()==['tape',False],'name tape and light at first')
     a.emulate_media(color_scheme='dark');until(lambda:root()==['tape',True],'dark with the phone',a);a.click('button:text-is("Lyst")');check(root()==['tape',False],'light whatever the phone says')
