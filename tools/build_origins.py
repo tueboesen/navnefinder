@@ -379,19 +379,21 @@ def wikipedia(lang, names):
 
 
 def write(rows):
-    """Corrects the rows, adds our own Danish texts (marked with a 1) and saves them."""
-    lines = (ROOT / "data" / "danish.tsv").read_text(encoding="utf-8").splitlines()
-    ours = dict(line.split("\t") for line in lines if not line.startswith("#"))
+    """Corrects the rows, adds our own texts (marked with a 1) where a language has none, and saves them."""
+    ours = {}
+    for lang, file in (("da", "danish.tsv"), ("en", "english.tsv")):
+        lines = (ROOT / "data" / file).read_text(encoding="utf-8").splitlines()
+        ours[lang] = dict(line.split("\t") for line in lines if not line.startswith("#"))
     out = []
     for row in rows:
         name, text = row["name"], dict(row.get("text", {}))
         if name in OTHER_WORD:
             text = {}
         text = {lang: [tidy(found[0]), *found[1:]] for lang, found in text.items() if tidy(found[0])}
-        if len(text.get("da", ())) == 3:
-            del text["da"]
-        if name in ours and "en" in text and "da" not in text:
-            text["da"] = [ours[name], text["en"][1], 1]
+        text = {lang: found for lang, found in text.items() if len(found) == 2}  # without ours from last time
+        for lang, other in (("da", "en"), ("en", "da")):
+            if name in ours[lang] and lang not in text and len(text.get(other, ())) == 2:
+                text[lang] = [ours[lang][name], text[other][1], 1]
         base = row.get("of", "")
         row = {"name": name, "origins": COMES_FROM.get(name, row.get("origins")),
                "of": "" if (name, base) in WRONG else base, "text": text}
@@ -402,7 +404,7 @@ def write(rows):
 
 
 def main():
-    if "--texts" in sys.argv:  # only the corrections and danish.tsv, nothing is fetched
+    if "--texts" in sys.argv:  # only the corrections and our own texts, nothing is fetched
         rows = (ROOT / "data" / "origins.jsonl").read_text(encoding="utf-8").splitlines()
         return write([json.loads(row) for row in rows])
     CACHE.mkdir(parents=True, exist_ok=True)

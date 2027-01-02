@@ -32,16 +32,17 @@ class TextTest(unittest.TestCase):
         self.assertEqual({k for k in danish if k not in mentioned and not k.startswith(BUILT)},
                          set())
 
-    def test_our_danish_texts(self):
+    def test_our_own_texts(self):
         data = pathlib.Path(__file__).parent.parent / "data"
-        rows = [line.split("\t") for line in (data / "danish.tsv").read_text(encoding="utf-8").splitlines()
-                if not line.startswith("#")]
-        self.assertEqual({len(row) for row in rows}, {2})
-        self.assertEqual(len(rows), len({name for name, _ in rows}))
         origins = {row["name"]: row for row in map(json.loads, (data / "origins.jsonl").read_text(
             encoding="utf-8").splitlines())}
-        for name, text in rows:  # built in, and with the source they are retold from
-            self.assertEqual(origins[name]["text"]["da"], [text, origins[name]["text"]["en"][1], 1])
+        for file, lang, other in (("danish.tsv", "da", "en"), ("english.tsv", "en", "da")):
+            rows = [line.split("\t") for line in (data / file).read_text(encoding="utf-8").splitlines()
+                    if not line.startswith("#")]
+            self.assertEqual({len(row) for row in rows}, {2})
+            self.assertEqual(len(rows), len({name for name, _ in rows}))
+            for name, text in rows:  # built in, and with the source they are retold from
+                self.assertEqual(origins[name]["text"][lang], [text, origins[name]["text"][other][1], 1])
 
     def test_store_texts(self):
         top = pathlib.Path(__file__).parent.parent

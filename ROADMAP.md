@@ -9,7 +9,7 @@ Say there what matters to you: that changes the order.
 
 **Next**
 - The Android app on Google Play
-- Origins of names in both Danish and English
+- Origins in both Danish and English for the rare names too
 - Spellings of the same name shown together, such as Sofie and Sophie
 - Members suggesting filters to the one who sets them
 

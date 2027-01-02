@@ -7,7 +7,7 @@ The app knows 52,421 names. Everything about them is put together from public so
 | The approved names | [Familieretshuset's list of approved first names](https://familieretshuset.dk/emner/navne/navnelister/godkendte-fornavne/). This is our own version, **not the official list** | `names.tsv` |
 | Babies given the name each year since 1985 | [Danmarks Statistik](https://www.dst.dk/da/Statistik/emner/borgere/navne/navne-til-nyfoedte) | `births.tsv` |
 | How many have the name today | [Danmarks Statistik](https://www.dst.dk/da/Statistik/emner/borgere/navne/hvor-mange-hedder) | `living.tsv` |
-| Where the name comes from | [Wikipedia](https://www.wikipedia.org) and [Wiktionary](https://en.wiktionary.org), in Danish and English | `origins.jsonl`, `danish.tsv` |
+| Where the name comes from | [Wikipedia](https://www.wikipedia.org) and [Wiktionary](https://en.wiktionary.org), in Danish and English | `origins.jsonl`, `danish.tsv`, `english.tsv` |
 | Famous people, gods and biblical figures | [Wikidata](https://www.wikidata.org) and Wikipedia | `bearers.jsonl` |
 
 Names given to at least 100 babies also link to [Dansk Navneleksikon](https://ordnet.dk/dnl/), whose texts may not be copied.
@@ -20,6 +20,8 @@ Something wrong about a name? [Tell us](https://github.com/tueboesen/navnefinder
 - **Small numbers are left out:** Danmarks Statistik never publishes births below 3 a year, so those count as 0. Of living people, 1 means 1 or 2.
 - **Spellings count separately**, so Sofie and Sofia each have their own numbers.
 - **Many rare names have no origin text.** Only sentences that explain the name are kept, shortened, and every text links to its article.
+- **Some texts are written by AI.** When a name given to at least 100 babies was only explained in one of the languages, AI has retold the text in the other. The app
+  says so under each, with a link to the article. They are in `danish.tsv` and `english.tsv`.
 - **Figures** are only shown where the name itself comes from them, as many names also belong to some unrelated figure.
 - **Famous people** are everybody Danish Wikipedia calls by the name: first those read about most in a typical month of five years, with two of eight
   places kept for those most Wikipedias write about ([reader statistics](https://dumps.wikimedia.org/other/pageview_complete/)). Where there is room, people from the English Wikipedia follow.
@@ -41,8 +43,7 @@ Smaller updates:
 - `python3 tools/build_names.py --check` tells in a few seconds whether the official list has changed.
 - `python3 tools/build_names.py --living` adds this year's number of living people beside those from before (about ten minutes, every February).
   They only publish the current year's.
-- `python3 tools/build_origins.py --texts` puts in `danish.tsv` and the corrections at the top of that script, without fetching anything. `danish.tsv` has our own
-  short Danish texts for much used names that Wikipedia only explains in English, retold from the text they link to.
+- `python3 tools/build_origins.py --texts` puts in `danish.tsv`, `english.tsv` and the corrections at the top of that script, without fetching anything.
 - `python3 tools/build_bearers.py --people` rebuilds only the people.
 
 Build it all again after the yearly release in July. To use new data on a server, see [New names](hosting.md#new-names).

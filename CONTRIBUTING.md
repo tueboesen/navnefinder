@@ -9,7 +9,6 @@ You are welcome here, also if you don't write code. Danish and English are both 
 | suggest something | see if [somebody already has](https://github.com/tueboesen/navnefinder/issues), and otherwise open an issue |
 | report a security problem | **not in an issue**: [report it privately](https://github.com/tueboesen/navnefinder/security/advisories/new) |
 | correct a name | open an issue, or correct the article on Wikipedia or Wiktionary that the app links to |
-| write about where a name comes from | pick one from [the lists of names that miss a text](https://github.com/tueboesen/navnefinder/labels/names) |
 | write code | read on |
 
 **Never share** an invitation link or a recovery code, as they open your group, or a saved group, which has everybody's answers.
@@ -17,8 +16,7 @@ You are welcome here, also if you don't write code. Danish and English are both 
 ## Code
 
 For anything larger than a small correction, **open an issue before you begin**, so you don't spend your evenings on something that doesn't fit.
-The [roadmap](ROADMAP.md) tells where we are going, and [good first issues](https://github.com/tueboesen/navnefinder/labels/good%20first%20issue)
-are a place to start.
+The [roadmap](ROADMAP.md) tells where we are going.
 
     python3 server.py       # http://localhost:8080, needs only Python 3.10 or newer
     sh tests/all.sh         # every test, in a minute or two. Needs Chrome, and uv or Playwright
@@ -35,7 +33,7 @@ What we hold on to:
 - **No dependencies** in the server or the pages, and no build step. It keeps the app small and easy to check.
 - **Danish and English** both get every text. Write the one you know, and we help with the other.
 
-You may use AI tools, but you must understand what you send and have tried it yourself.
+Navnefinder is made with a lot of help from AI, and you may use it too, but you must understand what you send and have tried it yourself.
 
 ## Licence
 

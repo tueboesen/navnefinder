@@ -59,6 +59,12 @@ Found something wrong, or have an idea? [Open an issue](https://github.com/tuebo
 corrections to names are just as welcome. [CONTRIBUTING.md](CONTRIBUTING.md) tells how, and the
 [roadmap](ROADMAP.md) where we are going.
 
+## Made with AI
+
+Navnefinder is developed with a lot of help from AI (Claude): most of the code, the guides and some of the short texts about names are written by it.
+A person decides what the app should do and tries it out, and automatic tests check every change. Still, mistakes can slip through, so
+[tell us](https://github.com/tueboesen/navnefinder/issues/new/choose) if you find one.
+
 ## Licence
 
 The code is free software under the [GNU AGPL](LICENSE), version 3 or later. You may use, change, share and sell it. If you let others use
