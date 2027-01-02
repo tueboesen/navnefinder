@@ -1478,8 +1478,7 @@ def main():
     db_path.parent.mkdir(parents=True, exist_ok=True)
     host, port = setting("HOST", "127.0.0.1"), number("PORT", 8080)
     server = make_server(db_path, names, host, port,
-                         number("PROXY_COUNT", number("TRUST_PROXY", 0)),  # its name until January 2027
-                         start_codes, places, password,
+                         number("PROXY_COUNT", 0), start_codes, places, password,
                          [setting(key) for key in ("PRIVACY_CONTACT", "PRIVACY_NOTES_DA", "PRIVACY_NOTES_EN")])
     if start_codes and not password and not server.RequestHandlerClass.app.places()["total"]:
         log.warning("START_CODES is on, but without ADMIN_PASSWORD or FREE_PLACES nobody can get a code")
