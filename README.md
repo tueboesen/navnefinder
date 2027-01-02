@@ -50,8 +50,8 @@ Then open <http://localhost:8080>. Before phones can use it, it needs HTTPS: [Ho
 - **[What you can do in the app](docs/using.md):** filters of your own, orders, devices, and the other settings
 - **[Where the data comes from](docs/data.md):** the sources, and how we build it
 - **[Privacy and security](docs/privacy-and-security.md):** what the server can and can't see, and how to check it
-- **[Hosting your own server](docs/hosting.md):** setting it up, what it takes, and looking after it
-- **[Technical details](docs/technical.md):** how the next name is chosen, synchronising, encryption, and the code
+- **[Hosting your own server](docs/hosting.md):** setting it up and looking after it
+- **[Technical details](docs/technical.md):** the underlying algorithms, how the next name is chosen, synchronising, encryption, and the code
 
 ## Take part
 
