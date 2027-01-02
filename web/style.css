@@ -88,7 +88,7 @@ textarea { display: block; width: 100%; margin-top: 4px; padding: 8px 12px; bord
 .seg [aria-pressed=true] { background: var(--chosen); font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / .22); }
 .seg button:disabled { color: var(--soft); font-style: italic; cursor: default; }
 summary { font-weight: 600; min-height: 44px; display: list-item; padding: 10px 0; cursor: pointer; }
-.server > summary { font-weight: 400; font-size: .875rem; color: var(--soft); }
+.more > summary { font-weight: 400; font-size: .875rem; color: var(--soft); }
 .check .small { margin: 0; }
 .legend { font-weight: 600; margin: 14px 0 4px; }
 label select { display: block; width: 100%; min-height: 46px; margin-top: 4px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--panel); }

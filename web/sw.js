@@ -1,6 +1,6 @@
 // Copyright (C) 2026-2027 Tue Boesen. SPDX-License-Identifier: AGPL-3.0-or-later
 // The app itself is kept on the phone and opens from there, with or without a connection. A new
-// version is fetched whole in the background and used from the next time the app opens. Names,
+// version is fetched whole in the background, and used when the app has been closed or its button is tapped. Names,
 // answers and settings are not here but in the phone's database (store.js), and stay as they are.
 const CACHE = 'navnefinder-__BUILD__';
 const SHELL = ['/', '/app.js', '/crypto.js', '/logic.js', '/look.js', '/place.js', '/qr.js', '/store.js', '/style.css', '/icon.svg', '/icon-192.png', '/manifest.webmanifest'];
@@ -8,8 +8,9 @@ const SHELL = ['/', '/app.js', '/crypto.js', '/logic.js', '/look.js', '/place.js
 self.addEventListener('install', (e) => {
   // straight to the server, past this file: what is sent while the page is being left is lost otherwise
   e.addRoutes?.({ condition: { requestMethod: 'POST' }, source: 'network' });
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((path) => new Request(path, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((path) => new Request(path, { cache: 'reload' })))));
 });
+self.addEventListener('message', (e) => { if (e.data === 'go') self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });

@@ -12,6 +12,7 @@ import * as place from './place.js';
 const PROTOCOL = 3; // of /api/sync; raise it together with the server's
 const BACKUP = 2; // format of the file
 const EVERY = 30000; // ms between looks at the server while the app is open
+const MANY = 10; // answers that don't wait for the minute to pass
 const SOON = 1000; // ms from an answer until it is sent, so that quick ones go together
 const AT_ONCE = 500; // answers in one request
 const GROUPS = ['gender', 'reveal', 'filters']; // the settings that are the group's
@@ -28,9 +29,8 @@ let db = null; // null when the browser won't let us keep anything
 let session = null;
 let bring = []; // in a group that goes on from another: [[member, id, sealed answer]] of the others, until the server has them
 let pending = {}; // settings changed here and not yet accepted: {key: [value, at]}
-// every: minutes between automatic synchronisations, 0 at once, null never. names: when it is not 0,
-// synchronise after that many answered names too, and when the app is opened (with every 0: only then).
-let options = { every: 1, names: 10, wifi: false };
+// every: minutes between automatic synchronisations, null never. With 1 also after MANY answers and when the app is opened.
+let options = { every: 1, wifi: false };
 let opened = true; // the app was opened, or came back into view, and hasn't synchronised since
 let names = null;
 let texts = null; // Map: name -> {language: [text, link]}
@@ -125,6 +125,7 @@ export async function load() {
     pending = kv.pending || {};
     bring = kv.bring || [];
     options = { ...options, ...kv.options };
+    if (options.every === 0) options.every = 1; // could be chosen before 1.0
     if (kv.names && names?.version !== JSON.parse(kv.names.slice(0, kv.names.indexOf('\n'))).version) names = logic.parseNames(kv.names);
     log = new Map(); votes = new Map(); ids = new Set();
     remember(answers);
@@ -462,17 +463,14 @@ export const canTellWifi = () => Boolean(navigator.connection && 'type' in navig
 
 /** How long until the next automatic one may start, with the interval that was chosen. */
 function left() {
-  if (options.names) {
-    if (opened || status.answered >= options.names || Object.keys(pending).length) return 0;
-    if (!options.every) return Infinity;
-  }
+  if (options.every === 1 && (opened || status.answered >= MANY || Object.keys(pending).length)) return 0;
   const every = options.every * 60000;
   const age = Date.now() - (session?.synced ?? 0);
   return age < 0 ? 0 : Math.max(0, every - age); // the clock may have been set back
 }
 function plan(wait) {
   clearTimeout(timer);
-  if (allowed() && left() < Infinity) timer = setTimeout(() => sync(), Math.max(wait, left()));
+  if (allowed()) timer = setTimeout(() => sync(), Math.max(wait, left()));
 }
 
 /** Sends what is new here and fetches what is new there. By hand it also runs when set to wait. */

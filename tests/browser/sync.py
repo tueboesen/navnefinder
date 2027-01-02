@@ -19,6 +19,7 @@ def swipe(g,votes):
 mine=lambda g:g.evaluate("import('/store.js').then(s=>{const g=s.group();return Object.fromEntries([...g.votes.get(g.me)||[]].map(([n,v])=>[n,v.vote]))})")
 votes=lambda g:g.evaluate("import('/store.js').then(s=>[...s.group().votes].map(([m,v])=>[m,[...v].map(([n,x])=>[n,x.vote]).sort()]).filter(x=>x[1].length).sort((a,b)=>a[0]-b[0]))")
 status=lambda g:g.evaluate("import('/store.js').then(s=>s.getStatus())")
+often=lambda g,v:(g.evaluate("document.querySelector('.advanced').open=true"),g.select_option('.advanced select',v))
 settings=lambda g:(g.click('nav >> text=Indstillinger'),g.wait_for_selector('.state'))
 ready=lambda g:g.evaluate("navigator.serviceWorker.ready.then(()=>caches.keys()).then(k=>k.length)")
 with sync_playwright() as p:
@@ -52,30 +53,26 @@ with sync_playwright() as p:
     z.click('.seg.four >> text=Alfabetisk');z.wait_for_timeout(200);sync(z);sync(a);check(a.evaluate("import('/store.js').then(s=>s.group().members.map(m=>m.order))")==['random','alphabet'],'the order is personal, and known to the other phone')
     a.locator('.pick',has_text='korte').locator('.switch').click();a.wait_for_timeout(200)
     # how it is from the start: after 10 names or a minute
-    logged=lambda:len(srv.app.all('SELECT 1 FROM log'));q=phone(b,locale='da-DK');q.clock.install();start(q,U,'Eva');sync(q);check((status(q)['every'],status(q)['names'])==(1,10),'the default');n=logged()
+    logged=lambda:len(srv.app.all('SELECT 1 FROM log'));q=phone(b,locale='da-DK');q.clock.install();start(q,U,'Eva');sync(q);check(status(q)['every']==1,'the default');n=logged()
     for x in ('Aage','Abel','Adam','Adrian','Albert','Alex','Alf','Anton','Arne'): api(q,'vote',{'name':x,'vote':'no'})
     q.clock.run_for(5000);q.wait_for_timeout(300);check(logged()==n and status(q)['answered']==9,'nine names wait');api(q,'vote',{'name':'Arthur','vote':'no'});q.clock.run_for(1500);until(lambda:logged()==n+10 and status(q)['waiting']==0,'the tenth sends them all',q)
     api(q,'vote',{'name':'Asger','vote':'no'});q.clock.run_for(50000);q.wait_for_timeout(300);check(logged()==n+10,'one waits for 50 seconds');q.clock.run_for(12000);until(lambda:logged()==n+11 and status(q)['waiting']==0,'but not for more than a minute',q)
-    settings(q);check(q.input_value('select')=='names 10' and 'Efter 10 navne eller 1 minut' in q.inner_text('select'),'and that is what the page says');q.click('nav >> text=Navne');q.wait_for_selector('.card')
+    settings(q);check(q.locator('.advanced select').is_hidden() and q.locator('text=Synkronisér nu').is_visible(),'how often is not for everybody');q.click('.advanced summary');check(q.input_value('.advanced select')=='1' and 'Efter 10 navne eller 1 minut' in q.inner_text('.advanced select'),'and that is what the page says');q.screenshot(path='advanced.png',full_page=True);q.click('nav >> text=Navne');q.wait_for_selector('.card')
     # leaving with answers that aren't sent
     def leave(how,what):
         n=logged();q.keyboard.press('ArrowRight');until(lambda:status(q)['waiting']==1,f'{what}: one is waiting',q);how();until(lambda:logged()==n+1,f'{what}: it is sent on the way out')
     leave(lambda:q.goto(U+'privacy'),'another page');q.goto(U);q.wait_for_selector('.card');sync(q);leave(lambda:q.close(),'closing the page')
-    q=page(b.contexts[-1]);q.goto(U);q.wait_for_selector('.card');sync(q);settings(q);q.select_option('select','every null');check(q.locator('text=Det sker også, når du åbner').is_hidden(),'by hand only: no promise of more');q.click('nav >> text=Navne');q.wait_for_selector('.card')
+    q=page(b.contexts[-1]);q.goto(U);q.wait_for_selector('.card');sync(q);settings(q);often(q,'null');check(q.locator('text=Det sker også, når du forlader').is_hidden(),'by hand only: no promise of more');q.click('nav >> text=Navne');q.wait_for_selector('.card')
     n=logged();q.keyboard.press('ArrowRight');until(lambda:status(q)['waiting']==1,'one is waiting',q);q.goto(U+'privacy');q.wait_for_timeout(700);check(logged()==n,'and then nothing is sent on the way out');q.context.close()
     # by hand only
-    settings(a);a.select_option('select','every null');n=len(srv.app.all('SELECT 1 FROM log'));api(a,'vote',{'name':'Dan','vote':'no'});a.wait_for_timeout(1600);check(len(srv.app.all('SELECT 1 FROM log'))==n,'nothing is sent unasked');rows=lambda:a.locator('.state dd').all_inner_texts();check(rows()[1]=='1','the page tells how many names were answered since')
+    settings(a);often(a,'null');n=len(srv.app.all('SELECT 1 FROM log'));api(a,'vote',{'name':'Dan','vote':'no'});a.wait_for_timeout(1600);check(len(srv.app.all('SELECT 1 FROM log'))==n,'nothing is sent unasked');rows=lambda:a.locator('.state dd').all_inner_texts();check(rows()[1]=='1','the page tells how many names were answered since')
     old=status(a)['synced'];a.screenshot(path='3.png',full_page=True);a.click('text=Synkronisér nu');until(lambda:rows()==['nu','0'] and status(a)['synced']>old,'until asked to',a)
     # an interval: waits, survives a restart of the app, and catches up when the time has come
     AGE="m=>new Promise(r=>{const q=indexedDB.open('navnefinder');q.onsuccess=()=>{const d=q.result,x=d.transaction('kv','readwrite'),k=x.objectStore('kv'),g=k.get('session');g.onsuccess=()=>{g.result.synced-=m*60000;k.put(g.result,'session')};x.oncomplete=()=>{d.close();r()}}})"
-    a.select_option('select','every 60');n=len(srv.app.all('SELECT 1 FROM log'));api(a,'vote',{'name':'Erik','vote':'no'});a.wait_for_timeout(1500);check(len(srv.app.all('SELECT 1 FROM log'))==n,'every hour: not at once');a.reload();a.wait_for_selector('.card');until(lambda:len(srv.app.all('SELECT 1 FROM log'))==n+1,'but when leaving',a);sync(a);a.evaluate(AGE,50);a.reload();a.wait_for_selector('.card');a.wait_for_timeout(1500);check(status(a)['every']==60,'the interval is remembered');settings(a);check(rows()==['for 50 minutter siden','0'],f'and says how old it is: {rows()}')
-    a.evaluate(AGE,15);a.reload();a.wait_for_selector('.card');settings(a);until(lambda:rows()[0]=='nu','but it looks for news after 65',a);a.select_option('select','every 0')
-    # after a number of names
-    a.select_option('select','names 5');sync(a);logged=lambda:len(srv.app.all('SELECT 1 FROM log'));n=logged()
-    for x in ('Aage','Abel','Adam','Aage','Adrian'): api(a,'vote',{'name':x,'vote':'no'})
-    a.wait_for_timeout(1600);check(logged()==n and rows()[1]=='4','after 5 names: not after 4');api(a,'vote',{'name':'Albert','vote':'no'});until(lambda:logged()==n+6 and rows()[1]=='0','but after the fifth, all at once',a);a.wait_for_timeout(300);api(a,'vote',{'name':'Alex','vote':'no'});a.wait_for_timeout(1600);check(logged()==n+6,'then it counts from the start')
-    a.reload();a.wait_for_selector('.card');until(lambda:logged()==n+7,'opening the app sends the rest',a);settings(a);check(a.input_value('select')=='names 5' and a.locator('option').count()==10,'the choice is remembered');a.select_option('select','every 1');n=logged();api(a,'vote',{'name':'Alf','vote':'no'});a.wait_for_timeout(1500);check(logged()==n and status(a)['names']==0,'every minute: not at once');a.evaluate(AGE,2);a.reload();until(lambda:logged()==n+1,'but when it has passed',a);a.wait_for_selector('.card');settings(a);a.select_option('select','every 0')
-    settings(a);a.select_option('select','every 0')
+    often(a,'60');n=len(srv.app.all('SELECT 1 FROM log'));api(a,'vote',{'name':'Erik','vote':'no'});a.wait_for_timeout(1500);check(len(srv.app.all('SELECT 1 FROM log'))==n,'every hour: not at once');a.reload();a.wait_for_selector('.card');until(lambda:len(srv.app.all('SELECT 1 FROM log'))==n+1,'but when leaving',a);sync(a);a.evaluate(AGE,50);a.reload();a.wait_for_selector('.card');a.wait_for_timeout(1500);check(status(a)['every']==60,'the interval is remembered');settings(a);check(rows()==['for 50 minutter siden','0'],f'and says how old it is: {rows()}')
+    a.evaluate(AGE,15);a.reload();a.wait_for_selector('.card');settings(a);until(lambda:rows()[0]=='nu','but it looks for news after 65',a);often(a,'1')
+    often(a,'1');logged=lambda:len(srv.app.all('SELECT 1 FROM log'))
+    check(a.locator('.advanced option').count()==6,'nothing more often than the default')
     # backup
     with a.expect_download() as d: a.click('text=Gem gruppen i en fil')
     d.value.save_as(OUT+'/copy.json');copy=json.load(open(OUT+'/copy.json'));before=mine(a);check(copy['format']==2 and [m['nickname'] for m in copy['members']]==['Ann','Ben'] and {x[1] for x in copy['members'][0]['answers']}>=set(before),'backup has the group with my answers')
@@ -87,7 +84,9 @@ with sync_playwright() as p:
     srv=serve(server.Names(data),db,port);a.click('nav >> text=Navne');sync(a);until(lambda:a.evaluate("import('/store.js').then(s=>s.group().names.index.has('Aaanyt'))"),'the new list arrives by itself',a);until(lambda:'Nye navne: 1. Udgået: 1.' in a.inner_text('#toast'),'and is told',a);a.screenshot(path='4.png')
     check(mine(a)==before,'answers are untouched');a.click('nav >> text=Status');until(lambda:gone in a.inner_text('main') and 'Ikke længere godkendt' in a.inner_text('main'),'a liked name that is gone is listed',a);z.context.set_offline(False);sync(z);sync(a);check(any(n==gone and v=='yes' for m,l in votes(a)[1:] for n,v in l),'an answer from a phone with the old list is kept too')
     # a new version of the app
-    old=server._build;server._build=lambda:'newversion00';a.reload();a.wait_for_selector('.card');until(lambda:a.evaluate("caches.keys()")==['navnefinder-newversion00'],'a new version replaces the old',a);a.reload();a.wait_for_selector('.card');check(mine(a)==before,'and the answers stay');server._build=old
+    old=server._build;server._build=lambda:'newversion00';a.reload();a.wait_for_selector('.card');a.wait_for_selector('#update button');a.reload();a.wait_for_selector('#update button');a.wait_for_selector('.card');check(len(a.evaluate("caches.keys()"))==2,'a new version waits while the app is open')
+    for g in [x for x in a.context.pages if x!=a]: g.close()
+    a.goto('about:blank');a.goto(U);until(lambda:a.evaluate("caches.keys()")==['navnefinder-newversion00'],'and replaces the old when it has been closed',a);check(a.locator('#update').is_hidden(),'without asking');a.reload();a.wait_for_selector('.card');check(mine(a)==before,'and the answers stay');server._build=old
     srv.app.sync,keep=(lambda me,body:(_ for _ in ()).throw(server.ApiError(426,'update'))),srv.app.sync;a.click('nav >> text=Navne');api(a,'vote',{'name':'Villads','vote':'yes'});check(sync(a)['error']=='update' and status(a)['waiting']==1,'a server too new for the app: answers wait');srv.app.sync=keep;sync(a);check(status(a)['waiting']==0,'and are sent after the update')
     # the browser threw our data away, but is still logged in (from a page without the app, which would reload itself)
     before=mine(a);a.goto(U+'privacy');a.evaluate("new Promise(r=>{const q=indexedDB.deleteDatabase('navnefinder');q.onsuccess=()=>r('gone');q.onerror=q.onblocked=()=>r('kept')})")=='gone' or check(False,'the data is deleted');a.goto(U);a.wait_for_selector('.card');check(mine(a)==before,'everything comes back from the server')

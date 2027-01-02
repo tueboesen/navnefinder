@@ -55,11 +55,12 @@ your speed over the last week.
 
 - **Add a device:** use the group on more than one phone or computer. You can also log one out, for example if you lost it.
 - **Recovery code:** gets you back in if you lose all your devices. Save it where you can find it.
-- **Synchronisation:** how often the app sends and fetches answers, and whether only on Wi-Fi. Without a connection everything still works,
-  and is sent later.
+- **Synchronisation:** happens by itself. Here you can see when it last did, and do it now. Without a connection everything still works,
+  and is sent later. How often, and whether only on Wi-Fi, is under **Advanced settings** at the bottom.
 - **Look:** three designs, and light or dark. By default it follows the phone.
 - **Surname on the cards:** see how the names go with your surname. It stays on your device.
 - **Vibrate when I answer:** in the Android app. It follows the phone's own setting for touch vibration.
 - **Save the group to a file:** has everybody's answers and your filters. Anyone in the group can make a new group from it, here or on
   another server, rename people and leave some out. The file isn't encrypted, so look after it.
-- **Add the app to your home screen:** from the browser, it then opens like any other app. When there is a new version, the app says so.
+- **Add the app to your home screen:** from the browser, it then opens like any other app. When there is a new version, the app says so. It is used
+  when you tap *Update*, or have closed the app.
