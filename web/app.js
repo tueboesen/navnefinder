@@ -8,7 +8,7 @@ import * as store from './store.js';
 const { api } = store;
 const TEXT = {
   da: {
-    app: 'Navnefinder', tagline: 'Find et navn til barnet sammen. Stryg jer igennem de godkendte danske fornavne, og se, hvilke I begge kan lide.', how: 'I svarer ja, måske eller nej hver for sig. Når alle siger ja, er I enige. Ét nej fjerner navnet for alle.',
+    app: 'Navnefinder', tagline: 'Find et navn til barnet sammen. Gå de godkendte danske fornavne igennem, og se, hvilke I begge kan lide.', how: 'I svarer ja, måske eller nej hver for sig. Når alle siger ja, er I enige. Ét nej fjerner navnet for alle.',
     nickname: 'Dit navn', gender: 'Hvad leder I efter?', boy: 'Drengenavn', girl: 'Pigenavn', both: 'Begge',
     start: 'Start en gruppe', 
     back: 'Tilbage', join: 'Deltag',
@@ -102,7 +102,7 @@ const TEXT = {
     e_offline: 'Ingen forbindelse. Prøv igen.', e_other: 'Noget gik galt. Prøv igen.', retry: 'Prøv igen',
   },
   en: {
-    app: 'Name finder', tagline: 'Find a baby name together. Swipe through the approved Danish first names and see which ones you both like.', how: 'You each answer yes, maybe or no. When everyone says yes, you agree. A single no removes the name for everyone.',
+    app: 'Name finder', tagline: 'Find a baby name together. Go through the approved Danish first names and see which ones you both like.', how: 'You each answer yes, maybe or no. When everyone says yes, you agree. A single no removes the name for everyone.',
     nickname: 'Your name', gender: 'What are you looking for?', boy: 'Boy', girl: 'Girl', both: 'Both',
     start: 'Start a group', 
     back: 'Back', join: 'Join',
@@ -137,7 +137,7 @@ const TEXT = {
     own: 'Simple filters',
     progress: 'How far are you?', pool_all: 'All names', pool_mine: 'With filters', p_agreed: 'Agreed on', p_ruled_out: 'Ruled out', p_partly: 'Waiting for someone', p_untouched: 'Not seen yet', settled: '{percent} settled: {done} of {total} names', left_chart: 'Names left', forecast: 'Expected', on_day: '{day}: {n} left',
     eta: 'You settle about {rate} names a day. At that speed you are through in {time}, around {date}.', eta_few: 'Once you have settled 20 names, we can estimate when you will be done.', eta_idle: 'You have not settled any names in the past week, so we can’t estimate when you will be done.', eta_done: 'You are through all the names!', eta_far: 'At that speed it takes over 5 years. Filters make the list shorter.',
-    swiping: 'You have {n} names left, about {time} of swiping at your group’s {pace} seconds per name.', u_minute: ['minute', 'minutes'], u_hour: ['hour', 'hours'], u_day: ['day', 'days'], u_week: ['week', 'weeks'], u_month: ['month', 'months'], u_year: ['year', 'years'],
+    swiping: 'You have {n} names left, about {time} at your group’s {pace} seconds per name.', u_minute: ['minute', 'minutes'], u_hour: ['hour', 'hours'], u_day: ['day', 'days'], u_week: ['week', 'weeks'], u_month: ['month', 'months'], u_year: ['year', 'years'],
     must: 'Must', must_not: 'Must not', not: 'NOT', remove: 'Remove', alone: '{n} names on its own', not_filled: 'Not filled in', done: 'Done',
     f_births: 'Number of babies', f_length: 'Length', f_starts: 'Starts with', f_ends: 'Ends with', f_contains: 'Contains', f_origin: 'Origin', f_unisex: 'Unisex name', f_accents: 'Accents and special letters', f_double: 'Double name',
     h_unisex: 'Approved for both boys and girls.', h_accents: 'Letters other than a to å, such as é or ü.', h_double: 'With a hyphen or space, such as Anne-Marie.', h_text: 'Separate several options with commas. One of them is then enough, e.g. a, el.', h_origin: 'If you choose several, one of them is enough. Many rare names have no known origin.',
