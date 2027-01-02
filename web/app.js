@@ -301,6 +301,7 @@ const invitation = () => new URLSearchParams(location.hash.slice(1)).get('invite
 const onApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 const installed = () => place.inApp || matchMedia('(display-mode: standalone)').matches || Boolean(navigator.standalone);
 const privacyLink = () => place.server() && h('p', { className: 'small' }, h('a', { href: `${place.server()}/privacy#${lang}` }, t('privacy_link')));
+const codeLink = () => place.server() && h('p', { className: 'small' }, h('a', { href: `${place.server()}/source`, rel: 'noopener', target: '_blank' }, t('code_link')));
 const logo = () => h('div', { className: 'logo' }, t('app'));
 
 let starting = false; // a new group is shown the rules, then the settings with the invitations, then the names
@@ -323,7 +324,7 @@ function welcome() {
     h('button', { className: 'btn main', onclick: () => startGroup() }, t('start')),
     h('button', { className: 'btn', onclick: () => enterInvitation() }, t('have_invitation')),
     h('button', { type: 'button', className: 'btn', onclick: () => pickFile((saved) => fromSaved(saved)) }, t('load_group')),
-    h('div', {}, h('p', { className: 'small soft' }, t('language')), languages()), privacyLink(), place.inApp && serverPart());
+    h('div', {}, h('p', { className: 'small soft' }, t('language')), languages()), privacyLink(), codeLink(), place.inApp && serverPart());
 }
 
 const startLink = () => new URLSearchParams(location.hash.slice(1)).get('start');
@@ -1635,7 +1636,7 @@ async function settingsPage(at) {
     h('p', { className: 'soft small' }, t('source'), ' ',
       h('a', { href: OFFICIAL, rel: 'noopener', target: '_blank' }, t('source_link')), '. ',
       me.updated && `${t('source_date', { date: date(me.updated) })} `, t('source_top'), ' (', h('a', { href: BY_SA, rel: 'noopener', target: '_blank' }, 'CC BY-SA 4.0'), ').'),
-    h('p', { className: 'small' }, h('a', { href: `${place.server()}/source`, rel: 'noopener', target: '_blank' }, t('code_link'))),
+    codeLink(),
     advancedPart(), serverPart(),
     h('button', {
       className: 'btn', onclick: run(async () => {
