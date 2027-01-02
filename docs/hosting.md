@@ -1,7 +1,6 @@
 # Hosting your own server
 
-Navnefinder is one small program and one database file. This guide gets it running on your own server, goes through the settings, and tells how
-much it needs. After that come privacy, administration, new names and backups.
+It doesn't take much to host your own version of Navnefinder. This guide gets it running on your own server, goes through the settings, and details the hardware requirements as well as your responsibilities if you decide to host it yourself.
 
 ## Getting started
 
