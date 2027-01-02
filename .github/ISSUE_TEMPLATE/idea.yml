@@ -1,0 +1,21 @@
+name: An idea
+description: Something that could be better or is missing. Dansk er også fint.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you missing?
+      description: Tell about the situation rather than the solution, such as "we couldn't agree on how to spell it".
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: How could it work?
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Would you like to help?
+      options:
+        - label: I would like to try making it

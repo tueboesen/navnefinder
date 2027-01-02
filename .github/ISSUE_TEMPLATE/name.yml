@@ -1,0 +1,21 @@
+name: Something is wrong about a name
+description: Its origin, a famous person, a number, or a name that is missing. Dansk er også fint.
+labels: [names]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Which name?
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What is wrong, and what should it say?
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Where can we check it?
+      description: A link. Most texts come from Wikipedia and Wiktionary, so correcting it there helps everybody.

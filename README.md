@@ -52,6 +52,11 @@ Then open <http://localhost:8080> and start a group. Phones need HTTPS, so read 
 | [How it works inside](docs/technical.md) | synchronising, rules for new versions, the Android app, and the tests |
 | [Security](SECURITY.md) | how to tell us about a hole |
 
+## Take part
+
+Found something wrong, or have an idea? [Open an issue](https://github.com/tueboesen/navnefinder/issues/new/choose). You don't need to write code to help:
+corrections to names and other countries' name lists are just as welcome. [CONTRIBUTING.md](CONTRIBUTING.md) tells how, and the
+[roadmap](ROADMAP.md) where we are going.
 
 ## Licence
 

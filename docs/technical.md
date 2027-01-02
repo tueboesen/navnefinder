@@ -73,8 +73,9 @@ from this source: [docs/verify.md](verify.md). If you release a version of your 
 `server.py` is the whole backend. In `web/`, `logic.js` is what the app knows (filters, orders, lists; plain
 functions without a page), `crypto.js` encrypts, `store.js` keeps and synchronises, `qr.js` makes QR codes, `app.js` draws. No dependencies and no build step.
 
-    python3 -m unittest discover -s tests
-    for t in logic sync swipe filters search install admin people; do uv run -q --no-project --with playwright python tests/browser/$t.py; done
+    sh tests/all.sh                            # everything
+    python3 -m unittest discover -s tests      # only the server
+    python3 tests/browser/swipe.py             # one of the browser tests
 
 The browser tests need Chrome (or `playwright install chromium` and `CHANNEL=chromium`). They print `ok` and
 `FAIL` lines and a list of `ERRORS`, and set no exit code.
