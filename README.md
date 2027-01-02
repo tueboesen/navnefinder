@@ -61,9 +61,7 @@ corrections to names are just as welcome. [CONTRIBUTING.md](CONTRIBUTING.md) tel
 
 ## Made with AI
 
-Navnefinder is developed with a lot of help from AI (Claude): most of the code, the guides and some of the short texts about names are written by it.
-A person decides what the app should do and tries it out, and automatic tests check every change. Still, mistakes can slip through, so
-[tell us](https://github.com/tueboesen/navnefinder/issues/new/choose) if you find one.
+Navnefinder is developed using AI: most of the code, the guides and some of the short texts about names are written by it.
 
 ## Licence
 
