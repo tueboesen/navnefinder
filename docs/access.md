@@ -45,7 +45,7 @@ the locked group key and a hash of the proof. So it can check an invitation, but
 ## 1. The server
 
 - `ADMIN_PASSWORD` opens `/admin`, which should only be reachable from the administrator's own network. Ten wrong guesses close it for ten minutes.
-- The administrator sees each group's number, how many members and answers it has, and when it was made and last used. They can
+- The administrator sees each group's ID, how many members and answers it has, and when it was made and last used. They can
   delete it and bring it back for 90 days. They can't read it, enter it or let anyone in.
 - Who may start groups: everyone, or with `START_CODES=on` those with a **start code** (59 bits), each good for one group. The administrator makes them for
   somebody (30 days), or people fetch one themselves while there are free places (7 days). The server keeps only a hash, and not which group it was for.
@@ -55,7 +55,7 @@ the locked group key and a hash of the proof. So it can check an invitation, but
 
 1. The phone makes the group key.
 2. It sends the sealed name, sealed choices and, if needed, the start code.
-3. The server makes the group with a random number, which opens nothing, its first member (the owner) and a device token.
+3. The server makes the group with a random ID, which opens nothing, its first member (the owner) and a device token.
 4. The owner is asked once to save a recovery code (see 5), and can skip it. Then comes the button **Invite a person**.
 
 ## 3. Inviting a person
@@ -127,7 +127,7 @@ They can't come back, as there is no code to remember. What they saved or copied
 
 | Sealed | Visible |
 |---|---|
-| Names of people | Group numbers, number of members, who is the owner |
+| Names of people | Group IDs, number of members, who is the owner |
 | Which names were answered, how, and when | How many answers each member has, and roughly when they arrive |
 | Boy or girl, filters, order, when answers show | That one of these was changed, and when |
 | Kind of device | IP address while connected, days a device was used, invitations waiting |

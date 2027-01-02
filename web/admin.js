@@ -46,7 +46,7 @@ function draw(data, message = '') {
   main.replaceChildren(h('h1', {}, 'Name finder'), h('p', { role: 'status', className: 'said', hidden: !message }, message),
     h('button', { type: 'button', className: 'btn', onclick: act({}, '') }, 'Refresh'),
     usage(data), ...startParts(data, act), h('h2', {}, 'Groups'),
-    h('p', { className: 'soft small' }, 'Names, answers and rules are encrypted on the phones and can’t be read here. People can tell you the number of their group: it is at the bottom of their settings.'),
+    h('p', { className: 'soft small' }, 'Names, answers and rules are encrypted on the phones and can’t be read here. People can tell you their Group ID: it is at the bottom of their settings.'),
     h('p', { className: 'soft' }, `${count(data.groups.length, 'group', 'groups')}, ${count(data.groups.reduce((n, g) => n + g.answers.length, 0), 'member', 'members')}. ${active.toLocaleString()} used in the last 30 days.`),
     h('ul', { className: 'names admin' }, data.groups.map((g) => h('li', {},
       h('div', { className: 'grow' }, h('b', {}, `Group ${g.code}`),

@@ -944,7 +944,7 @@ def _is_proof(value):
 
 
 def _new_code():
-    """The number of a group. It opens nothing."""
+    """The ID of a group. It opens nothing."""
     return "".join(secrets.choice(CODE_ALPHABET) for _ in range(8))
 
 

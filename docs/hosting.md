@@ -167,8 +167,8 @@ a used one holds it for good. The number of places can be changed at any time, a
 **Traffic and storage**: requests and bytes per day and kind, and the size of the database, for the last 30 days. Only sums are kept
 (400 days), never who. They count contents, not headers, and not what a proxy answers by itself.
 
-**Groups**: a number, how many members and answers, when the group was made and last
-used. Names and answers can't be read. People can tell you the number of their group from their settings. A deleted group is kept for 90 days in `deleted/` beside the database,
+**Groups**: the Group ID, how many members and answers, when the group was made and last
+used. Names and answers can't be read. People can find their Group ID at the bottom of their settings and tell you. A deleted group is kept for 90 days in `deleted/` beside the database,
 and can be brought back from the page. Its phones keep their answers; after it is brought back they go on by themselves.
 Everything about it is at `/admin`, `/admin.js` and `/admin/api`, so a reverse proxy can keep `/admin*` to your own network.
 
