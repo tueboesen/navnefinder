@@ -4,13 +4,15 @@ You are welcome here, also if you don't write code. Danish and English are both 
 
 | You want to | Do this |
 |---|---|
-| tell that something is wrong or confusing | [open an issue](https://github.com/tueboesen/navnefinder/issues/new/choose) |
-| suggest something | the same place. Look first if somebody has |
-| tell about a security problem | **not in an issue**: see [SECURITY.md](SECURITY.md) |
+| ask a question, or just talk | [Discussions](https://github.com/tueboesen/navnefinder/discussions) |
+| report something that is wrong or confusing | [open an issue](https://github.com/tueboesen/navnefinder/issues/new/choose) |
+| suggest something | see if [somebody already has](https://github.com/tueboesen/navnefinder/issues), and otherwise open an issue |
+| report a security problem | **not in an issue**: [report it privately](https://github.com/tueboesen/navnefinder/security/advisories/new) |
 | correct a name | open an issue, or correct the article on Wikipedia or Wiktionary that the app links to |
+| write about where a name comes from | pick one from [the lists of names that miss a text](https://github.com/tueboesen/navnefinder/labels/names) |
 | write code | read on |
 
-Never share an invitation link, a recovery code or a saved group: they open your group.
+**Never share** an invitation link or a recovery code, as they open your group, or a saved group, which has everybody's answers.
 
 ## Code
 
@@ -18,10 +20,11 @@ For anything larger than a small correction, **open an issue before you begin**,
 The [roadmap](ROADMAP.md) tells where we are going, and [good first issues](https://github.com/tueboesen/navnefinder/labels/good%20first%20issue)
 are a place to start.
 
-    python3 server.py       # http://localhost:8080, needs only Python
+    python3 server.py       # http://localhost:8080, needs only Python 3.10 or newer
     sh tests/all.sh         # every test, in a minute or two. Needs Chrome, and uv or Playwright
 
-[Technical details](docs/technical.md) explains the code. Then make a fork, a branch and a pull request. The tests run by themselves there.
+[Technical details](docs/technical.md) explains the code. Then make a fork, a branch and a pull request. The tests
+also run there, the first time once we have said yes to it.
 
 What we hold on to:
 

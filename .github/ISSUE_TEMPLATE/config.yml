@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: A question, or just a talk
+    url: https://github.com/tueboesen/navnefinder/discussions
+    about: Dansk er også fint.
   - name: A security problem
     url: https://github.com/tueboesen/navnefinder/security/advisories/new
     about: Please tell us privately. Only the maintainers can read it.
