@@ -11,7 +11,7 @@
 // Answers are kept by name. An answer to a name that is no longer approved stays there, and counts
 // again if the name comes back.
 
-export const ORIGINS = ['nordic', 'germanic', 'hebrew', 'greek', 'latin', 'romance', 'celtic', 'slavic', 'baltic', 'arabic', 'persian', 'turkic', 'indian', 'eastasian', 'african'];
+export const ORIGINS = ['nordic', 'germanic', 'hebrew', 'greek', 'latin', 'romance', 'celtic', 'slavic', 'baltic', 'albanian', 'greenlandic', 'arabic', 'persian', 'turkic', 'indian', 'eastasian', 'african'];
 export const THEMES = ['norse', 'classical', 'bible', 'celtic', 'hindu'];
 export const GENDERS = { boy: 'MU', girl: 'FU', both: 'MFU' };
 export const BATCH = 12;

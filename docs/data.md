@@ -23,7 +23,7 @@ Something wrong about a name? [Tell us](https://github.com/tueboesen/navnefinder
 - **Some texts are written by AI.** When a name given to at least 100 babies was only explained in one of the languages, AI has retold the text in the other. The app
   says so under each, with a link to the article. They are in `danish.tsv` and `english.tsv`.
 - **Some origins have no source yet.** For names given to babies in the latest five years where the sources don't say where the name is from, it
-  was read out of their text, or suggested by AI. Two AI passes worked independently, and only what they agreed on was kept. They are in
+  was read out of their text, or suggested by AI. So were all Greenlandic and Albanian names we recognised. Two AI passes worked independently, and only what they agreed on was kept. They are in
   `suggested.tsv`, and the app says so under each that has no source. When `origins.jsonl` has an origin, that is the one used. To correct one,
   change its line.
 - **Figures** are only shown where the name itself comes from them, as many names also belong to some unrelated figure.

@@ -11,19 +11,27 @@ Adna	hebrew		text
 Adomas	hebrew	Adam	text
 Adonay	hebrew		ai
 Agastya	indian		ai
+Agim	albanian		text
+Agron	albanian		text
 Ahlam	arabic		ai
 Aicha	arabic	Aisha	ai
 Aija	baltic		ai
 Aila	baltic		text
 Ailo	baltic		ai
+Akannguaq	greenlandic		ai
+Akisooq	greenlandic		ai
 Aksa	arabic	Aqsa	ai
+Akutaaneq	greenlandic		ai
 Alaa	arabic		ai
 Alara	turkic		ai
 Alaz	turkic		ai
+Albana	albanian		ai
 Alberthe	germanic		ai
+Albulena	albanian		text
 Alda	germanic		ai
 Aldin	arabic		text
 Alend	persian		ai
+Aleqa	greenlandic		ai
 Alexandros	greek	Alexander	ai
 Alfrida	germanic	Elfrida	ai
 Aliah	arabic	Aliya	ai
@@ -42,29 +50,72 @@ Alve	nordic		ai
 Alvilde	nordic		ai
 Amanah	arabic		ai
 Amani	arabic		ai
+Amaroq	greenlandic		ai
 Amelija	germanic	Amelia	ai
 Ammar	arabic		ai
 Amna	arabic		text
 Anamaria	hebrew		ai
 Andrii	greek	Andreas	ai
+Anduena	albanian		ai
 Anemone	greek		ai
+Angerlatoq	greenlandic		ai
+Angerllartoq	greenlandic		ai
+Angunnguaq	greenlandic		ai
+Anguteq	greenlandic		ai
+Angutinnguaq	greenlandic		ai
+Angutitsiaq	greenlandic		ai
+Angutivik	greenlandic		ai
 Anine	hebrew	Anna	ai
+Aningaaq	greenlandic		ai
 Annastacia	greek	Anastasia	ai
 Anne-Marie	hebrew		text
 Anne-Sofie	hebrew,greek		ai
+Aputsiaq	greenlandic		ai
+Aqissiaq	greenlandic		ai
+Aqqa	greenlandic		ai
+Aqqalooraq	greenlandic		ai
+Aqqalu	greenlandic		ai
+Aqqaluk	greenlandic		ai
+Aqqalukkuluk	greenlandic		ai
 Aqsa	arabic		ai
+Arben	albanian		text
+Arbër	albanian		ai
 Archer	germanic		ai
 Arda	turkic		text
+Ardian	albanian		text
+Ardiana	albanian		ai
+Ardit	albanian		text
 Ares	greek		ai
 Arham	arabic		ai
 Arian	persian		ai
 Arild	nordic		text
 Aris	greek		ai
 Ariyan	persian	Arian	ai
+Arkaluk	greenlandic		ai
+Arlind	albanian		ai
+Arlinda	albanian		ai
 Arman	persian		text
+Armend	albanian		text
+Arnaaraq	greenlandic		ai
+Arnajaraq	greenlandic		ai
+Arnakitsoq	greenlandic		ai
+Arnakkuluk	greenlandic		ai
+Arnanguaq	greenlandic		ai
+Arnannguaq	greenlandic		ai
+Arnaq	greenlandic		ai
+Arnarissoq	greenlandic		ai
+Arnartaq	greenlandic		ai
+Arnaruluk	greenlandic		ai
+Arnarulunnguaq	greenlandic		ai
+Arnavaraq	greenlandic		ai
+Arnavik	greenlandic		ai
 Arnfred	nordic		ai
+Arqalo	greenlandic		ai
 Arsalan	turkic	Arslan	text
 Arslan	turkic		text
+Arsugaq	greenlandic		ai
+Arta	albanian		text
+Artan	albanian		ai
 Artem	greek	Artemios	text
 Artin	persian		text
 Artus	celtic	Arthur	ai
@@ -85,9 +136,14 @@ Asmund	nordic		ai
 Asra	arabic		ai
 Astera	greek		ai
 Aston	germanic		ai
+Ataitsiaq	greenlandic		ai
 Athene	greek	Athena	ai
 Atina	greek	Athena	text
+Avatannguaq	greenlandic		ai
 Avesta	persian		ai
+Aviaja	greenlandic		ai
+Aviaq	greenlandic		ai
+Aviaya	greenlandic		ai
 Avin	persian		ai
 Avyaan	indian		ai
 Ayah	arabic	Aya	ai
@@ -106,11 +162,14 @@ Babette	greek	Barbara	text
 Bahar	persian		text
 Baldr	nordic	Balder	ai
 Baran	persian		text
+Bardh	albanian		ai
 Barlas	turkic		text
+Bashkim	albanian		text
 Bassam	arabic		text
 Bayan	arabic		ai
 Bayram	turkic		ai
 Beate	latin		ai
+Bekim	albanian		text
 Bellis	latin		ai
 Benett	latin		ai
 Benni	hebrew		ai
@@ -121,6 +180,12 @@ Berk	turkic		ai
 Bertel	germanic	Berthold	text
 Berthel	germanic	Berthold	text
 Bertil	germanic	Berthold	ai
+Besa	albanian		ai
+Besart	albanian		ai
+Besarta	albanian		ai
+Besian	albanian		ai
+Besmir	albanian		ai
+Besnik	albanian		text
 Betelhem	hebrew		ai
 Betiel	hebrew		ai
 Birla	nordic		text
@@ -129,10 +194,17 @@ Bitten	celtic	Birgitte	text
 Bjarke	nordic		text
 Bjarki	nordic	Bjarke	ai
 Björk	nordic		text
+Blend	albanian		ai
+Blendi	albanian		ai
+Blerim	albanian		text
+Blerina	albanian		ai
+Blerta	albanian		text
+Blerton	albanian		ai
 Boas	hebrew		ai
 Brim	nordic		ai
 Bror	nordic		text
 Bue	nordic		ai
+Burim	albanian		text
 Bünyamin	hebrew	Benjamin	ai
 Calvin	latin		text
 Carl-Christian	germanic		ai
@@ -151,6 +223,7 @@ Cooper	germanic		text
 Damla	turkic		text
 Daniyal	hebrew	Daniel	ai
 Danyal	hebrew	Daniel	ai
+Dardan	albanian		text
 Daryna	persian	Daria	ai
 Dawit	hebrew	David	text
 Deen	arabic		ai
@@ -159,20 +232,31 @@ Demian	greek	Damian	ai
 Derin	turkic		text
 Diako	persian		ai
 Dibora	hebrew	Deborah	ai
+Diell	albanian		ai
+Diellza	albanian		ai
 Dilara	persian		text
 Dirch	germanic		ai
 Ditlev	germanic	Detlef	ai
 Divora	hebrew	Deborah	ai
 Dmytro	greek	Demetrios	text
+Dren	albanian		text
+Drenusha	albanian		ai
+Drilon	albanian		ai
+Drin	albanian		ai
+Drita	albanian		text
+Driton	albanian		ai
 Dua	arabic		ai
+Durim	albanian		ai
 Dyveke	germanic		text
 Ea	latin		text
 Ecrin	arabic		ai
 Edda	nordic		ai
 Ediz	turkic		ai
+Edona	albanian		ai
 Efe	turkic		text
 Efnan	arabic		ai
 Ege	turkic		text
+Egzon	albanian		ai
 Eik	nordic		text
 Eike	germanic		ai
 Eiler	germanic		text
@@ -186,6 +270,7 @@ Eliam	hebrew		ai
 Eliaz	hebrew	Elias	ai
 Elijus	hebrew	Elias	ai
 Elina	greek	Helena	text
+Elira	albanian		ai
 Elis	hebrew	Elias	text
 Eliya	hebrew		ai
 Eliyah	hebrew		ai
@@ -212,10 +297,20 @@ Emmett	germanic	Emma	text
 Emmie	germanic	Emma	ai
 Emre	turkic		text
 Enaya	arabic	Inaya	ai
+Endrit	albanian		ai
 Enes	arabic	Anas	text
 Ensar	arabic		ai
+Erblina	albanian		ai
 Eren	turkic		text
+Erion	albanian		text
+Erjon	albanian		text
+Erjona	albanian		ai
 Erla	nordic		ai
+Erlind	albanian		ai
+Ermal	albanian		text
+Ermira	albanian		ai
+Erneeraq	greenlandic		ai
+Erninnguaq	greenlandic		ai
 Erva	arabic	Arwa	ai
 Esajas	hebrew		ai
 Esben	nordic		text
@@ -231,6 +326,8 @@ Falk	germanic		text
 Falke	germanic		text
 Fares	arabic	Faris	text
 Faris	arabic		text
+Fatmir	albanian		text
+Fatos	albanian		text
 Fawaz	arabic		text
 Fenja	nordic		ai
 Fenris	nordic		ai
@@ -238,8 +335,14 @@ Fie	greek	Sofie	text
 Filippos	greek		ai
 Fillip	greek		ai
 Finley	celtic	Finlay	text
+Fisnik	albanian		text
+Fitim	albanian		ai
+Fitore	albanian		ai
+Fjolla	albanian		text
 Fjor	nordic		ai
 Fjord	nordic		ai
+Flamur	albanian		text
+Flutura	albanian		ai
 Folmer	germanic		ai
 Franca	germanic		ai
 Franka	germanic		ai
@@ -253,10 +356,12 @@ Frigga	nordic	Frigg	ai
 Frija	nordic		ai
 Fryd	nordic		ai
 Gabija	baltic		text
+Getoar	albanian		text
 Ghazal	arabic		ai
 Ghazi	arabic		ai
 Gry	nordic		text
 Gustaw	nordic	Gustav	ai
+Guxim	albanian		ai
 Hadi	arabic		text
 Hadia	arabic		text
 Hadiya	arabic		ai
@@ -306,25 +411,51 @@ Iasmina	persian	Jasmin	ai
 Ib	hebrew	Jakob	text
 Ida-Marie	germanic,hebrew		ai
 Idun	nordic		ai
+Iinooraq	greenlandic		ai
 Ikra	arabic	Iqra	ai
+Ilannguaq	greenlandic		ai
+Ilasiaq	greenlandic		ai
+Ilatsiaq	greenlandic		ai
 Ilinca	greek		text
+Ilir	albanian		text
+Iliriana	albanian		ai
 Iliya	hebrew	Elias	text
+Iluuna	greenlandic		ai
 Ilyas	hebrew	Elias	text
 Imaan	arabic	Iman	ai
 Inaaya	arabic	Inaya	ai
+Inaluk	greenlandic		ai
 Inas	arabic		ai
 Inaya	arabic		text
 Inayah	arabic	Inaya	ai
 Inger	nordic		text
 Iniya	indian		ai
+Inooraq	greenlandic		ai
+Inuk	greenlandic		ai
+Inukkuluk	greenlandic		ai
+Inukuluk	greenlandic		ai
+Inumineq	greenlandic		ai
+Inunnguaq	greenlandic		ai
+Inutsiaq	greenlandic		ai
+Inuuteq	greenlandic		ai
+Inúnguak	greenlandic		ai
 Io	greek		ai
 Isac	hebrew	Isak	text
 Isak	hebrew		text
 Isha	indian		ai
+Isinnguaq	greenlandic		ai
 Isla	celtic		text
 Israa	arabic	Isra	ai
 Issam	arabic		ai
+Ivaana	greenlandic		text
+Ivaaq	greenlandic		ai
+Ivalo	greenlandic		ai
+Ivalou	greenlandic		ai
+Ivalu	greenlandic		ai
+Ivaluna	greenlandic		ai
+Ivaluuna	greenlandic		ai
 Iver	nordic	Ivar	ai
+Ivik	greenlandic		ai
 Iyad	arabic		text
 Jack	hebrew	John	text
 Jad	arabic		text
@@ -337,7 +468,11 @@ Jarl	nordic		text
 Jasin	arabic	Yasin	ai
 Jasmina	persian	Jasmin	text
 Jayson	greek	Jason	text
+Jehona	albanian		ai
 Jens-Otto	hebrew,germanic		ai
+Jeta	albanian		ai
+Jetmir	albanian		ai
+Jeton	albanian		ai
 Jibreel	hebrew	Gabriel	ai
 Jiyansh	indian		ai
 Johs	hebrew	Johannes	ai
@@ -349,6 +484,7 @@ Kaan	turkic		text
 Kaija	greek	Katarina	text
 Kaisa	greek	Katarina	text
 Kajus	latin	Gaius	ai
+Kaltrina	albanian		ai
 Kalvin	latin	Calvin	ai
 Kamile	latin		ai
 Kamille	latin		ai
@@ -358,6 +494,7 @@ Karl-Johan	germanic,hebrew		ai
 Karl-Otto	germanic		ai
 Karlson	germanic		ai
 Karma	indian		ai
+Kastriot	albanian		text
 Katinka	greek	Katarina	ai
 Kavish	indian		ai
 Kawa	persian		ai
@@ -369,16 +506,23 @@ Kaysa	greek		ai
 Kenya	african		ai
 Kenza	arabic		ai
 Khaled	arabic	Khalid	ai
+Kimmernaq	greenlandic		ai
 Kinan	arabic		ai
+Kisunguak	greenlandic		ai
 Kiyan	persian	Kian	ai
 Kleo	greek		ai
 Klint	nordic		ai
 Knirke	nordic		ai
 Konstantinos	latin	Konstantin	ai
+Korab	albanian		text
 Kosta	latin	Konstantin	text
+Kreshnik	albanian		ai
 Krisha	indian		ai
+Kulunnguaq	greenlandic		ai
+Kunaq	greenlandic		ai
 Kuzey	turkic		ai
 Kylian	celtic	Killian	text
+Labinot	albanian		ai
 Lamin	arabic	Amin	text
 Lamis	arabic		ai
 Lau	nordic	Lauge	text
@@ -391,6 +535,7 @@ Layan	arabic		text
 Leen	arabic		text
 Lejla	arabic		ai
 Leroy	romance		text
+Leutrim	albanian		ai
 Lev	slavic		text
 Lias	hebrew	Elias	ai
 Lidya	greek	Lydia	ai
@@ -398,18 +543,28 @@ Lilie	latin		ai
 Lilje	latin		ai
 Lillie	latin	Lily	ai
 Lilya	latin		ai
+Lindita	albanian		text
+Lindrit	albanian		ai
 Linea	nordic	Linnea	ai
 Lion	latin		ai
 Liora	hebrew		ai
+Liridon	albanian		ai
+Liridona	albanian		ai
+Lirije	albanian		ai
+Lirim	albanian		ai
 Lis	hebrew	Elisabeth	text
 Lisbeth	hebrew	Elisabeth	text
+Lorik	latin	Laurentius	text
 Lotus	greek		ai
 Loui	germanic	Louis	ai
 Lova	germanic	Lovisa	text
 Lovis	germanic	Lovisa	text
+Luan	albanian		ai
 Luay	arabic		ai
 Lucca	latin	Luca	ai
 Luie	germanic	Louis	ai
+Lule	albanian		ai
+Lulzim	albanian		ai
 Lunah	latin	Luna	ai
 Luqman	arabic		ai
 Lykke	nordic		text
@@ -422,14 +577,17 @@ MacKenzie	celtic		ai
 Madinah	arabic	Medina	ai
 Maiken	hebrew	Maria	text
 Maison	germanic	Mason	text
+Majlinda	albanian		ai
 Makar	greek	Makarios	text
 Maksim	latin		ai
 Malak	arabic		text
 Malakai	hebrew		ai
 Malene	hebrew	Magdalene	text
+Maleraq	greenlandic		ai
 Maliha	arabic		text
 Malin	hebrew		text
 Malina	slavic		ai
+Malinnguaq	greenlandic		ai
 Malou	hebrew	Marie-Louise	text
 Malva	latin		ai
 Manon	hebrew	Marie	text
@@ -460,9 +618,12 @@ Mayson	germanic	Mason	text
 Mazen	arabic		text
 Medine	arabic	Medina	ai
 Meera	indian		ai
+Meeraq	greenlandic		ai
 Mejse	nordic		ai
 Melik	arabic	Malik	ai
 Mellanie	greek	Melanie	ai
+Mergim	albanian		ai
+Meriton	albanian		ai
 Micas	hebrew		ai
 Mickas	hebrew		ai
 Micki	hebrew		ai
@@ -470,12 +631,14 @@ Midas	greek		ai
 Mie	hebrew	Marie	text
 Mikail	hebrew		ai
 Mikas	hebrew		ai
+Mikisoq	greenlandic		ai
 Mikkeline	hebrew	Mikkel	text
 Mikolaj	greek		ai
 Milad	arabic		text
 Milana	slavic		ai
 Mille	latin	Emilie	text
 Minha	arabic		ai
+Minik	greenlandic		text
 Mirabel	latin		text
 Mirabella	latin		ai
 Mirabelle	latin		ai
@@ -493,13 +656,25 @@ Musab	arabic		ai
 Mussie	hebrew	Moses	ai
 My	hebrew	Maria	text
 Mø	nordic		ai
+Naasunnguaq	greenlandic		ai
 Nael	arabic		ai
+Nagtoralínguak	greenlandic		ai
 Nahla	arabic		text
 Nahom	hebrew		ai
+Naja	greenlandic		ai
+Najaaja	greenlandic		ai
+Najaaraq	greenlandic		ai
+Najannguaq	greenlandic		ai
+Najaraq	greenlandic		ai
+Nakaaraq	greenlandic		ai
+Nanoq	greenlandic		ai
+Nanuaraq	greenlandic		ai
 Nate	hebrew	Nathan	text
 Natnael	hebrew		ai
+Navarana	greenlandic		ai
 Nayla	arabic	Naila	ai
 Nazli	persian		ai
+Nderim	albanian		ai
 Nefeli	greek		ai
 Nehir	arabic		text
 Nejla	arabic		text
@@ -516,6 +691,13 @@ Nikoline	greek		ai
 Nima	persian		text
 Nimbus	latin		ai
 Nis	greek	Niels	text
+Nivi	greenlandic		text
+Niviaaluk	greenlandic		ai
+Niviaana	greenlandic		ai
+Niviaq	greenlandic		ai
+Niviarsiaq	greenlandic		ai
+Nivik	greenlandic		ai
+Nivikka	greenlandic		ai
 Njord	nordic		ai
 Noa	hebrew	Noah	text
 Noell	latin	Noel	ai
@@ -528,9 +710,19 @@ Norr	nordic		ai
 Noura	arabic		text
 Noél	latin	Noel	ai
 Noélle	latin		ai
+Nuka	greenlandic		ai
+Nukaaka	greenlandic		ai
+Nukaaraq	greenlandic		ai
+Nukaati	greenlandic		ai
+Nukaka	greenlandic		ai
+Nukannguaq	greenlandic		ai
+Nukappiaaluk	greenlandic		ai
+Nukartaaq	greenlandic		ai
+Nukkiaq	greenlandic		ai
 Nuno	latin		text
 Nura	arabic		ai
 Nynne	nordic		ai
+Nâsúnguaq	greenlandic		ai
 Nóa	hebrew	Noah	ai
 Nóah	hebrew	Noah	ai
 Nóel	latin	Noel	ai
@@ -540,19 +732,46 @@ Oleksandr	greek	Alexander	ai
 Oliva	latin		ai
 Orson	romance		text
 Ove	nordic		text
+Paarnaq	greenlandic		ai
+Pakkutaq	greenlandic		ai
 Palma	latin		text
+Paneeraq	greenlandic		text
+Paniaraq	greenlandic		ai
+Paninnguaq	greenlandic		ai
+Panivaraq	greenlandic		ai
+Parnanguak	greenlandic		ai
 Pelin	turkic		ai
 Petrea	greek	Peter	ai
+Petrit	albanian		ai
 Philine	greek		text
 Philippos	greek		text
 Pi	greek		ai
+Pilunnguaq	greenlandic		ai
+Pilutannguaq	greenlandic		ai
+Pilutaq	greenlandic		ai
+Pinnaaluk	greenlandic		ai
+Pinnaluk	greenlandic		ai
+Pipaluk	greenlandic		text
+Pippaluk	greenlandic		ai
+Pivik	greenlandic		ai
+Pivinguak	greenlandic		ai
+Pivinnguaq	greenlandic		ai
 Pola	greek		text
 Polina	latin	Paulina	text
 Poyraz	turkic,greek		text
+Pranvera	albanian		ai
 Preben	slavic		text
 Prisha	indian		ai
 Priyansh	indian		ai
 Pusle	nordic		ai
+Qaamaninnguaq	greenlandic		ai
+Qajorannguaq	greenlandic		ai
+Qarsoq	greenlandic		ai
+Qendresa	albanian		ai
+Qillaq	greenlandic		ai
+Qimmiq	greenlandic		ai
+Qivioq	greenlandic		ai
+Qulleq	greenlandic		ai
 Radhika	indian		text
 Rakel	hebrew		text
 Ralf	germanic		text
@@ -567,10 +786,13 @@ Rehan	arabic		ai
 Renas	persian		ai
 Rian	celtic	Ryan	text
 Rikke	germanic	Frederikke	text
+Rinesa	albanian		ai
+Rinor	albanian		ai
 Riya	indian		ai
 Roya	persian		text
 Roza	latin	Rosa	ai
 Roze	latin	Rosa	ai
+Rron	albanian		ai
 Rudra	indian		ai
 Rumaisa	arabic		ai
 Rumeysa	arabic	Rumaisa	ai
@@ -590,6 +812,7 @@ Saif	arabic		ai
 Saim	arabic		ai
 Sakarias	hebrew	Zacharias	ai
 Sakina	arabic		text
+Salik	greenlandic		ai
 Salim	arabic		text
 Salli	hebrew		ai
 Salwa	arabic		ai
@@ -606,16 +829,22 @@ Seir	nordic	Sejr	ai
 Sejer	nordic		ai
 Sejr	nordic		text
 Selihom	african		ai
+Seqineq	greenlandic		ai
 Shahin	persian		text
 Sham	arabic		ai
 Shams	arabic		text
 Shayan	persian		ai
 Sherin	persian		text
+Shpat	albanian		ai
+Shpresa	albanian		text
+Shqipe	albanian		ai
+Sialuk	greenlandic		ai
 Sidra	arabic		text
 Siff	nordic	Sif	ai
 Sigfred	nordic		ai
 Sigge	nordic		ai
 Sigvald	nordic		ai
+Sikkersoq	greenlandic		ai
 Silje	latin	Cecilie	text
 Simay	turkic		text
 Sinus	latin		ai
@@ -637,6 +866,7 @@ Storm	nordic		text
 Subhan	arabic		text
 Sufyan	arabic		ai
 Sumaya	arabic		ai
+Suulunnguaq	greenlandic		ai
 Suzan	hebrew	Susan	text
 Svala	nordic		ai
 Svale	nordic		ai
@@ -650,12 +880,14 @@ Sólja	nordic		ai
 Sølve	nordic		ai
 Sørine	latin	Søren	ai
 Søs	nordic		text
+Taatsiaq	greenlandic		ai
 Tage	nordic		text
 Taim	arabic		ai
 Talia	hebrew		text
 Tamim	arabic		text
 Tasneem	arabic		ai
 Tasnim	arabic		ai
+Teuta	albanian		text
 Theodór	greek	Theodor	ai
 Thilde	germanic	Mathilde	ai
 Thore	nordic	Tore	ai
@@ -665,17 +897,31 @@ Thøger	nordic		text
 Tiril	nordic		ai
 Tjalfe	nordic		ai
 Torkild	nordic		ai
+Trim	albanian		ai
 Troja	greek		ai
 Tudor	celtic		text
 Tue	nordic		text
+Tukummeq	greenlandic		ai
+Tupaarna	greenlandic		ai
+Tupaarnaq	greenlandic		ai
 Tyler	germanic		text
 Tymofii	greek	Timotheus	ai
 Ubbe	nordic		ai
+Uiloq	greenlandic		ai
+Ujammiugaq	greenlandic		ai
+Ukaleq	greenlandic		ai
+Ukiaq	greenlandic		ai
+Ulloriaq	greenlandic		ai
+Ulunnguaq	greenlandic		ai
 Umay	turkic		ai
 Umut	turkic		text
+Upaluk	greenlandic		ai
 Urt	nordic		ai
+Uummannarmioq	greenlandic		ai
 Valde	germanic	Valdemar	ai
 Valerio	latin		text
+Valmir	albanian		ai
+Valon	albanian		text
 Valther	germanic	Walter	ai
 Vasco	romance		ai
 Vibe	nordic		text
@@ -699,9 +945,12 @@ Vilmar	germanic		ai
 Vilmer	germanic		ai
 Vilson	germanic	Wilson	ai
 Vinter	nordic		ai
+Visar	albanian		ai
 Visti	nordic		ai
 Viva	latin		ai
+Vjollca	albanian		ai
 Vladyslav	slavic	Vladislav	text
+Vlora	albanian		ai
 Walde	germanic	Valdemar	ai
 Wilder	germanic		text
 Willads	germanic	Villads	ai
@@ -718,6 +967,9 @@ Yassin	arabic	Yasin	text
 Yazan	arabic		ai
 Yeva	hebrew	Eva	ai
 Yigit	turkic		ai
+Ylli	albanian		text
+Yllka	albanian		text
+Yllza	albanian		ai
 Yones	hebrew		ai
 Younes	hebrew		ai
 Younus	hebrew		ai

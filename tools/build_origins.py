@@ -53,6 +53,8 @@ ORIGINS = {
               "|bulgarian|ukrainian|slovene|macedonian|old church slavonic|bosnian|belarusian"
               "|slavic languages",
     "baltic": "finnish|estonian|latvian|lithuanian|finnic|hungarian|sami|baltic",
+    "albanian": "albanian|illyrian",
+    "greenlandic": "greenlandic|inuit|inuktitut",
     "arabic": "arabic|quranic|islamic",
     "persian": "persian|iranian|old persian|avestan|kurdish|pashto|middle persian",
     "turkic": "turkish|turkic|ottoman turkish|azerbaijani|kazakh|uzbek|tatar|mongolian",
