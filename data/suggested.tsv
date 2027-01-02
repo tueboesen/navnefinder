@@ -1,0 +1,749 @@
+# Where names come from, when origins.jsonl doesn't say: name, origins (see tools/build_origins.py), the name it is a form of,
+# and where we have it from: text = read from its text in origins.jsonl, ai = suggested by AI, without a source
+Aadhya	indian		ai
+Aayansh	indian		ai
+Abdallah	arabic	Abdullah	ai
+Abdo	arabic		ai
+Abdulrahman	arabic		ai
+Absalon	hebrew		ai
+Adin	arabic		text
+Adna	hebrew		text
+Adomas	hebrew	Adam	text
+Adonay	hebrew		ai
+Agastya	indian		ai
+Ahlam	arabic		ai
+Aicha	arabic	Aisha	ai
+Aija	baltic		ai
+Aila	baltic		text
+Ailo	baltic		ai
+Aksa	arabic	Aqsa	ai
+Alaa	arabic		ai
+Alara	turkic		ai
+Alaz	turkic		ai
+Alberthe	germanic		ai
+Alda	germanic		ai
+Aldin	arabic		text
+Alend	persian		ai
+Alexandros	greek	Alexander	ai
+Alfrida	germanic	Elfrida	ai
+Aliah	arabic	Aliya	ai
+Aliya	arabic		text
+Aliza	hebrew		text
+Almila	turkic		ai
+Almin	arabic	Amin	text
+Almir	arabic	Amir	text
+Alp	turkic		text
+Alparslan	turkic		ai
+Alpaslan	turkic	Alparslan	ai
+Alperen	turkic		text
+Alpha	greek		ai
+Alva	nordic		text
+Alve	nordic		ai
+Alvilde	nordic		ai
+Amanah	arabic		ai
+Amani	arabic		ai
+Amelija	germanic	Amelia	ai
+Ammar	arabic		ai
+Amna	arabic		text
+Anamaria	hebrew		ai
+Andrii	greek	Andreas	ai
+Anemone	greek		ai
+Anine	hebrew	Anna	ai
+Annastacia	greek	Anastasia	ai
+Anne-Marie	hebrew		text
+Anne-Sofie	hebrew,greek		ai
+Aqsa	arabic		ai
+Archer	germanic		ai
+Arda	turkic		text
+Ares	greek		ai
+Arham	arabic		ai
+Arian	persian		ai
+Arild	nordic		text
+Aris	greek		ai
+Ariyan	persian	Arian	ai
+Arman	persian		text
+Arnfred	nordic		ai
+Arsalan	turkic	Arslan	text
+Arslan	turkic		text
+Artem	greek	Artemios	text
+Artin	persian		text
+Artus	celtic	Arthur	ai
+Arvin	persian		ai
+Arwa	arabic		text
+Asad	arabic		text
+Aseel	arabic		ai
+Asgar	nordic	Asger	ai
+Asiya	arabic		ai
+Asiyah	arabic	Asiya	ai
+Asker	nordic		ai
+Askild	nordic	Eskild	ai
+Aslan	turkic		text
+Asli	arabic		ai
+Asma	arabic		text
+Asmaa	arabic	Asma	ai
+Asmund	nordic		ai
+Asra	arabic		ai
+Astera	greek		ai
+Aston	germanic		ai
+Athene	greek	Athena	ai
+Atina	greek	Athena	text
+Avesta	persian		ai
+Avin	persian		ai
+Avyaan	indian		ai
+Ayah	arabic	Aya	ai
+Ayat	arabic		ai
+Ayaz	turkic		text
+Aybars	turkic		text
+Ayda	turkic		text
+Ayham	arabic		ai
+Ayhan	turkic		text
+Aylin	turkic		text
+Ayliz	turkic		ai
+Ayse	arabic	Aisha	ai
+Azlan	turkic		ai
+Azra	arabic		text
+Babette	greek	Barbara	text
+Bahar	persian		text
+Baldr	nordic	Balder	ai
+Baran	persian		text
+Barlas	turkic		text
+Bassam	arabic		text
+Bayan	arabic		ai
+Bayram	turkic		ai
+Beate	latin		ai
+Bellis	latin		ai
+Benett	latin		ai
+Benni	hebrew		ai
+Benny	hebrew	Benjamin	text
+Benyamin	hebrew	Benjamin	ai
+Berat	arabic		ai
+Berk	turkic		ai
+Bertel	germanic	Berthold	text
+Berthel	germanic	Berthold	text
+Bertil	germanic	Berthold	ai
+Betelhem	hebrew		ai
+Betiel	hebrew		ai
+Birla	nordic		text
+Birthe	celtic	Birgitte	text
+Bitten	celtic	Birgitte	text
+Bjarke	nordic		text
+Bjarki	nordic	Bjarke	ai
+Björk	nordic		text
+Boas	hebrew		ai
+Brim	nordic		ai
+Bror	nordic		text
+Bue	nordic		ai
+Bünyamin	hebrew	Benjamin	ai
+Calvin	latin		text
+Carl-Christian	germanic		ai
+Carl-Emil	germanic,latin		ai
+Carl-Johan	germanic,hebrew		ai
+Chanel	romance		text
+Cilius	latin		ai
+Cilja	latin	Cecilie	ai
+Cilje	latin	Cecilie	ai
+Cille	latin	Cecilie	ai
+Civan	persian		ai
+Claes	greek	Nikolaus	text
+Clint	germanic		ai
+Cléo	greek		ai
+Cooper	germanic		text
+Damla	turkic		text
+Daniyal	hebrew	Daniel	ai
+Danyal	hebrew	Daniel	ai
+Daryna	persian	Daria	ai
+Dawit	hebrew	David	text
+Deen	arabic		ai
+Defne	greek	Daphne	ai
+Demian	greek	Damian	ai
+Derin	turkic		text
+Diako	persian		ai
+Dibora	hebrew	Deborah	ai
+Dilara	persian		text
+Dirch	germanic		ai
+Ditlev	germanic	Detlef	ai
+Divora	hebrew	Deborah	ai
+Dmytro	greek	Demetrios	text
+Dua	arabic		ai
+Dyveke	germanic		text
+Ea	latin		text
+Ecrin	arabic		ai
+Edda	nordic		ai
+Ediz	turkic		ai
+Efe	turkic		text
+Efnan	arabic		ai
+Ege	turkic		text
+Eik	nordic		text
+Eike	germanic		ai
+Eiler	germanic		text
+Einer	nordic	Einar	ai
+Eira	celtic		ai
+Ejler	germanic		ai
+Elaf	arabic		ai
+Eleftheria	greek		ai
+Elektra	greek		text
+Eliam	hebrew		ai
+Eliaz	hebrew	Elias	ai
+Elijus	hebrew	Elias	ai
+Elina	greek	Helena	text
+Elis	hebrew	Elias	text
+Eliya	hebrew		ai
+Eliyah	hebrew		ai
+Eliyas	hebrew	Elias	ai
+Elmar	germanic		text
+Elmin	arabic	Emin	text
+Elna	greek	Helena	ai
+Elodie	germanic		ai
+Else	hebrew	Elisabeth	text
+Elwin	germanic		ai
+Elyas	hebrew	Elias	ai
+Emad	arabic		ai
+Emeli	latin	Emilie	ai
+Emilis	latin	Emil	ai
+Emilius	latin		ai
+Emilo	latin	Emil	ai
+Emina	arabic	Amina	ai
+Emmeli	latin	Emilie	ai
+Emmelia	latin	Emilia	ai
+Emmelie	latin	Emilie	ai
+Emmely	latin		ai
+Emmet	germanic	Emma	ai
+Emmett	germanic	Emma	text
+Emmie	germanic	Emma	ai
+Emre	turkic		text
+Enaya	arabic	Inaya	ai
+Enes	arabic	Anas	text
+Ensar	arabic		ai
+Eren	turkic		text
+Erla	nordic		ai
+Erva	arabic	Arwa	ai
+Esajas	hebrew		ai
+Esben	nordic		text
+Eske	nordic		ai
+Eskild	nordic		text
+Eslem	arabic		ai
+Esma	arabic	Asma	ai
+Eva-Maria	hebrew		ai
+Evelynn	germanic	Evelyn	text
+Evig	nordic		ai
+Eyad	arabic	Iyad	ai
+Falk	germanic		text
+Falke	germanic		text
+Fares	arabic	Faris	text
+Faris	arabic		text
+Fawaz	arabic		text
+Fenja	nordic		ai
+Fenris	nordic		ai
+Fie	greek	Sofie	text
+Filippos	greek		ai
+Fillip	greek		ai
+Finley	celtic	Finlay	text
+Fjor	nordic		ai
+Fjord	nordic		ai
+Folmer	germanic		ai
+Franca	germanic		ai
+Franka	germanic		ai
+Frede	germanic	Frederik	text
+Frei	nordic	Frej	ai
+Freia	nordic	Freja	ai
+Frej	nordic		text
+Frey	nordic	Frej	ai
+Freydis	nordic		ai
+Frigga	nordic	Frigg	ai
+Frija	nordic		ai
+Fryd	nordic		ai
+Gabija	baltic		text
+Ghazal	arabic		ai
+Ghazi	arabic		ai
+Gry	nordic		text
+Gustaw	nordic	Gustav	ai
+Hadi	arabic		text
+Hadia	arabic		text
+Hadiya	arabic		ai
+Hadya	arabic		ai
+Hafsa	arabic		text
+Haidar	arabic	Haydar	ai
+Haider	arabic	Haydar	ai
+Hala	arabic		text
+Halfdan	nordic		text
+Hamzah	arabic	Hamza	ai
+Hans-Christian	hebrew		ai
+Harish	indian		ai
+Harper	germanic		text
+Hartvig	germanic		text
+Hauge	nordic		ai
+Haya	arabic		ai
+Haydar	arabic		text
+Hazal	turkic		text
+Hedvig	germanic		text
+Hekla	nordic		text
+Hektor	greek		ai
+Helia	greek		ai
+Helin	persian		text
+Helios	greek		ai
+Helius	greek	Helios	ai
+Helmer	germanic		text
+Helmut	germanic		text
+Helmuth	germanic	Helmut	ai
+Henning	germanic		text
+Herkus	germanic		ai
+Herluf	nordic		ai
+Hevin	persian		ai
+Hiba	arabic		ai
+Hidaya	arabic		ai
+Hilmar	germanic		ai
+Hira	indian		text
+Hiyab	african		ai
+Hjalmer	nordic	Hjalmar	ai
+Hosanna	hebrew		ai
+Hridhaan	indian		ai
+Hugin	nordic		ai
+Hunter	germanic		ai
+Husna	arabic		ai
+Hussam	arabic		ai
+Ianis	hebrew	Johannes	ai
+Iasmina	persian	Jasmin	ai
+Ib	hebrew	Jakob	text
+Ida-Marie	germanic,hebrew		ai
+Idun	nordic		ai
+Ikra	arabic	Iqra	ai
+Ilinca	greek		text
+Iliya	hebrew	Elias	text
+Ilyas	hebrew	Elias	text
+Imaan	arabic	Iman	ai
+Inaaya	arabic	Inaya	ai
+Inas	arabic		ai
+Inaya	arabic		text
+Inayah	arabic	Inaya	ai
+Inger	nordic		text
+Iniya	indian		ai
+Io	greek		ai
+Isac	hebrew	Isak	text
+Isak	hebrew		text
+Isha	indian		ai
+Isla	celtic		text
+Israa	arabic	Isra	ai
+Issam	arabic		ai
+Iver	nordic	Ivar	ai
+Iyad	arabic		text
+Jack	hebrew	John	text
+Jad	arabic		text
+Jake	hebrew	Jacob	text
+Jalal	arabic		text
+Jamilla	arabic	Jamila	ai
+Jannah	arabic		ai
+Jannat	arabic		ai
+Jarl	nordic		text
+Jasin	arabic	Yasin	ai
+Jasmina	persian	Jasmin	text
+Jayson	greek	Jason	text
+Jens-Otto	hebrew,germanic		ai
+Jibreel	hebrew	Gabriel	ai
+Jiyansh	indian		ai
+Johs	hebrew	Johannes	ai
+Josephia	hebrew		ai
+Juliane	latin	Julia	text
+Juni	latin		text
+Jytte	hebrew	Judith	text
+Kaan	turkic		text
+Kaija	greek	Katarina	text
+Kaisa	greek	Katarina	text
+Kajus	latin	Gaius	ai
+Kalvin	latin	Calvin	ai
+Kamile	latin		ai
+Kamille	latin		ai
+Karam	arabic		text
+Karl-Emil	germanic,latin		ai
+Karl-Johan	germanic,hebrew		ai
+Karl-Otto	germanic		ai
+Karlson	germanic		ai
+Karma	indian		ai
+Katinka	greek	Katarina	ai
+Kavish	indian		ai
+Kawa	persian		ai
+Kaya	turkic		ai
+Kayla	germanic		text
+Kaylee	germanic		text
+Kayra	turkic		text
+Kaysa	greek		ai
+Kenya	african		ai
+Kenza	arabic		ai
+Khaled	arabic	Khalid	ai
+Kinan	arabic		ai
+Kiyan	persian	Kian	ai
+Kleo	greek		ai
+Klint	nordic		ai
+Knirke	nordic		ai
+Konstantinos	latin	Konstantin	ai
+Kosta	latin	Konstantin	text
+Krisha	indian		ai
+Kuzey	turkic		ai
+Kylian	celtic	Killian	text
+Lamin	arabic	Amin	text
+Lamis	arabic		ai
+Lau	nordic	Lauge	text
+Laurids	latin		ai
+Laurits	latin	Laurentius	text
+Lauritz	latin		text
+Laust	latin		text
+Layal	arabic		ai
+Layan	arabic		text
+Leen	arabic		text
+Lejla	arabic		ai
+Leroy	romance		text
+Lev	slavic		text
+Lias	hebrew	Elias	ai
+Lidya	greek	Lydia	ai
+Lilie	latin		ai
+Lilje	latin		ai
+Lillie	latin	Lily	ai
+Lilya	latin		ai
+Linea	nordic	Linnea	ai
+Lion	latin		ai
+Liora	hebrew		ai
+Lis	hebrew	Elisabeth	text
+Lisbeth	hebrew	Elisabeth	text
+Lotus	greek		ai
+Loui	germanic	Louis	ai
+Lova	germanic	Lovisa	text
+Lovis	germanic	Lovisa	text
+Luay	arabic		ai
+Lucca	latin	Luca	ai
+Luie	germanic	Louis	ai
+Lunah	latin	Luna	ai
+Luqman	arabic		ai
+Lykke	nordic		text
+Lyng	nordic		ai
+Lynge	nordic		ai
+Lærke	nordic		text
+Léo	latin	Leo	text
+Lóa	nordic		ai
+MacKenzie	celtic		ai
+Madinah	arabic	Medina	ai
+Maiken	hebrew	Maria	text
+Maison	germanic	Mason	text
+Makar	greek	Makarios	text
+Maksim	latin		ai
+Malak	arabic		text
+Malakai	hebrew		ai
+Malene	hebrew	Magdalene	text
+Maliha	arabic		text
+Malin	hebrew		text
+Malina	slavic		ai
+Malou	hebrew	Marie-Louise	text
+Malva	latin		ai
+Manon	hebrew	Marie	text
+Marcell	latin		ai
+Mariam	hebrew	Maria	text
+Marlowe	germanic		ai
+Mars	latin		ai
+Masal	arabic		ai
+Mason	germanic		text
+Massimo	latin	Maximus	ai
+Matei	hebrew		text
+Mathea	hebrew		ai
+Matheo	hebrew		text
+Matheos	hebrew		ai
+Matheus	hebrew		ai
+Mathinus	hebrew		ai
+Mathis	hebrew	Matthias	text
+Mathæus	hebrew		ai
+Mathéo	hebrew		text
+Matin	arabic		ai
+Mattheo	hebrew		ai
+Matthæus	hebrew		ai
+Mattis	hebrew	Matthias	text
+Matvii	hebrew		ai
+Maximus	latin		ai
+Maysa	arabic		ai
+Mayson	germanic	Mason	text
+Mazen	arabic		text
+Medine	arabic	Medina	ai
+Meera	indian		ai
+Mejse	nordic		ai
+Melik	arabic	Malik	ai
+Mellanie	greek	Melanie	ai
+Micas	hebrew		ai
+Mickas	hebrew		ai
+Micki	hebrew		ai
+Midas	greek		ai
+Mie	hebrew	Marie	text
+Mikail	hebrew		ai
+Mikas	hebrew		ai
+Mikkeline	hebrew	Mikkel	text
+Mikolaj	greek		ai
+Milad	arabic		text
+Milana	slavic		ai
+Mille	latin	Emilie	text
+Minha	arabic		ai
+Mirabel	latin		text
+Mirabella	latin		ai
+Mirabelle	latin		ai
+Mirac	arabic		ai
+Miran	slavic		text
+Mirza	persian		text
+Misk	arabic		ai
+Mithran	indian		ai
+Mokshith	indian		ai
+Molli	hebrew	Molly	ai
+Mollie	hebrew	Molly	ai
+Mostafa	arabic	Mustafa	ai
+Muaz	arabic		ai
+Musab	arabic		ai
+Mussie	hebrew	Moses	ai
+My	hebrew	Maria	text
+Mø	nordic		ai
+Nael	arabic		ai
+Nahla	arabic		text
+Nahom	hebrew		ai
+Nate	hebrew	Nathan	text
+Natnael	hebrew		ai
+Nayla	arabic	Naila	ai
+Nazli	persian		ai
+Nefeli	greek		ai
+Nehir	arabic		text
+Nejla	arabic		text
+Nele	latin	Cornelia	ai
+Nelia	latin	Cornelia	text
+Nete	greek	Agnete	ai
+Nethe	greek	Agnete	ai
+Nicas	greek		ai
+Nichlas	greek	Niklas	text
+Nicoline	greek		text
+Nida	arabic		text
+Nikolina	greek		ai
+Nikoline	greek		ai
+Nima	persian		text
+Nimbus	latin		ai
+Nis	greek	Niels	text
+Njord	nordic		ai
+Noa	hebrew	Noah	text
+Noell	latin	Noel	ai
+Nojus	hebrew	Noah	ai
+Nolawi	african		ai
+Nomi	hebrew		text
+Noomi	hebrew		ai
+Nord	nordic		ai
+Norr	nordic		ai
+Noura	arabic		text
+Noél	latin	Noel	ai
+Noélle	latin		ai
+Nuno	latin		text
+Nura	arabic		ai
+Nynne	nordic		ai
+Nóa	hebrew	Noah	ai
+Nóah	hebrew	Noah	ai
+Nóel	latin	Noel	ai
+Obada	arabic		ai
+Olau	nordic		ai
+Oleksandr	greek	Alexander	ai
+Oliva	latin		ai
+Orson	romance		text
+Ove	nordic		text
+Palma	latin		text
+Pelin	turkic		ai
+Petrea	greek	Peter	ai
+Philine	greek		text
+Philippos	greek		text
+Pi	greek		ai
+Pola	greek		text
+Polina	latin	Paulina	text
+Poyraz	turkic,greek		text
+Preben	slavic		text
+Prisha	indian		ai
+Priyansh	indian		ai
+Pusle	nordic		ai
+Radhika	indian		text
+Rakel	hebrew		text
+Ralf	germanic		text
+Rane	nordic		ai
+Ranya	arabic	Rania	ai
+Rasmine	greek	Rasmus	ai
+Ravn	nordic		ai
+Rayhana	arabic		ai
+Rayyan	arabic		ai
+Reem	arabic		text
+Rehan	arabic		ai
+Renas	persian		ai
+Rian	celtic	Ryan	text
+Rikke	germanic	Frederikke	text
+Riya	indian		ai
+Roya	persian		text
+Roza	latin	Rosa	ai
+Roze	latin	Rosa	ai
+Rudra	indian		ai
+Rumaisa	arabic		ai
+Rumeysa	arabic	Rumaisa	ai
+Rumi	persian		ai
+Ruqayya	arabic		text
+Rósa	latin	Rosa	ai
+Røskva	nordic		ai
+Rüya	arabic		ai
+Saanvi	indian		text
+Sabrin	arabic		ai
+Safa	arabic		ai
+Safia	arabic		ai
+Safina	arabic		ai
+Safiyah	arabic	Safia	ai
+Sahil	arabic		ai
+Saif	arabic		ai
+Saim	arabic		ai
+Sakarias	hebrew	Zacharias	ai
+Sakina	arabic		text
+Salim	arabic		text
+Salli	hebrew		ai
+Salwa	arabic		ai
+Sama	arabic		ai
+Sana	arabic		ai
+Sanad	arabic		ai
+Santino	latin		text
+Sare	hebrew	Sara	ai
+Sayed	arabic		ai
+Scott	germanic		text
+Seerat	arabic		ai
+Seier	nordic	Sejr	ai
+Seir	nordic	Sejr	ai
+Sejer	nordic		ai
+Sejr	nordic		text
+Selihom	african		ai
+Shahin	persian		text
+Sham	arabic		ai
+Shams	arabic		text
+Shayan	persian		ai
+Sherin	persian		text
+Sidra	arabic		text
+Siff	nordic	Sif	ai
+Sigfred	nordic		ai
+Sigge	nordic		ai
+Sigvald	nordic		ai
+Silje	latin	Cecilie	text
+Simay	turkic		text
+Sinus	latin		ai
+Sipan	persian		ai
+Sirius	greek		ai
+Siva	indian	Shiva	ai
+Siw	nordic	Siv	ai
+Siya	indian		ai
+Skjold	nordic		ai
+Smilla	nordic		ai
+Sofian	arabic	Sufyan	ai
+Sofiia	greek	Sofia	ai
+Sofiya	greek	Sofia	text
+Solbjørn	nordic		ai
+Solomia	hebrew		ai
+Solomiia	hebrew		ai
+Sommer	nordic		ai
+Storm	nordic		text
+Subhan	arabic		text
+Sufyan	arabic		ai
+Sumaya	arabic		ai
+Suzan	hebrew	Susan	text
+Svala	nordic		ai
+Svale	nordic		ai
+Svea	nordic		text
+Svenne	nordic	Sven	ai
+Sviatoslav	slavic		text
+Syed	arabic		ai
+Sól	nordic		ai
+Sóley	nordic		text
+Sólja	nordic		ai
+Sølve	nordic		ai
+Sørine	latin	Søren	ai
+Søs	nordic		text
+Tage	nordic		text
+Taim	arabic		ai
+Talia	hebrew		text
+Tamim	arabic		text
+Tasneem	arabic		ai
+Tasnim	arabic		ai
+Theodór	greek	Theodor	ai
+Thilde	germanic	Mathilde	ai
+Thore	nordic	Tore	ai
+Thue	nordic	Tue	ai
+Théo	greek		ai
+Thøger	nordic		text
+Tiril	nordic		ai
+Tjalfe	nordic		ai
+Torkild	nordic		ai
+Troja	greek		ai
+Tudor	celtic		text
+Tue	nordic		text
+Tyler	germanic		text
+Tymofii	greek	Timotheus	ai
+Ubbe	nordic		ai
+Umay	turkic		ai
+Umut	turkic		text
+Urt	nordic		ai
+Valde	germanic	Valdemar	ai
+Valerio	latin		text
+Valther	germanic	Walter	ai
+Vasco	romance		ai
+Vibe	nordic		text
+Vibeke	germanic		ai
+Vigga	nordic		text
+Vigge	nordic	Viggo	ai
+Vihaan	indian		ai
+Viktoriia	latin	Victoria	ai
+Vilbert	germanic		ai
+Vilde	nordic		ai
+Vilder	germanic	Wilder	ai
+Vildfred	germanic		ai
+Vilfred	germanic		ai
+Vilius	germanic	William	ai
+Vilje	nordic		ai
+Villi	germanic		ai
+Villiam	germanic	William	ai
+Villie	germanic		ai
+Villum	germanic	William	ai
+Vilmar	germanic		ai
+Vilmer	germanic		ai
+Vilson	germanic	Wilson	ai
+Vinter	nordic		ai
+Visti	nordic		ai
+Viva	latin		ai
+Vladyslav	slavic	Vladislav	text
+Walde	germanic	Valdemar	ai
+Wilder	germanic		text
+Willads	germanic	Villads	ai
+Wilmar	germanic		ai
+Wilton	germanic		ai
+Wincent	latin	Vincent	ai
+Woody	germanic	Woodrow	text
+Yakub	hebrew	Jakob	text
+Yaman	turkic,arabic		text
+Yamen	arabic		ai
+Yared	hebrew		ai
+Yaseen	arabic	Yasin	text
+Yassin	arabic	Yasin	text
+Yazan	arabic		ai
+Yeva	hebrew	Eva	ai
+Yigit	turkic		ai
+Yones	hebrew		ai
+Younes	hebrew		ai
+Younus	hebrew		ai
+Yousuf	hebrew		ai
+Yumna	arabic		text
+Yunes	hebrew		ai
+Yusef	hebrew		ai
+Yusra	arabic		ai
+Yussuf	hebrew		ai
+Zackaria	hebrew	Zacharias	ai
+Zahraa	arabic	Zahra	ai
+Zain	arabic		text
+Zaina	arabic		ai
+Zainab	arabic		ai
+Zakarias	hebrew	Zacharias	ai
+Zaki	arabic		text
+Zein	arabic	Zain	ai
+Zeina	arabic		ai
+Zeinab	arabic	Zainab	ai
+Zidan	arabic		text
+Zidane	arabic	Zidan	ai
+Zilan	persian		ai
+Ziva	hebrew		text
+Zlata	slavic		text
+Zoha	arabic		ai
+Zoya	greek	Zoe	text
+Ísabella	hebrew	Isabella	ai
+Øjvind	nordic		ai
+Østen	nordic		ai

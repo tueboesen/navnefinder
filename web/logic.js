@@ -53,15 +53,15 @@ function scramble(x) {
 }
 
 /** The file from the server: a line of JSON, then name, gender, origins, base,
- *  births and the myths it is known from. */
+ *  births, the myths it is known from, how many live with it, and 1 if an AI suggested the origin. */
 export function parseNames(text) {
   const [head, ...lines] = text.split('\n');
   const { version, first, latest, updated, living } = JSON.parse(head);
   const counts = (csv) => (csv ? csv.split(',').map(Number) : null);
   const list = lines.map((line, i) => {
-    const [name, gender, origins, of, M, F, themes, men, women] = line.split('\t');
+    const [name, gender, origins, of, M, F, themes, men, women, unsourced] = line.split('\t');
     return { i, name, gender, low: name.toLowerCase(), folded: fold(name), hash: hash(name),
-      origins: origins ? origins.split(',') : [], themes: themes ? themes.split(',') : [], of, M: counts(M), F: counts(F), men: counts(men), women: counts(women) };
+      origins: origins ? origins.split(',') : [], themes: themes ? themes.split(',') : [], of, M: counts(M), F: counts(F), men: counts(men), women: counts(women), unsourced: unsourced === '1' };
   });
   return { version, first, latest, updated, living: living?.length ? living : null, list, cache: new Map(), index: new Map(list.map((n) => [n.name, n])),
     longest: list.reduce((most, n) => Math.max(most, n.name.length), 0) };
@@ -620,7 +620,7 @@ export function info(g, { name }) {
   const sexes = ['M', 'F'].filter((sex) => n[sex]);
   // everyone in Denmark with the name, the latest year we have; 1 stands for 1 or 2
   const living = names.living && { year: names.living.at(-1), M: n.men?.at(-1) ?? 0, F: n.women?.at(-1) ?? 0 };
-  return { name, living, origins: n.origins, of: n.of, of_known: names.index.has(n.of), years: [names.first, names.latest], births: Object.fromEntries(sexes.map((s) => [s, n[s]])),
+  return { name, living, origins: n.origins, unsourced: n.unsourced, of: n.of, of_known: names.index.has(n.of), years: [names.first, names.latest], births: Object.fromEntries(sexes.map((s) => [s, n[s]])),
     ranks: Object.fromEntries(sexes.map((s) => [s, n[s].map((b, y) => (b ? above(byYear(s)[y], b) + 1 : null))])) };
 }
 

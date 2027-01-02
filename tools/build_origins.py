@@ -27,7 +27,8 @@ CACHE = ROOT / "tools" / "cache" / "wiki"
 WRONG = {("Anne", "Anders"), ("Ali", "Alison"), ("Liam", "Bill"), ("Mila", "Milagros"), ("Sami", "Samantha"),
          ("Levi", "Levente"), ("Nana", "Ana"), ("Alan", "Elon"), ("Kai", "Katharina"), ("Eda", "Eduard"),
          ("Ryan", "Rhian"), ("Melina", "Amelia"), ("Melia", "Amelia"), ("Aura", "Aurelia"), ("Sasha", "Natasha"),
-         ("Ibrahim", "Ibraim"), ("Ahmad", "Akhmad"), ("Emilio", "Emily"), ("Emilia", "Emily"), ("Emily", "Emelie")}
+         ("Ibrahim", "Ibraim"), ("Ahmad", "Akhmad"), ("Emilio", "Emily"), ("Emilia", "Emily"), ("Emily", "Emelie"),
+         ("Caya", "Acadia"), ("Vilda", "Vilém"), ("Naya", "Anaya"), ("Miro", "Delmiro"), ("Jake", "Jaakko")}
 # ... explained as another word, ...
 OTHER_WORD = {"Medina", "Aura"}
 # ... or from somewhere else

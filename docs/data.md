@@ -7,7 +7,7 @@ The app knows 52,421 names. Everything about them is put together from public so
 | The approved names | [Familieretshuset's list of approved first names](https://familieretshuset.dk/emner/navne/navnelister/godkendte-fornavne/). This is our own version, **not the official list** | `names.tsv` |
 | Babies given the name each year since 1985 | [Danmarks Statistik](https://www.dst.dk/da/Statistik/emner/borgere/navne/navne-til-nyfoedte) | `births.tsv` |
 | How many have the name today | [Danmarks Statistik](https://www.dst.dk/da/Statistik/emner/borgere/navne/hvor-mange-hedder) | `living.tsv` |
-| Where the name comes from | [Wikipedia](https://www.wikipedia.org) and [Wiktionary](https://en.wiktionary.org), in Danish and English | `origins.jsonl`, `danish.tsv`, `english.tsv` |
+| Where the name comes from | [Wikipedia](https://www.wikipedia.org) and [Wiktionary](https://en.wiktionary.org), in Danish and English | `origins.jsonl`, `danish.tsv`, `english.tsv`, `suggested.tsv` |
 | Famous people, gods and biblical figures | [Wikidata](https://www.wikidata.org) and Wikipedia | `bearers.jsonl` |
 
 Names given to at least 100 babies also link to [Dansk Navneleksikon](https://ordnet.dk/dnl/), whose texts may not be copied.
@@ -22,6 +22,10 @@ Something wrong about a name? [Tell us](https://github.com/tueboesen/navnefinder
 - **Many rare names have no origin text.** Only sentences that explain the name are kept, shortened, and every text links to its article.
 - **Some texts are written by AI.** When a name given to at least 100 babies was only explained in one of the languages, AI has retold the text in the other. The app
   says so under each, with a link to the article. They are in `danish.tsv` and `english.tsv`.
+- **Some origins have no source yet.** For names given to babies in the latest five years where the sources don't say where the name is from, it
+  was read out of their text, or suggested by AI. Two AI passes worked independently, and only what they agreed on was kept. They are in
+  `suggested.tsv`, and the app says so under each that has no source. When `origins.jsonl` has an origin, that is the one used. To correct one,
+  change its line.
 - **Figures** are only shown where the name itself comes from them, as many names also belong to some unrelated figure.
 - **Famous people** are everybody Danish Wikipedia calls by the name: first those read about most in a typical month of five years, with two of eight
   places kept for those most Wikipedias write about ([reader statistics](https://dumps.wikimedia.org/other/pageview_complete/)). Where there is room, people from the English Wikipedia follow.

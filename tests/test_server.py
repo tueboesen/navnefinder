@@ -45,6 +45,7 @@ def write_names(folder, names=("Alma F", "Bo M", "Oscar M", "Kim U", "Karl-Emil 
     (folder / "names.tsv").write_text("".join(n.replace(" ", "\t") + "\n" for n in names))
     (folder / "births.tsv").write_text("# births per year 2006-2025\nOscar\tM\t"
                                        + ",".join(["5"] * 20) + "\n")
+    (folder / "suggested.tsv").write_text("# comment\nBo\tgreek\t\tai\nKim\tceltic,hebrew\tKimberley\tai\n")
     (folder / "origins.jsonl").write_text('{"name": "Bo", "origins": ["nordic"], '
                                           '"text": {"en": ["A name", "https://x"]}}\n')
     (folder / "bearers.jsonl").write_text(
@@ -316,6 +317,14 @@ class GroupTest(ServerTest):
             page = (ROOT / "web" / file).read_text(encoding="utf-8")
             for text in texts:
                 self.assertIn(text, page)
+
+    def test_suggested_origins(self):
+        """They fill what the sources leave open, and are marked."""
+        with tempfile.TemporaryDirectory() as folder:
+            raw = write_names(folder).files["/data/names"][0].decode()
+        rows = {row.split("\t")[0]: row.split("\t") for row in raw.splitlines()[1:]}
+        self.assertEqual((rows["Bo"][2], rows["Bo"][-1]), ("nordic", ""))
+        self.assertEqual((rows["Kim"][2], rows["Kim"][3], rows["Kim"][-1]), ("celtic,hebrew", "Kimberley", "1"))
 
     def test_privacy_page(self):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
@@ -914,8 +923,9 @@ class NamesTest(unittest.TestCase):
         self.assertGreater(len(lines), 50000)
         rows, myths, alive = {}, {}, {}
         for line in lines:
-            name, gender, origins, _, *births, themes, men, women = line.split("\t")
+            name, gender, origins, _, *births, themes, men, women, unsourced = line.split("\t")
             self.assertLessEqual(set(filter(None, themes.split(","))), known("THEMES"))
+            self.assertIn(unsourced, ("", "1") if origins else ("",))
             if themes:
                 myths[name] = themes
             self.assertTrue(name and name == name.strip() and gender in "MFU")

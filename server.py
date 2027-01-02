@@ -153,6 +153,9 @@ class Names:
         first, latest = map(int, re.search(r"(\d{4})-(\d{4})", header).groups())
         births = {tuple(row.split("\t")[:2]): row.split("\t")[2] for row in births_rows}
         info = {entry["name"]: entry for entry in map(json.loads, rows("origins.jsonl"))}
+        # where the sources don't say where a name is from: read out of their texts, or an AI's suggestion
+        suggested = {name: more for name, *more in (row.split("\t") for row in rows("suggested.tsv") if row[:1] != "#")} \
+            if (folder / "suggested.tsv").exists() else {}
         bearers = {entry["name"]: entry for entry in map(json.loads, rows("bearers.jsonl"))} \
             if (folder / "bearers.jsonl").exists() else {}
         living, living_years = {}, []
@@ -166,12 +169,16 @@ class Names:
             if (folder / "updated.txt").exists() else None
         lines, texts = [], []
         for name in sorted(self.genders, key=alphabetical):
-            about, had = info.get(name, {}), bearers.get(name, {})
+            about, had, unsourced = info.get(name, {}), bearers.get(name, {}), ""
+            if name in suggested and not about.get("origins"):
+                origins, base, basis = suggested[name]
+                about = {**about, "origins": origins.split(","), "of": about.get("of") or base}
+                unsourced = "1" if basis == "ai" else ""
             figures, people = had.get("figures", []), had.get("people", [])
             lines.append("\t".join((name, self.genders[name], ",".join(about.get("origins", ())),
                                     about.get("of", ""), births.get((name, "M"), ""),
                                     births.get((name, "F"), ""),
-                                    ",".join(f["theme"] for f in figures), *living.get(name, ("", "")))))
+                                    ",".join(f["theme"] for f in figures), *living.get(name, ("", "")), unsourced)))
             if about.get("text") or figures or people:
                 more = [{"figures": figures, "people": people}] if figures or people else []
                 texts.append(json.dumps([name, about.get("text", {}), *more], ensure_ascii=False))

@@ -55,6 +55,19 @@ class ToolsTest(unittest.TestCase):
                 self.assertEqual(build_origins.tidy(text), text)
                 self.assertNotRegex(text, r"\(\s*[,;)]|^(Diminutive|Clipping)s? \+|,\.|, ,| and\.$")
 
+    def test_suggested_origins(self):
+        """Names we have, in order and once, origins the filters know, and a name isn't a form of itself."""
+        names = {row.split("\t")[0] for row in (ROOT / "data" / "names.tsv").read_text(encoding="utf-8").splitlines()}
+        texts = {row["name"] for row in map(json.loads, (ROOT / "data" / "origins.jsonl").read_text(encoding="utf-8").splitlines()) if row.get("text")}
+        rows = [row.split("\t") for row in (ROOT / "data" / "suggested.tsv").read_text(encoding="utf-8").splitlines() if row[0] != "#"]
+        self.assertEqual([row[0] for row in rows], sorted({row[0] for row in rows}))
+        for name, origins, base, basis in rows:
+            self.assertIn(name, names)
+            self.assertLessEqual(set(origins.split(",")), set(build_origins.ORIGINS), name)
+            self.assertNotEqual(name, base)
+            self.assertIn(basis, ("ai", "text"))
+            self.assertTrue(basis == "ai" or name in texts, name)
+
     def test_spelled_out(self):
         names = {"Hans", "Christian", "Carl", "Nikolaj"}
         labels = [{"id": f"Q{i}", "labels": {"mul": x}} for i, x in enumerate(["Hans", "Christian", "Carl", "Nikolaj"])]
