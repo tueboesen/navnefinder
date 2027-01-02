@@ -1,4 +1,4 @@
-# How it works inside
+# Technical details
 
 One Python file and SQLite on the server, plain JavaScript on the phones, and a thin Kotlin shell for Android. No dependencies.
 
@@ -18,6 +18,25 @@ server only keeps the groups and a log of answers.
 - **If the server loses data**, the phones notice and send their own answers again. If it no longer
   knows the phone at all, the answers stay, and move along when you use an invitation or start a new one.
 - **If the phone loses its data**, everything comes back from the server, as long as you have another device, the recovery code, or a new link from whoever is in charge.
+
+## Which name comes next
+
+- **Nobody does the same work twice.** Every name has a fixed "first reader" in the group, worked out
+  from the name and the members alone, so phones agree on it without talking. Each member gets their
+  own part first, in their own order, so two offline phones share no names until one is through its
+  part. That one then goes on from the far end of the other's order. What is left after that is to
+  answer the names the others liked. When someone joins, they take a share from each and nothing else moves.
+- Within your part the order is **random**, **popular** (a random draw where a name given to twice as many
+  babies in the chosen period is twice as likely to come next), **alphabetical** or **smart**.
+- **Names others like** are mixed into every order but the alphabetical one, because only those can become matches. The
+  chance that the next card is one starts at 5% and rises by 1.5 points for every other name shown
+  since the last one, to at most 60%. A yes weighs three times as much as a maybe. The card doesn't
+  say so, unless the group always shows answers.
+- **Smart** learns from the group's own answers, on the phone, which features it likes: beginning, ending,
+  vowels, length, syllables, popularity and origin. A growing share of the cards, up to 80%, is
+  drawn from the 100 best matches; the rest stay random so the group isn't locked into one style.
+
+The numbers here are constants in `web/logic.js`.
 
 ## Encryption and privacy
 

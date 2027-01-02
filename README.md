@@ -43,25 +43,15 @@ You get the whole app, and decide everything yourself. With [Docker](https://doc
     git clone https://github.com/tueboesen/navnefinder && cd navnefinder
     docker compose -f compose.example.yml up -d --build
 
-Then open <http://localhost:8080>. Before phones can use it, it needs HTTPS: [Running a server](docs/hosting.md) tells how.
+Then open <http://localhost:8080>. Before phones can use it, it needs HTTPS: [Hosting your own server](docs/hosting.md) tells how.
 
 ## Read more
 
-**I use the app**
-- [What it can do](docs/using.md): filters, orders, progress, and saving your group
-
-**I want to know whether it's safe**
-- [Access and encryption](docs/access.md): who can see what, lost phones, and what it doesn't protect against
-- [Is the app really this source code?](docs/verify.md): check the Android app yourself
-- [Security](SECURITY.md): tell us about a hole
-
-**I run a server**
-- [Running a server](docs/hosting.md): settings, what it takes, administration, backups and new versions
-
-**I want to change something**
-- [How it works inside](docs/technical.md): the code, synchronising, the Android app and the tests
-- [The names and what we know about them](docs/data.md): where the data comes from, and how to rebuild it
-- [Taking part](CONTRIBUTING.md) and the [roadmap](ROADMAP.md): how to help, and where we are going
+- **[What you can do in the app](docs/using.md):** filters of your own, orders, devices, and the other settings
+- **[Where the data comes from](docs/data.md):** the sources, and how we build it
+- **[Privacy and security](docs/privacy-and-security.md):** what the server can and can't see, and how to check it
+- **[Hosting your own server](docs/hosting.md):** setting it up, what it takes, and looking after it
+- **[Technical details](docs/technical.md):** how the next name is chosen, synchronising, encryption, and the code
 
 ## Take part
 

@@ -1,4 +1,4 @@
-# Running a server
+# Hosting your own server
 
     python3 server.py            # http://127.0.0.1:8080, needs only Python 3.10 or newer
     docker compose -f compose.example.yml up -d --build # or in Docker, on port 8080

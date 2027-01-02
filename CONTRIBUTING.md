@@ -6,7 +6,7 @@ You are welcome here, also if you don't write code. Danish and English are both 
 |---|---|
 | tell that something is wrong or confusing | [open an issue](https://github.com/tueboesen/navnefinder/issues/new/choose) |
 | suggest something | the same place. Look first if somebody has |
-| tell about a security hole | **not in an issue**: see [SECURITY.md](SECURITY.md) |
+| tell about a security problem | **not in an issue**: see [SECURITY.md](SECURITY.md) |
 | correct a name | open an issue, or correct the article on Wikipedia or Wiktionary that the app links to |
 | write code | read on |
 
@@ -21,7 +21,7 @@ are a place to start.
     python3 server.py       # http://localhost:8080, needs only Python
     sh tests/all.sh         # every test, in a minute or two. Needs Chrome, and uv or Playwright
 
-[How it works inside](docs/technical.md) explains the code. Then make a fork, a branch and a pull request. The tests run by themselves there.
+[Technical details](docs/technical.md) explains the code. Then make a fork, a branch and a pull request. The tests run by themselves there.
 
 What we hold on to:
 
